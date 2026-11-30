@@ -8,6 +8,7 @@ import {
   getOrdersByIdsForUser,
 } from "@/lib/mongodb";
 import { traceSmmApi, extractClientIp } from "@/lib/trace-logger";
+import { isServiceRefillEligible } from "@/lib/refill-helper";
 
 /**
  * Robust parameter parser supporting:
@@ -343,7 +344,7 @@ export async function POST(request: Request) {
             target: target.trim(),
             remains: orderQuantity,
             start: 0,
-            refill: false,
+            refill: isServiceRefillEligible(service),
             status: orderStatus,
             callback_url: cleanCallbackUrl,
             callback_status: cleanCallbackUrl ? "pending" : null,

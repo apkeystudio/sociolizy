@@ -16,7 +16,9 @@ import { formatBlogDate, getCategoryBadgeClass } from "@/lib/blog-utils";
 import BlogFilterBar from "./components/blog-filter-bar";
 
 export const metadata: Metadata = {
-  title: "Blog Articles & Guides | Sociolizy",
+  title: {
+    absolute: "Blog Articles & Guides | Sociolizy",
+  },
   description:
     "Explore the latest articles, growth guides, and social media tips from the Sociolizy team.",
   keywords: [
@@ -34,7 +36,7 @@ export const metadata: Metadata = {
     title: "Blog Articles & Guides | Sociolizy",
     description:
       "Explore the latest articles, growth guides, and social media tips from the Sociolizy team.",
-    url: "https://sociolizy.com/blog",
+    url: "https://www.sociolizy.com/blog",
     siteName: "Sociolizy",
     images: [
       {

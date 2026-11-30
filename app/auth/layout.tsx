@@ -24,9 +24,6 @@ export default function AuthLayout({
         </div>
       </main>
 
-      <footer className="relative z-10 w-full border-t py-3.5 text-center text-xs">
-        <p>© 2026 Sociolizy. All rights reserved.</p>
-      </footer>
     </div>
   );
 }

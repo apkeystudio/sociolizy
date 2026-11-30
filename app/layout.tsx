@@ -13,13 +13,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://www.sociolizy.com"),
+  metadataBase: new URL("https://www.sociolizy.com"),
   title: {
     default: "SMM Panel: World's #1 Cheapest & Best SMM Services Provider",
     template: "%s | Sociolizy",
   },
   description:
-    "Sociolizy is the #1 cheapest automated SMM panel for Instagram, TikTok, YouTube, Telegram & Facebook with instant wholesale delivery, direct API, and white-label crypto payment gateway.",
+    "Sociolizy provides wholesale social media marketing services for Instagram, TikTok, YouTube, Telegram, and Facebook, plus a cryptocurrency payment gateway for merchants.",
   keywords: [
     "SMM panel",
     "cheapest smm panel",
@@ -34,9 +34,6 @@ export const metadata: Metadata = {
     "youtube smm panel",
     "telegram smm panel",
   ],
-  alternates: {
-    canonical: "./",
-  },
   openGraph: {
     title: "SMM Panel: World's #1 Cheapest & Best SMM Services Provider",
     description:
@@ -71,10 +68,6 @@ export const metadata: Metadata = {
     shortcut: "/logo/favicon.png",
     apple: "/logo/favicon.png",
   },
-  other: {
-    "llms-txt": "/llms.txt",
-    "ai-content-declaration": "indexed",
-  },
 };
 
 const aiJsonLd = {
@@ -85,11 +78,10 @@ const aiJsonLd = {
       "@id": "https://www.sociolizy.com/#website",
       "url": "https://www.sociolizy.com",
       "name": "Sociolizy",
-      "description": "The #1 cheapest automated wholesale SMM reseller panel and white-label cryptocurrency merchant payment gateway.",
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": "https://sociolizy.com/services?q={search_term_string}",
-        "query-input": "required name=search_term_string"
+      "description": "Wholesale social media marketing services and a cryptocurrency payment gateway for merchants.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://www.sociolizy.com/#organization"
       }
     },
     {
@@ -97,47 +89,10 @@ const aiJsonLd = {
       "@id": "https://www.sociolizy.com/#organization",
       "name": "Sociolizy",
       "url": "https://www.sociolizy.com",
-      "logo": "https://www.sociolizy.com/logo/logo.png"
-    },
-    {
-      "@type": "SoftwareApplication",
-      "name": "Sociolizy SMM & Crypto Payment Gateway",
-      "operatingSystem": "All",
-      "applicationCategory": "BusinessApplication",
-      "offers": {
-        "@type": "Offer",
-        "price": "0.001",
-        "priceCurrency": "USD"
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://www.sociolizy.com/logo/logo.png"
       }
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What is Sociolizy?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Sociolizy is an enterprise wholesale SMM reseller panel providing high-speed social media marketing fulfillment alongside a 100% white-label cryptocurrency payment gateway for online merchants."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How to accept cryptocurrency payments on my website?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Using Sociolizy Merchant Payment Gateway, you can connect your website domain, generate API keys, and accept instant cryptocurrency checkouts with automated webhook callbacks and zero external gateway branding."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Which cryptocurrencies are supported on Sociolizy?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Sociolizy supports USDT (TRC20, BEP20, Polygon), USDC, Bitcoin (BTC), Ethereum (ETH), TRON (TRX), Solana (SOL), Toncoin (TON), and Litecoin (LTC)."
-          }
-        }
-      ]
     }
   ]
 };
@@ -150,6 +105,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${geistMono.variable} antialiased scroll-smooth`}
     >

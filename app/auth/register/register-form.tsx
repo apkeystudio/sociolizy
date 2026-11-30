@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { posthog } from "@/lib/posthog-client";
 import AuthBrand from "@/app/auth/auth-brand";
+import { getRegistrationEmailIssue } from "@/lib/registration-email";
 
 interface ServerRegionOption {
   code: string;
@@ -152,9 +153,13 @@ export default function RegisterForm() {
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(cleanEmail)) {
+    const emailIssue = getRegistrationEmailIssue(cleanEmail);
+    if (emailIssue === "invalid") {
       setErrorMessage("Please enter a valid email address.");
+      return;
+    }
+    if (emailIssue === "unsupported_domain") {
+      setErrorMessage("Only @gmail.com, @yahoo.com, and @outlook.com email addresses are allowed.");
       return;
     }
 
@@ -276,9 +281,6 @@ export default function RegisterForm() {
                   className="w-full pl-10 pr-4 py-2 rounded-xl text-sm text-white placeholder-slate-500 bg-slate-900/70 border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all"
                 />
               </div>
-              <p className="text-[10px] text-slate-500 mt-1">
-                Letters, numbers, and spaces only (no email or special characters).
-              </p>
             </div>
 
             {/* Username Input */}
@@ -304,9 +306,6 @@ export default function RegisterForm() {
                   className="w-full pl-10 pr-4 py-2 rounded-xl text-sm text-white placeholder-slate-500 bg-slate-900/70 border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all"
                 />
               </div>
-              <p className="text-[10px] text-slate-500 mt-1">
-                Letters, numbers, and underscore (_) only (no email or spaces).
-              </p>
             </div>
 
             {/* Email Input */}
@@ -327,8 +326,10 @@ export default function RegisterForm() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
+                  placeholder="name@gmail.com"
                   autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
                   className="w-full pl-10 pr-4 py-2 rounded-xl text-sm text-white placeholder-slate-500 bg-slate-900/70 border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all"
                 />
               </div>
@@ -447,10 +448,6 @@ export default function RegisterForm() {
                 >
                   Server Location / Cluster
                 </label>
-                <span className="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  Multi-Active Rolling
-                </span>
               </div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
@@ -496,25 +493,21 @@ export default function RegisterForm() {
                 </div>
               </div>
 
-              {/* Dynamic Info Helper */}
-              <div className="mt-1.5">
-                {serverArea === "AUTO" ? (
-                  <p className="text-[11px] text-emerald-400/90 leading-tight flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                    <span><strong>Auto-Rolling Active</strong>: New accounts are automatically distributed in a balanced rotation across the least-loaded active server nodes.</span>
-                  </p>
-                ) : serverArea.includes("_") ? (
-                  <p className="text-[11px] text-cyan-400/90 leading-tight flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-                    <span>Specific server node <strong>{serverArea}</strong> selected for this account.</span>
-                  </p>
-                ) : (
-                  <p className="text-[11px] text-indigo-400/90 leading-tight flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
-                    <span>Account will be automatically rotated among active nodes in the <strong>{serverArea}</strong> cluster region.</span>
-                  </p>
-                )}
-              </div>
+              {serverArea !== "AUTO" && (
+                <div className="mt-1.5">
+                  {serverArea.includes("_") ? (
+                    <p className="text-[11px] text-cyan-400/90 leading-tight flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                      <span>Specific server node <strong>{serverArea}</strong> selected for this account.</span>
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-indigo-400/90 leading-tight flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                      <span>Account will be automatically rotated among active nodes in the <strong>{serverArea}</strong> cluster region.</span>
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Terms and Conditions Checkbox */}

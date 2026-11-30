@@ -25,13 +25,13 @@ export const metadata: Metadata = {
   description:
     "Learn about Sociolizy, the leading automated SMM platform providing high-speed order fulfillment, wholesale rates, and enterprise-grade API connectivity.",
   alternates: {
-    canonical: "https://sociolizy.com/page/about-us",
+    canonical: "/about-us",
   },
   openGraph: {
     title: "About Us - High-Performance SMM Infrastructure | Sociolizy",
     description:
       "Learn about Sociolizy, the leading automated SMM platform providing high-speed order fulfillment, wholesale rates, and enterprise-grade API connectivity.",
-    url: "https://sociolizy.com/page/about-us",
+    url: "https://www.sociolizy.com/about-us",
     siteName: "Sociolizy",
     images: [
       {

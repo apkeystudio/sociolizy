@@ -22,13 +22,13 @@ export const metadata: Metadata = {
   description:
     "Discover how Sociolizy safeguards your personal data, protects transaction credentials with SSL encryption, and never asks for social media account passwords.",
   alternates: {
-    canonical: "https://sociolizy.com/page/privacy",
+    canonical: "/privacy",
   },
   openGraph: {
     title: "Privacy Policy & 256-Bit SSL Data Protection | Sociolizy",
     description:
       "Discover how Sociolizy safeguards your personal data, protects transaction credentials with SSL encryption, and never asks for social media account passwords.",
-    url: "https://sociolizy.com/page/privacy",
+    url: "https://www.sociolizy.com/privacy",
     siteName: "Sociolizy",
     images: [
       {

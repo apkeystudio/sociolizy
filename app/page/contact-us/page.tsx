@@ -26,13 +26,13 @@ export const metadata: Metadata = {
   description:
     "Get in touch with the Sociolizy support team 24/7 via WhatsApp, Telegram, or ticket for fast assistance with orders, deposit issues, and API setup.",
   alternates: {
-    canonical: "https://sociolizy.com/page/contact-us",
+    canonical: "/contact-us",
   },
   openGraph: {
     title: "SMM Support & Customer Help Desk | Sociolizy",
     description:
       "Get in touch with the Sociolizy support team 24/7 via WhatsApp, Telegram, or ticket for fast assistance with orders, deposit issues, and API setup.",
-    url: "https://sociolizy.com/page/contact-us",
+    url: "https://www.sociolizy.com/contact-us",
     siteName: "Sociolizy",
     images: [
       {

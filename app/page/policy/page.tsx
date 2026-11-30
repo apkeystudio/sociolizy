@@ -24,13 +24,13 @@ export const metadata: Metadata = {
   description:
     "Review Sociolizy terms of service, automated fulfillment rules, instant balance refund conditions, refill guarantees, and reseller partner guidelines.",
   alternates: {
-    canonical: "https://sociolizy.com/page/policy",
+    canonical: "/policy",
   },
   openGraph: {
     title: "Terms of Service, Refund Policy & Refill Rules | Sociolizy",
     description:
       "Review Sociolizy terms of service, automated fulfillment rules, instant balance refund conditions, refill guarantees, and reseller partner guidelines.",
-    url: "https://sociolizy.com/page/policy",
+    url: "https://www.sociolizy.com/policy",
     siteName: "Sociolizy",
     images: [
       {

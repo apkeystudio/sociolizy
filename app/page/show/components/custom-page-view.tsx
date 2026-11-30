@@ -7,7 +7,7 @@ import { ChevronRight, Home, ArrowLeft } from "lucide-react";
 import { Topbar, Navbar, Footer } from "@/app/layouts";
 import { prisma } from "@/lib/prisma";
 import PageBlockRenderer from "../../components/page-block-renderer";
-import { PageBlock, PageStyles } from "@/lib/page-builder-types";
+import { FaqBlockContent, PageBlock, PageStyles } from "@/lib/page-builder-types";
 
 // Reserved root paths to avoid intercepting system routes
 const RESERVED_SLUGS = new Set([
@@ -74,7 +74,7 @@ export async function generateCustomPageMetadata(props: PageProps): Promise<Meta
     page.meta_description ||
     page.description ||
     "Explore customized pages, promotions, and services on Sociolizy.";
-  const canonicalUrl = `https://sociolizy.com/${page.slug}`;
+  const canonicalUrl = `https://www.sociolizy.com/${page.slug}`;
 
   return {
     title,
@@ -135,6 +135,40 @@ export default async function CustomPageView(props: PageProps) {
 
   const blocks = (page.blocks as unknown as PageBlock[]) || [];
   const styles = (page.styles as unknown as PageStyles) || {};
+  const faqItems = blocks.flatMap((block) => {
+    if (block.type !== "faq") {
+      return [];
+    }
+
+    const content = block.content as FaqBlockContent;
+    if (!Array.isArray(content.items)) {
+      return [];
+    }
+
+    return content.items.flatMap((item) =>
+      typeof item.question === "string" &&
+      item.question.trim() &&
+      typeof item.answer === "string" &&
+      item.answer.trim()
+        ? [{ question: item.question, answer: item.answer }]
+        : []
+    );
+  });
+  const faqJsonLd =
+    faqItems.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faqItems.map(({ question, answer }) => ({
+            "@type": "Question",
+            name: question,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: answer,
+            },
+          })),
+        }
+      : null;
   const containerWidth = styles.containerWidth || "max-w-7xl";
   const showNavbar = styles.showNavbar !== false;
   const showFooter = styles.showFooter !== false;
@@ -147,6 +181,15 @@ export default async function CustomPageView(props: PageProps) {
             <Topbar />
             <Navbar />
           </>
+        )}
+
+        {faqJsonLd && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c"),
+            }}
+          />
         )}
 
         <main className={`${containerWidth} mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8`}>

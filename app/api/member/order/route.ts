@@ -5,6 +5,7 @@ import { verifySessionToken } from "@/lib/auth";
 import { submitOrderToProvider } from "@/lib/provider-api";
 import { createOrderInMongo, getOrdersFromMongo } from "@/lib/mongodb";
 import { sendOrderCreatedEmail } from "@/lib/resend";
+import { isServiceRefillEligible } from "@/lib/refill-helper";
 
 /**
  * Generate a unique invoice ID: INV-YYYYMMDD-XXXXX
@@ -52,13 +53,50 @@ export async function GET(request: Request) {
     // Query directly from target region's MongoDB database
     const orders = await getOrdersFromMongo(session.uuid, limit, userRegion);
 
+    // Enrich orders with actual service refill capability
+    const serviceIds = Array.from(new Set(orders.map((o) => String(o.service_id)).filter(Boolean)));
+    const numericServiceIds = serviceIds.map((id) => parseInt(id, 10)).filter((n) => !isNaN(n));
+
+    const matchedServices = serviceIds.length > 0
+      ? await prisma.service.findMany({
+          where: {
+            OR: [
+              { service_id: { in: serviceIds } },
+              ...(numericServiceIds.length > 0 ? [{ id: { in: numericServiceIds } }] : []),
+            ],
+          },
+          select: {
+            id: true,
+            service_id: true,
+            service_name: true,
+            desc: true,
+          },
+        })
+      : [];
+
+    const serviceMap = new Map<string, (typeof matchedServices)[0]>();
+    matchedServices.forEach((s) => {
+      serviceMap.set(String(s.service_id), s);
+      serviceMap.set(String(s.id), s);
+    });
+
+    const enrichedOrders = orders.map((o) => {
+      const svc = serviceMap.get(String(o.service_id));
+      const hasRefill = svc ? isServiceRefillEligible(svc) : Boolean(o.refill);
+      return {
+        ...o,
+        service_name: svc?.service_name || undefined,
+        refill: hasRefill,
+      };
+    });
+
     return NextResponse.json({
       success: true,
       user: {
         balance: Number(user?.balance || 0),
         server_area: userRegion,
       },
-      data: orders,
+      data: enrichedOrders,
     });
   } catch (error) {
     console.error("GET /api/member/order error:", error);
@@ -246,7 +284,7 @@ export async function POST(request: Request) {
         target: target.trim(),
         remains: orderQuantity,
         start: 0,
-        refill: Boolean(refill),
+        refill: isServiceRefillEligible(service) || Boolean(refill),
         status: orderStatus,
         callback_url: user.callback_url || null,
       },

@@ -34,27 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error("[Sitemap] Error fetching blog articles:", err);
   }
 
-  // 2. Fetch Blog Categories
-  let blogCategoryUrls: MetadataRoute.Sitemap = [];
-  try {
-    const categories = await prisma.blogCategory.findMany({
-      select: {
-        slug: true,
-        update_at: true,
-      },
-    });
-
-    blogCategoryUrls = categories.map((cat) => ({
-      url: `${baseUrl}/blog?category=${encodeURIComponent(cat.slug)}`,
-      lastModified: cat.update_at || now,
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
-    }));
-  } catch (err) {
-    console.error("[Sitemap] Error fetching blog categories:", err);
-  }
-
-  // 3. Fetch published Custom Pages created via Page Builder (Auto-detected from DB)
+  // 2. Fetch published Custom Pages created via Page Builder (Auto-detected from DB)
   let customPageUrls: MetadataRoute.Sitemap = [];
   try {
     const customPages = await prisma.customPage.findMany({
@@ -77,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error("[Sitemap] Error fetching custom pages:", err);
   }
 
-  // 4. Core Public & Navigation Pages
+  // 3. Core Public & Navigation Pages
   const staticUrls: MetadataRoute.Sitemap = [
     // Beranda / Homepage
     {
@@ -111,10 +91,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/merchant/docs`,
+      url: `${baseUrl}/page/show`,
       lastModified: now,
       changeFrequency: "weekly",
-      priority: 0.85,
+      priority: 0.7,
     },
 
     // Informasi Perusahaan & Legalitas
@@ -143,31 +123,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     },
 
-    // Autentikasi Publik
-    {
-      url: `${baseUrl}/auth/login`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/auth/register`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/auth/forgot-password`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
   ];
 
   return [
     ...staticUrls,
     ...blogArticleUrls,
-    ...blogCategoryUrls,
     ...customPageUrls,
   ];
 }

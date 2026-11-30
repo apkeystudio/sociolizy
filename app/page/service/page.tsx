@@ -12,13 +12,13 @@ export const metadata: Metadata = {
   description:
     "Explore 1,000+ automated SMM services for Instagram, TikTok, YouTube, Telegram & Facebook. Compare lowest rates per 1,000, speed, and refill guarantees.",
   alternates: {
-    canonical: "https://www.sociolizy.com/service",
+    canonical: "/services",
   },
   openGraph: {
     title: "SMM Services List & Real-Time Wholesale Pricing | Sociolizy",
     description:
       "Explore 1,000+ automated SMM services for Instagram, TikTok, YouTube, Telegram & Facebook. Compare lowest rates per 1,000, speed, and refill guarantees.",
-    url: "https://www.sociolizy.com/service",
+    url: "https://www.sociolizy.com/services",
     siteName: "Sociolizy",
     images: [
       {

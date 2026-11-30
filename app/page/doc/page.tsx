@@ -8,13 +8,13 @@ export const metadata: Metadata = {
   description:
     "Official REST API documentation for Sociolizy. Integrate high-speed automated social media order placement, status tracking, balance inquiries, and webhooks.",
   alternates: {
-    canonical: "https://sociolizy.com/page/doc",
+    canonical: "/documentasi",
   },
   openGraph: {
     title: "API Documentation - SMM Reseller REST API | Sociolizy",
     description:
       "Official REST API documentation for Sociolizy. Integrate high-speed automated social media order placement, status tracking, balance inquiries, and webhooks.",
-    url: "https://sociolizy.com/page/doc",
+    url: "https://www.sociolizy.com/documentasi",
     siteName: "Sociolizy",
     images: [
       {
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "API Documentation - SMM Reseller REST API | Sociolizy",
     description:
-      "Official REST API documentation for Sociolizy. Integrate high-speed automated social media order placement.",
+      "Official REST API documentation for Sociolizy. Integrate order placement, status tracking, balance inquiries, and webhooks.",
     images: ["/og-image.jpg"],
   },
 };

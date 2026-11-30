@@ -269,8 +269,10 @@ export default function MemberOrderHistoryPage() {
                 ) : (
                   paginatedOrders.map((ord) => {
                     const isRefillEligible =
-                      ord.refill ||
-                      (ord.status !== "Canceled" && ord.status !== "Error" && Boolean(ord.order_id));
+                      Boolean(ord.refill) &&
+                      ord.status !== "Canceled" &&
+                      ord.status !== "Error" &&
+                      Boolean(ord.order_id);
 
                     return (
                       <tr key={ord.id} className="hover:bg-slate-50/70 transition-colors">

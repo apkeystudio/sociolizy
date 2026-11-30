@@ -10,6 +10,30 @@ import { prisma } from "@/lib/prisma";
 export const metadata: Metadata = {
   title: "Featured Pages & Promotions | Sociolizy",
   description: "Browse customized landing pages, special deals, and guides on Sociolizy.",
+  alternates: {
+    canonical: "/page/show",
+  },
+  openGraph: {
+    title: "Featured Pages & Promotions | Sociolizy",
+    description: "Browse customized landing pages, special deals, and guides on Sociolizy.",
+    url: "https://www.sociolizy.com/page/show",
+    siteName: "Sociolizy",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Featured Pages & Promotions on Sociolizy",
+      },
+    ],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Featured Pages & Promotions | Sociolizy",
+    description: "Browse customized landing pages, special deals, and guides on Sociolizy.",
+    images: ["/og-image.jpg"],
+  },
 };
 
 export const instant = false;

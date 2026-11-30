@@ -37,17 +37,17 @@ import GoogleTag from "@/app/components/google-tag";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "World's #1 Cheapest & Best SMM Services Provider | Sociolizy",
+    absolute: "Sociolizy | SMM Panel for Agencies and Resellers",
   },
   description:
-    "Grow your social media presence with Sociolizy. The #1 cheapest automated SMM panel for Instagram, TikTok, YouTube, Telegram & Facebook with instant wholesale delivery.",
+    "Sociolizy is an SMM panel for agencies and resellers. Browse social media services for Instagram, TikTok, YouTube, Facebook, Telegram, X, and Spotify, and manage orders through the service catalog and API.",
   alternates: {
     canonical: "https://www.sociolizy.com",
   },
   openGraph: {
-    title: "World's #1 Cheapest & Best SMM Services Provider | Sociolizy",
+    title: "Sociolizy | SMM Panel for Agencies and Resellers",
     description:
-      "Grow your social media presence with Sociolizy. The #1 cheapest automated SMM panel for Instagram, TikTok, YouTube, Telegram & Facebook with instant wholesale delivery.",
+      "Sociolizy is an SMM panel for agencies and resellers. Browse social media services and manage orders through the service catalog and API.",
     url: "https://www.sociolizy.com",
     siteName: "Sociolizy",
     images: [
@@ -63,9 +63,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "World's #1 Cheapest & Best SMM Services Provider | Sociolizy",
+    title: "Sociolizy | SMM Panel for Agencies and Resellers",
     description:
-      "Grow your social media presence with Sociolizy. The #1 cheapest automated SMM panel for Instagram, TikTok, YouTube, Telegram & Facebook with instant wholesale delivery.",
+      "Browse social media services for agencies and resellers, and manage orders through Sociolizy's catalog and API.",
     images: ["/og-image.jpg"],
   },
   verification: {
@@ -73,9 +73,43 @@ export const metadata: Metadata = {
   },
 };
 
-export default function HomePage() {
-  const verificationCode = gscConfig.googleSiteVerification || gscConfig.content;
+const homeFaqs = [
+  {
+    question: "What is Sociolizy?",
+    answer:
+      "Sociolizy is an SMM panel where agencies and resellers can browse social media services and manage orders through a dashboard or API.",
+  },
+  {
+    question: "Which social platforms have services in the catalog?",
+    answer:
+      "The catalog includes services for Instagram, TikTok, YouTube, Facebook, Twitter/X, Telegram, and Spotify. Availability can vary by service.",
+  },
+  {
+    question: "How do I place an order?",
+    answer:
+      "Create an account, add funds, choose a service, and submit the public profile or post link with the requested quantity. You can track the order from your dashboard.",
+  },
+  {
+    question: "Does Sociolizy need my social media password?",
+    answer:
+      "No. Sociolizy's ordering flow uses a public profile or post link and does not ask for your social media password.",
+  },
+];
 
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: homeFaqs.map(({ question, answer }) => ({
+    "@type": "Question",
+    name: question,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: answer,
+    },
+  })),
+};
+
+export default function HomePage() {
   const platforms = [
     { name: "Instagram", color: "text-pink-600 bg-pink-50 border-pink-200" },
     { name: "TikTok", color: "text-slate-900 bg-slate-100 border-slate-300" },
@@ -180,9 +214,6 @@ export default function HomePage() {
     <div className="min-h-screen bg-white text-slate-800 flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
       {/* Tracking & Verification */}
       <GoogleTag />
-      {verificationCode && (
-        <meta name="google-site-verification" content={verificationCode} />
-      )}
 
       {/* Navigation Bars */}
       <Topbar />
@@ -204,15 +235,15 @@ export default function HomePage() {
 
           {/* Main Hero Headline */}
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black text-slate-900 tracking-tight leading-[1.12] max-w-5xl mx-auto mb-8">
-            The Best Social Media Panel{" "}
+            Sociolizy SMM Panel for{" "}
             <span className="bg-gradient-to-r from-emerald-600 via-emerald-500 to-green-500 bg-clip-text text-transparent">
-              in The Market!
+              Agencies and Resellers
             </span>
           </h1>
 
           {/* Hero Subtitle */}
           <p className="text-base sm:text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed mb-10 font-normal">
-            Manage all your social media campaigns from a single high-speed dashboard. Quality, instant delivery, and wholesale prices across Instagram, TikTok, YouTube, Facebook, Telegram, and more.
+            Browse social media services for Instagram, TikTok, YouTube, Facebook, Telegram, X, and Spotify. Sociolizy helps agencies and resellers manage orders from one dashboard or through the API.
           </p>
 
           {/* Main Action Buttons */}
@@ -473,7 +504,33 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        <section className="py-20 lg:py-24 bg-slate-50/70 border-t border-slate-200/70">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight text-center mb-10">
+              Frequently Asked Questions
+            </h2>
+            <div className="space-y-4">
+              {homeFaqs.map(({ question, answer }) => (
+                <article
+                  key={question}
+                  className="rounded-2xl bg-white border border-slate-200 p-6"
+                >
+                  <h3 className="text-lg font-bold text-slate-900">{question}</h3>
+                  <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-600">
+                    {answer}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
 
       <Footer />
     </div>

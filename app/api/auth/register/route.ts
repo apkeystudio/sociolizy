@@ -6,6 +6,7 @@ import { getDiscoveredRegions, getDiscoveredServers, getActiveClusterConfig } fr
 import { allocateRollingServerNode } from "@/lib/mongodb";
 import { sendRegistrationEmail } from "@/lib/resend";
 import { traceUserActivity, extractClientIp } from "@/lib/trace-logger";
+import { getRegistrationEmailIssue } from "@/lib/registration-email";
 
 /**
  * GET: Retrieve active cluster regions and server nodes detected in environment
@@ -122,10 +123,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(cleanEmail)) {
+    const emailIssue = getRegistrationEmailIssue(cleanEmail);
+    if (emailIssue === "invalid") {
       return NextResponse.json(
         { success: false, message: "Invalid email address format." },
+        { status: 400 }
+      );
+    }
+    if (emailIssue === "unsupported_domain") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Only @gmail.com, @yahoo.com, and @outlook.com email addresses are allowed.",
+        },
         { status: 400 }
       );
     }

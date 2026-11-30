@@ -7,6 +7,7 @@ import { allocateRollingServerNode } from "@/lib/mongodb";
 import { sendRegistrationEmail } from "@/lib/resend";
 import { createSessionToken } from "@/lib/auth";
 import { validateMobileApp } from "@/lib/mobile-auth";
+import { getRegistrationEmailIssue } from "@/lib/registration-email";
 
 /**
  * GET /api/mobile/v1/auth/register
@@ -88,10 +89,20 @@ export async function POST(request: Request) {
       );
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const emailIssue = getRegistrationEmailIssue(cleanEmail);
+    if (emailIssue === "invalid") {
       return NextResponse.json(
         { success: false, message: "Format email tidak valid" },
+        { status: 400 }
+      );
+    }
+    if (emailIssue === "unsupported_domain") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Gunakan email @gmail.com, @yahoo.com, atau @outlook.com saja",
+        },
         { status: 400 }
       );
     }
@@ -115,7 +126,7 @@ export async function POST(request: Request) {
       where: {
         OR: [
           { username: { equals: username.trim(), mode: "insensitive" } },
-          { email: { equals: email.trim().toLowerCase(), mode: "insensitive" } },
+          { email: { equals: cleanEmail, mode: "insensitive" } },
         ],
       },
     });
@@ -146,7 +157,7 @@ export async function POST(request: Request) {
     const newUser = await prisma.user.create({
       data: {
         username: username.trim(),
-        email: email.trim().toLowerCase(),
+        email: cleanEmail,
         name: name ? String(name).trim() : null,
         password: hashedPassword,
         level: "Member",

@@ -9,15 +9,12 @@ posthog.init(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN!, {
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://sociolizy.com"),
-  alternates: {
-    canonical: "./",
-  },
+  metadataBase: new URL("https://www.sociolizy.com"),
   openGraph: {
     title: "Sociolizy - #1 Best & Cheapest SMM Panel for Resellers",
     description:
       "Grow your social media presence with Sociolizy. Automated wholesale SMM services with instant delivery.",
-    url: "https://sociolizy.com",
+    url: "https://www.sociolizy.com",
     siteName: "Sociolizy",
     images: [
       {

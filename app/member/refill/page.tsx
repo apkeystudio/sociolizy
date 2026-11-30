@@ -138,9 +138,14 @@ function RefillFormContent() {
     );
   }, [orders, selectedOrderId]);
 
-  // Filtered orders list for the selector
+  // Filtered orders list for the selector - ONLY orders where service supports refill!
   const eligibleOrders = useMemo(() => {
     return orders.filter((o) => {
+      // Must be eligible for refill and have order_id and not canceled/error
+      if (!o.refill) return false;
+      const sLower = (o.status || "").toLowerCase();
+      if (sLower === "canceled" || sLower === "error") return false;
+
       if (!orderSearch.trim()) return true;
       const s = orderSearch.toLowerCase();
       return (
@@ -162,6 +167,14 @@ function RefillFormContent() {
       setAlertInfo({
         type: "error",
         message: "Please select or enter an Order ID or Invoice.",
+      });
+      return;
+    }
+
+    if (selectedOrder && !selectedOrder.refill) {
+      setAlertInfo({
+        type: "error",
+        message: "Refill is not available for this service. This service does not include refill guarantee.",
       });
       return;
     }
@@ -306,6 +319,23 @@ function RefillFormContent() {
                       </Link>{" "}
                       first.
                     </div>
+                  ) : eligibleOrders.length === 0 ? (
+                    <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-2">
+                      <div className="flex items-center gap-2 font-bold text-amber-800">
+                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>No Refillable Orders Found</span>
+                      </div>
+                      <p className="text-[11px] text-amber-800 leading-relaxed">
+                        Refill is only available for orders with services that include a refill guarantee. None of your current orders support refill replenishment.
+                      </p>
+                      <Link
+                        href="/member/order"
+                        className="inline-flex items-center gap-1 text-emerald-700 font-bold hover:underline text-xs pt-1"
+                      >
+                        <span>Browse Refill Services</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   ) : (
                     <div className="space-y-2">
                       {/* Search Filter for Dropdown */}
@@ -313,7 +343,7 @@ function RefillFormContent() {
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
-                          placeholder="Filter orders by Invoice, Order ID, or Target..."
+                          placeholder="Filter refillable orders by Invoice, Order ID, or Target..."
                           value={orderSearch}
                           onChange={(e) => setOrderSearch(e.target.value)}
                           className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-emerald-500"
@@ -329,7 +359,7 @@ function RefillFormContent() {
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-900 bg-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-medium cursor-pointer"
                         required
                       >
-                        <option value="">-- Select an Order --</option>
+                        <option value="">-- Select a Refillable Order --</option>
                         {eligibleOrders.map((ord) => (
                           <option
                             key={ord.id}
@@ -415,7 +445,31 @@ function RefillFormContent() {
                         })}
                       </span>
                     </div>
+
+                    <div>
+                      <span className="text-slate-500 block text-[11px]">Refill Guarantee:</span>
+                      {selectedOrder.refill ? (
+                        <span className="font-semibold text-emerald-700 flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Supported (Eligible)</span>
+                        </span>
+                      ) : (
+                        <span className="font-semibold text-rose-600 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          <span>Not Available (No Refill)</span>
+                        </span>
+                      )}
+                    </div>
                   </div>
+
+                  {!selectedOrder.refill && (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Refill Not Available:</strong> This service does not include refill replenishment. Refill requests can only be placed for services with an active refill guarantee.
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -436,7 +490,11 @@ function RefillFormContent() {
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={isSubmitting || (!selectedOrderId && !manualOrderId.trim())}
+                  disabled={
+                    isSubmitting ||
+                    (!selectedOrderId && !manualOrderId.trim()) ||
+                    (selectedOrder ? !selectedOrder.refill : false)
+                  }
                   className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] font-bold text-xs sm:text-sm text-white flex items-center justify-center gap-2 shadow-xs transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {isSubmitting ? (

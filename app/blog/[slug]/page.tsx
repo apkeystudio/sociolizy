@@ -49,7 +49,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const description = article.meta_description || article.excerpt || "";
   const ogImage =
     article.cover_image ||
-    "https://sociolizy.com/og-image.jpg";
+    "https://www.sociolizy.com/og-image.jpg";
 
   return {
     title,
@@ -61,7 +61,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     openGraph: {
       title,
       description,
-      url: `https://sociolizy.com/blog/${slug}`,
+      url: `https://www.sociolizy.com/blog/${slug}`,
       siteName: "Sociolizy",
       type: "article",
       publishedTime: article.published_at?.toISOString(),
@@ -144,7 +144,7 @@ export default async function BlogDetailPage(props: PageProps) {
     orderBy: { published_at: "desc" },
   });
 
-  const articleUrl = `https://sociolizy.com/blog/${article.slug}`;
+  const articleUrl = `https://www.sociolizy.com/blog/${article.slug}`;
 
   // Structured Data Schema.org (JSON-LD) for SEO
   const jsonLd = {
@@ -158,14 +158,14 @@ export default async function BlogDetailPage(props: PageProps) {
     author: {
       "@type": "Organization",
       name: article.author_name || "Sociolizy Editorial Team",
-      url: "https://sociolizy.com",
+      url: "https://www.sociolizy.com",
     },
     publisher: {
       "@type": "Organization",
       name: "Sociolizy",
       logo: {
         "@type": "ImageObject",
-        url: "https://sociolizy.com/logo/logo.png",
+        url: "https://www.sociolizy.com/logo/logo.png",
       },
     },
     mainEntityOfPage: {

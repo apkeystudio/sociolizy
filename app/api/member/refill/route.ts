@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifySessionToken } from "@/lib/auth";
 import { submitRefillToProvider } from "@/lib/provider-api";
+import { isServiceRefillEligible } from "@/lib/refill-helper";
 import {
   getOrderByIdForUser,
   createRefillInMongo,
@@ -132,6 +133,18 @@ export async function POST(request: Request) {
         {
           success: false,
           message: "API Provider for this service is not configured or missing credentials.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Verify whether this service supports refill
+    const isRefillSupported = isServiceRefillEligible(service) || Boolean(order.refill);
+    if (!isRefillSupported) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Refill is not available for this service. This service does not include refill guarantee.",
         },
         { status: 400 }
       );
