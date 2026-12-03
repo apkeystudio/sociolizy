@@ -245,6 +245,8 @@ To diagnose “all deposits expired,” inspect a redacted production sample: th
 
 ## Remediation status (2026-12-03)
 
+**Regression reassessment:** this table records the remediation snapshot from 2026-12-03 and is historical. The current worktree was reassessed on 2026-12-04; see [SECURITY_REGRESSION_REPORT.md](/Volumes/Project/NextJs/sociolizy-master/SECURITY_REGRESSION_REPORT.md) for current evidence and status. The reassessment found two payment-selection regressions (F-R1 and F-R2) introduced after the prior snapshot. The worktree is dirty, and these findings are not attributed to a specific commit without a clean baseline.
+
 The code changes after the audit address the source findings as follows:
 
 | Finding | Status |

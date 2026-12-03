@@ -23,13 +23,24 @@ export async function GET(
     }
 
     const isExpired = tx.expiresAt && new Date() > tx.expiresAt && tx.paymentStatus === "PENDING";
-    const status = isExpired ? "EXPIRED" : tx.paymentStatus;
+    let status = tx.paymentStatus;
 
     if (isExpired && tx.paymentStatus === "PENDING") {
-      await prisma.merchantTransaction.update({
-        where: { id: tx.id },
+      const changed = await prisma.merchantTransaction.updateMany({
+        where: { id: tx.id, paymentStatus: "PENDING" },
         data: { paymentStatus: "EXPIRED" },
       });
+      if (changed.count === 1) {
+        status = "EXPIRED";
+      } else {
+        const current = await prisma.merchantTransaction.findUnique({
+          where: { id: tx.id },
+          select: { paymentStatus: true },
+        });
+        if (current) {
+          status = current.paymentStatus;
+        }
+      }
     }
 
     return NextResponse.json({

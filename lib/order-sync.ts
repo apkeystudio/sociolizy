@@ -263,16 +263,16 @@ export async function syncActiveOrdersFromProviders(
           };
 
           if (order.uuid_user) {
-            await pusherServer.trigger(`member-${order.uuid_user}`, "order-status-updated", payload);
+            await pusherServer.trigger(`private-member-${order.uuid_user}`, "order-status-updated", payload);
             if (refundApplied) {
-              await pusherServer.trigger(`member-${order.uuid_user}`, "balance-updated", {
+              await pusherServer.trigger(`private-member-${order.uuid_user}`, "balance-updated", {
                 refund_amount: refundCalc.refundAmount,
                 reason: `Refund pesanan #${order.invoice} (${normalizedStatus})`,
               });
             }
           }
-          await pusherServer.trigger("admin-orders", "order-status-updated", payload);
-          await pusherServer.trigger("admin-notifications", "order-status-updated", payload);
+          await pusherServer.trigger("private-admin-orders", "order-status-updated", payload);
+          await pusherServer.trigger("private-admin-notifications", "order-status-updated", payload);
         } catch {}
 
         // Automated Webhook / Callback trigger to client endpoint

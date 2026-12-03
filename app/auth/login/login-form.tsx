@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { identifyPostHogUser } from "@/lib/posthog-client";
+import { getSafeLoginRedirect } from "@/lib/security-helpers";
 import AuthBrand from "@/app/auth/auth-brand";
 
 export default function LoginForm() {
@@ -76,14 +77,15 @@ export default function LoginForm() {
       }
 
       // Determine redirect URL (respect safe internal redirect URL if present)
-      let destination = result.data?.redirectUrl || "/member";
+      let destination = getSafeLoginRedirect(
+        result.data?.redirectUrl,
+        result.data?.level
+      );
       if (typeof window !== "undefined") {
         const params = new URLSearchParams(window.location.search);
         const redirectParam = params.get("redirect");
-        if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
-          if (result.data?.level === "Admin" || !redirectParam.startsWith("/admin")) {
-            destination = redirectParam;
-          }
+        if (redirectParam) {
+          destination = getSafeLoginRedirect(redirectParam, result.data?.level);
         }
       }
 

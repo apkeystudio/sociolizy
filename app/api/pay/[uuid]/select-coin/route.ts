@@ -6,6 +6,11 @@ import {
   getMerchantGatewaySettings,
   DEFAULT_SUPPORTED_COINS,
 } from "@/lib/merchant-gateway";
+import {
+  canReuseMerchantPaymentSelection,
+  isMerchantPaymentExpired,
+  isUsableMerchantPaymentResult,
+} from "@/lib/security-helpers";
 
 export async function POST(
   req: NextRequest,
@@ -82,33 +87,90 @@ export async function POST(
 
     const internalWebhook = `${appBaseUrl}/api/gateway/cryptomus/webhook`;
 
-    // Call Cryptomus to generate dynamic address for the chosen coin & network
-    const directResult = await createCryptomusDirectPayment({
-      amountUsd: Number(tx.amountUsd),
-      orderId: tx.uuid,
-      cryptoCurrency: coin,
-      cryptoNetwork: network,
-      callbackUrl: internalWebhook,
-      returnUrl: tx.returnUrl || tx.website?.returnUrl || undefined,
-    });
+    const selection = await prisma.$transaction(async (db) => {
+      await db.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${tx.uuid}))`;
 
-    const qrText = directResult.payAddress
-      ? `${directResult.payAddress}`
-      : "";
+      const lockedTx = await db.merchantTransaction.findUnique({
+        where: { id: tx.id },
+      });
+      if (!lockedTx) return null;
 
+      if (lockedTx.paymentStatus === "PAID") {
+        return { reused: true as const, blocked: false as const, transaction: lockedTx };
+      }
+      if (lockedTx.paymentStatus !== "PENDING") {
+        return { reused: false as const, blocked: true as const, transaction: lockedTx };
+      }
+      if (isMerchantPaymentExpired(lockedTx.expiresAt)) {
+        await db.merchantTransaction.updateMany({
+          where: { id: lockedTx.id, paymentStatus: "PENDING" },
+          data: { paymentStatus: "EXPIRED" },
+        });
+        const expired = await db.merchantTransaction.findUnique({ where: { id: lockedTx.id } });
+        return expired
+          ? { reused: false as const, blocked: true as const, transaction: expired }
+          : null;
+      }
+
+      if (
+        canReuseMerchantPaymentSelection(lockedTx, String(coin), String(network))
+      ) {
+        return { reused: true as const, blocked: false as const, transaction: lockedTx };
+      }
+
+      const directResult = await createCryptomusDirectPayment({
+        amountUsd: Number(lockedTx.amountUsd),
+        orderId: lockedTx.uuid,
+        cryptoCurrency: coin,
+        cryptoNetwork: network,
+        callbackUrl: internalWebhook,
+        returnUrl: lockedTx.returnUrl || tx.website?.returnUrl || undefined,
+      });
+      if (!isUsableMerchantPaymentResult(directResult)) {
+        throw new Error("Payment provider did not return an address and order identifier.");
+      }
+
+      const changed = await db.merchantTransaction.updateMany({
+        where: { id: lockedTx.id, paymentStatus: "PENDING" },
+        data: {
+          cryptoCurrency: directResult.cryptoCurrency,
+          cryptoNetwork: directResult.cryptoNetwork,
+          cryptoAmount: directResult.cryptoAmount,
+          payAddress: directResult.payAddress,
+          cryptomusOrderId: directResult.cryptomusOrderId,
+        },
+      });
+      if (changed.count !== 1) {
+        const current = await db.merchantTransaction.findUnique({ where: { id: lockedTx.id } });
+        return current
+          ? { reused: false as const, blocked: true as const, transaction: current }
+          : null;
+      }
+
+      const updated = await db.merchantTransaction.findUniqueOrThrow({ where: { id: lockedTx.id } });
+      return { reused: false as const, blocked: false as const, transaction: updated };
+    }, { timeout: 30_000 });
+
+    if (!selection) {
+      return NextResponse.json(
+        { success: false, message: "Invoice not found." },
+        { status: 404 }
+      );
+    }
+    if (selection.blocked) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "This invoice is no longer available for payment.",
+          status: selection.transaction.paymentStatus,
+        },
+        { status: 409 }
+      );
+    }
+
+    const updated = selection.transaction;
+    const qrText = updated.payAddress ? `${updated.payAddress}` : "";
     const qrCodeUrl = qrText ? await generateQrDataUrl(qrText) : "";
-
-    // Update transaction with selected crypto details
-    const updated = await prisma.merchantTransaction.update({
-      where: { id: tx.id },
-      data: {
-        cryptoCurrency: directResult.cryptoCurrency,
-        cryptoNetwork: directResult.cryptoNetwork,
-        cryptoAmount: directResult.cryptoAmount,
-        payAddress: directResult.payAddress,
-        cryptomusOrderId: directResult.cryptomusOrderId,
-      },
-    });
 
     return NextResponse.json({
       success: true,

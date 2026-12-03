@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
 
       const creditedTransaction = await prisma.$transaction(async (db) => {
         const changed = await db.merchantTransaction.updateMany({
-          where: { id: tx.id, paymentStatus: { not: "PAID" } },
+          where: { id: tx.id, paymentStatus: "PENDING" },
           data: {
             paymentStatus: "PAID",
             paidAt: new Date(),
@@ -108,8 +108,8 @@ export async function POST(req: NextRequest) {
         console.error("Auto-withdraw error:", err)
       );
     } else if (isFailed && tx.paymentStatus === "PENDING") {
-      await prisma.merchantTransaction.update({
-        where: { id: tx.id },
+      await prisma.merchantTransaction.updateMany({
+        where: { id: tx.id, paymentStatus: "PENDING" },
         data: {
           paymentStatus: "FAILED",
           rawPayload: JSON.stringify(body),
