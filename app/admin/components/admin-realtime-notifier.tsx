@@ -29,7 +29,7 @@ export default function AdminRealtimeNotifier() {
       const pusher = getPusherClient();
 
       // 1. Channel: admin-notifications
-      const notifChannel = pusher.subscribe("admin-notifications");
+      const notifChannel = pusher.subscribe("private-admin-notifications");
       channels.push(notifChannel);
 
       notifChannel.bind("user-registered", (data: any) => {
@@ -122,7 +122,7 @@ export default function AdminRealtimeNotifier() {
       });
 
       // 2. Channel: admin-orders
-      const ordersChannel = pusher.subscribe("admin-orders");
+      const ordersChannel = pusher.subscribe("private-admin-orders");
       channels.push(ordersChannel);
 
       ordersChannel.bind("order-status-updated", (data: any) => {
@@ -138,7 +138,7 @@ export default function AdminRealtimeNotifier() {
       });
 
       // 3. Channel: admin-deposits
-      const depositsChannel = pusher.subscribe("admin-deposits");
+      const depositsChannel = pusher.subscribe("private-admin-deposits");
       channels.push(depositsChannel);
 
       depositsChannel.bind("deposit-status-updated", (data: any) => {

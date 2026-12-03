@@ -181,7 +181,7 @@ export async function POST(request: Request) {
     // Trigger Pusher notification
     try {
       const { pusherServer } = await import("@/lib/pusher");
-      await pusherServer.trigger("admin-notifications", "user-registered", {
+      await pusherServer.trigger("private-admin-notifications", "user-registered", {
         username: newUser.username,
         email: newUser.email,
         server_area: newUser.server_area,

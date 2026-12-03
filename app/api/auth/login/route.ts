@@ -114,6 +114,7 @@ export async function POST(request: Request) {
       email: user.email,
       level: user.level,
       server_area: user.server_area,
+      mobile_session_version: user.mobile_session_version,
     });
 
     response.cookies.set("user_session", sessionToken, {

@@ -77,6 +77,9 @@ export async function PUT(
     if (regenerate_api_key) {
       dataToUpdate.api_key = `smm_${crypto.randomBytes(16).toString("hex")}`;
     }
+    if (level !== undefined || password) {
+      dataToUpdate.mobile_session_version = { increment: 1 };
+    }
 
     const updated = await prisma.user.update({
       where: { id: userId },

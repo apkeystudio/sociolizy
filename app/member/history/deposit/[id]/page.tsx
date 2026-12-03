@@ -108,7 +108,7 @@ export default function MemberDepositInvoicePage({
 
     try {
       const pusher = getPusherClient();
-      const channel = pusher.subscribe(`member-${invoice.user.uuid}`);
+      const channel = pusher.subscribe(`private-member-${invoice.user.uuid}`);
 
       channel.bind("deposit-status-updated", (data: any) => {
         if (data?.order_id === orderIdParam || data?.order_id === invoice?.order_id) {
@@ -133,7 +133,7 @@ export default function MemberDepositInvoicePage({
 
       return () => {
         channel.unbind("deposit-status-updated");
-        pusher.unsubscribe(`member-${invoice.user?.uuid}`);
+        pusher.unsubscribe(`private-member-${invoice.user?.uuid}`);
       };
     } catch (err) {
       console.warn("[Pusher] Realtime sync error on invoice page:", err);
@@ -144,7 +144,7 @@ export default function MemberDepositInvoicePage({
   useEffect(() => {
     if (!invoice) return;
     const s = invoice.payment_status.toLowerCase();
-    if (s === "paid" || s === "paid_over" || s === "cancel" || s === "expired") {
+    if (["paid", "paid_over", "cancel", "canceled", "cancelled", "failed", "fail", "system_fail", "expired"].includes(s)) {
       return;
     }
 
@@ -231,13 +231,13 @@ export default function MemberDepositInvoicePage({
 
   const statusLower = invoice.payment_status.toLowerCase();
   const isPaid = statusLower === "paid" || statusLower === "paid_over";
-  const isExpired = statusLower === "cancel" || statusLower === "expired" || statusLower === "failed";
+  const isExpired = ["cancel", "canceled", "cancelled", "expired", "failed", "fail", "system_fail", "wrong_amount"].includes(statusLower);
   const isPending = !isPaid && !isExpired;
 
   const cryptoSymbol = (invoice.crypto_currency || "USDT").toUpperCase();
-  const cryptoAmountDisplay = invoice.crypto_amount
+  const cryptoAmountDisplay = invoice.crypto_amount != null
     ? String(invoice.crypto_amount)
-    : `${invoice.amount.toFixed(2)}`;
+    : null;
   const networkName = (invoice.network || "TRON").toUpperCase();
 
   return (
@@ -283,7 +283,7 @@ export default function MemberDepositInvoicePage({
           </h1>
           <div className="inline-flex items-center gap-2 pt-1">
             <span className="text-2xl sm:text-3xl font-extrabold text-emerald-600">
-              {cryptoAmountDisplay} {cryptoSymbol}
+              {cryptoAmountDisplay ? `${cryptoAmountDisplay} ${cryptoSymbol}` : `$${invoice.amount.toFixed(2)} USD`}
             </span>
             <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
               ≈ ${invoice.amount.toFixed(2)} USD
@@ -329,6 +329,7 @@ export default function MemberDepositInvoicePage({
           </div>
         ) : (
           /* Payment QR & Address Details */
+          invoice.address && cryptoAmountDisplay ? (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
             {/* Left: QR Code */}
             <div className="md:col-span-5 flex flex-col items-center justify-center text-center p-4 bg-slate-50/70 border border-slate-200/80 rounded-2xl">
@@ -449,6 +450,40 @@ export default function MemberDepositInvoicePage({
               </div>
             </div>
           </div>
+          ) : (
+            <div className="max-w-xl mx-auto py-8 text-center space-y-4">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+                <Wallet className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Continue payment securely</h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Cryptomus hosts the payment instructions for this invoice. Open the gateway page to complete your deposit.
+                </p>
+              </div>
+              {invoice.invoice_url?.startsWith("https://") ? (
+                <a
+                  href={invoice.invoice_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm"
+                >
+                  <span>Open Cryptomus payment</span>
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              ) : (
+                <p className="text-sm text-rose-700">The payment link is unavailable. Please create a new invoice.</p>
+              )}
+              <button
+                type="button"
+                onClick={handleManualCheck}
+                disabled={isCheckingStatus}
+                className="block mx-auto px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+              >
+                {isCheckingStatus ? "Checking payment…" : "Check payment status"}
+              </button>
+            </div>
+          )
         )}
       </div>
     </div>

@@ -72,7 +72,7 @@ export default function AdminTicketListPage() {
   useEffect(() => {
     try {
       const pusher = getPusherClient();
-      const channel = pusher.subscribe("admin-tickets");
+      const channel = pusher.subscribe("private-admin-tickets");
 
       channel.bind("new-ticket", (data: any) => {
         toast.info("Tiket Baru Masuk", `Tiket ${data.ticket_id} dibuat oleh @${data.username}: "${data.subject}"`);
@@ -85,7 +85,7 @@ export default function AdminTicketListPage() {
 
       return () => {
         channel.unbind_all();
-        pusher.unsubscribe("admin-tickets");
+        pusher.unsubscribe("private-admin-tickets");
       };
     } catch (err) {
       console.warn("Pusher admin subscribe error:", err);

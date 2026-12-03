@@ -38,40 +38,44 @@ export async function POST(req: NextRequest) {
     const isPaid = payoutStatus === "paid" || payoutStatus === "completed";
     const isFailed = payoutStatus === "cancel" || payoutStatus === "system_fail" || payoutStatus === "fail";
 
-    if (isPaid && withdrawal.status !== "COMPLETED") {
-      await prisma.merchantWithdrawal.update({
-        where: { id: withdrawal.id },
-        data: {
-          status: "COMPLETED",
-          txid: txid || withdrawal.txid,
-          processedAt: new Date(),
-        },
+    if (isPaid) {
+      await prisma.$transaction(async (db) => {
+        const changed = await db.merchantWithdrawal.updateMany({
+          where: { id: withdrawal.id, status: "PROCESSING" },
+          data: {
+            status: "COMPLETED",
+            txid: txid || withdrawal.txid,
+            processedAt: new Date(),
+          },
+        });
+        if (changed.count === 1) {
+          await db.merchantWallet.update({
+            where: { userId: withdrawal.userId },
+            data: {
+              lockedBalance: { decrement: withdrawal.amountUsd },
+              totalWithdrawn: { increment: withdrawal.amountUsd },
+            },
+          });
+        }
       });
-
-      // Clear locked balance, update totalWithdrawn
-      await prisma.merchantWallet.update({
-        where: { userId: withdrawal.userId },
-        data: {
-          lockedBalance: { decrement: withdrawal.amountUsd },
-          totalWithdrawn: { increment: withdrawal.amountUsd },
-        },
-      });
-    } else if (isFailed && withdrawal.status !== "FAILED") {
-      await prisma.merchantWithdrawal.update({
-        where: { id: withdrawal.id },
-        data: {
-          status: "FAILED",
-          errorMessage: body?.message || "Payout rejected/failed by network",
-        },
-      });
-
-      // Revert locked balance back to available balance
-      await prisma.merchantWallet.update({
-        where: { userId: withdrawal.userId },
-        data: {
-          balance: { increment: withdrawal.amountUsd },
-          lockedBalance: { decrement: withdrawal.amountUsd },
-        },
+    } else if (isFailed) {
+      await prisma.$transaction(async (db) => {
+        const changed = await db.merchantWithdrawal.updateMany({
+          where: { id: withdrawal.id, status: "PROCESSING" },
+          data: {
+            status: "FAILED",
+            errorMessage: body?.message || "Payout rejected/failed by network",
+          },
+        });
+        if (changed.count === 1) {
+          await db.merchantWallet.update({
+            where: { userId: withdrawal.userId },
+            data: {
+              balance: { increment: withdrawal.amountUsd },
+              lockedBalance: { decrement: withdrawal.amountUsd },
+            },
+          });
+        }
       });
     }
 

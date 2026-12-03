@@ -54,6 +54,12 @@ export function verifyCryptomusWebhookSignature(
   const { sign, ...dataWithoutSign } = body;
   const receivedSign = String(sign).toLowerCase();
 
+  const matches = (expected: string) => {
+    const received = Buffer.from(receivedSign, "hex");
+    const calculated = Buffer.from(expected, "hex");
+    return received.length === calculated.length && crypto.timingSafeEqual(received, calculated);
+  };
+
   // Try 1: Standard JSON stringify
   const jsonStandard = JSON.stringify(dataWithoutSign);
   const hashStandard = crypto
@@ -62,7 +68,7 @@ export function verifyCryptomusWebhookSignature(
     .digest("hex")
     .toLowerCase();
 
-  if (hashStandard === receivedSign) {
+  if (matches(hashStandard)) {
     return true;
   }
 
@@ -74,7 +80,7 @@ export function verifyCryptomusWebhookSignature(
     .digest("hex")
     .toLowerCase();
 
-  if (hashEscaped === receivedSign) {
+  if (matches(hashEscaped)) {
     return true;
   }
 
@@ -135,7 +141,15 @@ export async function createCryptomusInvoice({
 
   const json = await response.json().catch(() => null);
 
-  if (!response.ok || !json || json.state !== 0 || !json.result?.url) {
+  const invoiceUrl = typeof json?.result?.url === "string" ? json.result.url : "";
+  let validInvoiceUrl = false;
+  try {
+    validInvoiceUrl = new URL(invoiceUrl).protocol === "https:";
+  } catch {
+    validInvoiceUrl = false;
+  }
+
+  if (!response.ok || !json || json.state !== 0 || !validInvoiceUrl) {
     const errorMsg =
       json?.message ||
       json?.errors?.[0]?.message ||

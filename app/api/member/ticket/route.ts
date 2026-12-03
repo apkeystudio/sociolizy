@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
   });
 
   // Notify admin channel
-  await pusherServer.trigger("admin-tickets", "new-ticket", {
+  await pusherServer.trigger("private-admin-tickets", "new-ticket", {
     ticket_id: ticket.ticket_id,
     subject: ticket.subject,
     username: ticket.username,
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     priority: ticket.priority,
     created_at: ticket.created_at,
   });
-  await pusherServer.trigger("admin-notifications", "new-ticket", {
+  await pusherServer.trigger("private-admin-notifications", "new-ticket", {
     ticket_id: ticket.ticket_id,
     subject: ticket.subject,
     username: ticket.username,

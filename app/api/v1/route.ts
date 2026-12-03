@@ -290,6 +290,15 @@ export async function POST(request: Request) {
         const rand = Math.floor(10000 + Math.random() * 90000);
         const invoice = `INV-${dateStr}-${rand}`;
 
+        // Reserve funds atomically before any provider side effect.
+        const reservation = await prisma.user.updateMany({
+          where: { id: user.id, balance: { gte: priceSale } },
+          data: { balance: { decrement: priceSale } },
+        });
+        if (reservation.count !== 1) {
+          return NextResponse.json({ error: "Not enough funds on balance" }, { status: 400 });
+        }
+
         // Forward order to upstream API provider if configured
         let providerOrderId: string | null = null;
         let orderStatus = "Pending";
@@ -307,6 +316,10 @@ export async function POST(request: Request) {
           });
 
           if (!providerResult.success) {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { balance: { increment: priceSale } },
+            });
             return NextResponse.json(
               {
                 error: providerResult.error || "Provider rejected the order",
@@ -319,15 +332,7 @@ export async function POST(request: Request) {
           orderStatus = "Processing";
         }
 
-        // Deduct user balance in PostgreSQL
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            balance: {
-              decrement: priceSale,
-            },
-          },
-        });
+        const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
 
         // Store into user's designated region MongoDB cluster
         const userRegion = freshUser?.server_area || user.server_area || "SG";
@@ -374,23 +379,23 @@ export async function POST(request: Request) {
           };
 
           pusherServer
-            .trigger("admin-notifications", "order-created", orderPayload)
+            .trigger("private-admin-notifications", "order-created", orderPayload)
             .catch(() => {});
 
           pusherServer
-            .trigger("admin-orders", "new-order", orderPayload)
+            .trigger("private-admin-orders", "new-order", orderPayload)
             .catch(() => {});
 
           pusherServer
-            .trigger(`member-${user.uuid}`, "order-created", {
+            .trigger(`private-member-${user.uuid}`, "order-created", {
               ...orderPayload,
-              balance: Number(currentBalance - priceSale),
+              balance: Number(updatedUser.balance),
             })
             .catch(() => {});
 
           pusherServer
-            .trigger(`member-${user.uuid}`, "balance-updated", {
-              balance: Number(currentBalance - priceSale),
+            .trigger(`private-member-${user.uuid}`, "balance-updated", {
+              balance: Number(updatedUser.balance),
             })
             .catch(() => {});
         } catch {}

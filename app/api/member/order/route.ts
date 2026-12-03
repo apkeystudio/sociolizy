@@ -231,6 +231,18 @@ export async function POST(request: Request) {
     // 6. Generate Invoice
     const invoice = generateInvoice();
 
+    // Reserve the funds atomically before any provider side effect.
+    const reservation = await prisma.user.updateMany({
+      where: { id: user.id, balance: { gte: priceSale } },
+      data: { balance: { decrement: priceSale } },
+    });
+    if (reservation.count !== 1) {
+      return NextResponse.json(
+        { success: false, message: "Saldo tidak mencukupi." },
+        { status: 400 }
+      );
+    }
+
     // 7. Process Order with Provider API (DOC-API.md) if provider exists
     let providerOrderId: string | null = null;
     let orderStatus = "Pending";
@@ -246,6 +258,10 @@ export async function POST(request: Request) {
       });
 
       if (!providerResult.success) {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { balance: { increment: priceSale } },
+        });
         return NextResponse.json(
           {
             success: false,
@@ -260,15 +276,8 @@ export async function POST(request: Request) {
       orderStatus = "Processing";
     }
 
-    // 8. Deduct user balance in PostgreSQL
-    const updatedUser = await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        balance: {
-          decrement: priceSale,
-        },
-      },
-    });
+    // 8. Read the reserved balance for the response and notifications.
+    const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
 
     // 9. Save order directly into the user's specific region MongoDB database!
     const newMongoOrder = await createOrderInMongo(
@@ -309,15 +318,15 @@ export async function POST(request: Request) {
       };
 
       // Notify Admin
-      await pusherServer.trigger("admin-notifications", "order-created", orderPayload);
-      await pusherServer.trigger("admin-orders", "new-order", orderPayload);
+      await pusherServer.trigger("private-admin-notifications", "order-created", orderPayload);
+      await pusherServer.trigger("private-admin-orders", "new-order", orderPayload);
 
       // Notify Member
-      await pusherServer.trigger(`member-${user.uuid}`, "order-created", {
+      await pusherServer.trigger(`private-member-${user.uuid}`, "order-created", {
         ...orderPayload,
         balance: Number(updatedUser.balance),
       });
-      await pusherServer.trigger(`member-${user.uuid}`, "balance-updated", {
+      await pusherServer.trigger(`private-member-${user.uuid}`, "balance-updated", {
         balance: Number(updatedUser.balance),
       });
     } catch (pErr) {

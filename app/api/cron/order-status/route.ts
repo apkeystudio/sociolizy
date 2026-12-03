@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { verifySessionToken } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { syncActiveOrdersFromProviders } from "@/lib/order-sync";
 import { recordTrace } from "@/lib/trace-logger";
 
@@ -18,9 +19,9 @@ export const maxDuration = 60;
 async function isAuthorized(request: Request): Promise<boolean> {
   const cronSecret = process.env.CRON_SECRET;
 
-  // If no CRON_SECRET set in environment, allow execution in dev or fallback
+  // Fail closed in production. Local development may run this route without a secret.
   if (!cronSecret) {
-    return true;
+    return process.env.NODE_ENV !== "production";
   }
 
   // 1. Check Bearer Authorization Header
@@ -36,22 +37,22 @@ async function isAuthorized(request: Request): Promise<boolean> {
     return true;
   }
 
-  // 3. Check Query parameter ?key=...
-  try {
-    const url = new URL(request.url);
-    const keyParam = url.searchParams.get("key");
-    if (keyParam && keyParam.trim() === cronSecret) {
-      return true;
-    }
-  } catch {}
-
   // 4. Check Admin Session Cookie
   try {
     const cookieStore = await cookies();
     const sessionToken = cookieStore.get("user_session")?.value;
     if (sessionToken) {
       const session = await verifySessionToken(sessionToken);
-      if (session && session.level === "Admin") {
+        if (!session || session.level !== "Admin") return false;
+        const currentUser = await prisma.user.findUnique({
+          where: { id: session.id },
+          select: { uuid: true, level: true, mobile_session_version: true },
+        });
+        if (
+          currentUser?.uuid === session.uuid &&
+          currentUser.level === "Admin" &&
+          currentUser.mobile_session_version === session.mobile_session_version
+        ) {
         return true;
       }
     }

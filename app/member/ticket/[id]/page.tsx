@@ -84,7 +84,7 @@ export default function MemberTicketDetailPage({
 
     try {
       const pusher = getPusherClient();
-      const channel = pusher.subscribe(`ticket-${ticketId}`);
+      const channel = pusher.subscribe(`private-ticket-${ticketId}`);
 
       channel.bind("new-message", (msg: TicketMessage) => {
         setTicket((prev) => {
@@ -100,7 +100,7 @@ export default function MemberTicketDetailPage({
 
       return () => {
         channel.unbind_all();
-        pusher.unsubscribe(`ticket-${ticketId}`);
+        pusher.unsubscribe(`private-ticket-${ticketId}`);
       };
     } catch (err) {
       console.warn("Pusher subscription error:", err);

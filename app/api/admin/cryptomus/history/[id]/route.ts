@@ -207,13 +207,13 @@ export async function PUT(
         new_balance: newBalance,
       };
 
-      await pusherServer.trigger("admin-notifications", "deposit-status-updated", payload);
-      await pusherServer.trigger("admin-deposits", "deposit-status-updated", payload);
+      await pusherServer.trigger("private-admin-notifications", "deposit-status-updated", payload);
+      await pusherServer.trigger("private-admin-deposits", "deposit-status-updated", payload);
 
       if (userUuid) {
-        await pusherServer.trigger(`member-${userUuid}`, "deposit-status-updated", payload);
+        await pusherServer.trigger(`private-member-${userUuid}`, "deposit-status-updated", payload);
         if (newBalance !== null) {
-          await pusherServer.trigger(`member-${userUuid}`, "balance-updated", {
+          await pusherServer.trigger(`private-member-${userUuid}`, "balance-updated", {
             balance: newBalance,
           });
         }

@@ -3,166 +3,122 @@ import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher";
 import { verifyCryptomusWebhookSignature } from "@/lib/cryptomus";
 import { sendDepositSuccessEmail } from "@/lib/resend";
+import { applyCryptomusDepositUpdate } from "@/lib/cryptomus-deposit-update";
+
+const ACCEPTED_STATUSES = new Set([
+  "check",
+  "confirm_check",
+  "process",
+  "paid",
+  "paid_over",
+  "wrong_amount",
+  "cancel",
+  "system_fail",
+  "fail",
+  "expired",
+]);
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { order_id, status, is_final, txid, payment_amount } = body;
-
-    if (!order_id) {
-      return NextResponse.json({ success: false, message: "order_id missing" }, { status: 400 });
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ success: false, message: "Invalid payload" }, { status: 400 });
     }
 
-    // Retrieve Cryptomus setting for signature verification
-    const setting = await prisma.cryptomusSetting.findFirst({
-      orderBy: { id: "asc" },
-    });
-
-    // Verify webhook signature if payment_key is configured and body contains sign
-    if (setting?.payment_key && body.sign) {
-      const isValid = verifyCryptomusWebhookSignature(body, setting.payment_key);
-      if (!isValid && !setting.is_test_mode) {
-        console.warn("[Cryptomus Webhook] Invalid signature rejected for order:", order_id);
-        return NextResponse.json({ success: false, message: "Invalid signature" }, { status: 401 });
-      }
+    const setting = await prisma.cryptomusSetting.findFirst({ orderBy: { id: "asc" } });
+    if (!setting?.payment_key) {
+      console.error("[Cryptomus Webhook] Rejected callback: payment key is not configured");
+      return NextResponse.json({ success: false, message: "Webhook verification is not configured" }, { status: 503 });
+    }
+    if (!verifyCryptomusWebhookSignature(body, setting.payment_key)) {
+      console.warn("[Cryptomus Webhook] Invalid or missing signature rejected");
+      return NextResponse.json({ success: false, message: "Invalid signature" }, { status: 401 });
     }
 
-    const tx = await prisma.cryptomusTransaction.findFirst({
-      where: {
-        OR: [
-          { order_id: String(order_id) },
-          ...(body.uuid ? [{ uuid: String(body.uuid) }] : []),
-        ],
-      },
-    });
+    const orderId = typeof body.order_id === "string" ? body.order_id : "";
+    const status = typeof body.status === "string" ? body.status.trim().toLowerCase() : "";
+    if (!orderId || !status || !ACCEPTED_STATUSES.has(status)) {
+      return NextResponse.json({ success: false, message: "Invalid order_id or payment status" }, { status: 400 });
+    }
 
+    const tx = await prisma.cryptomusTransaction.findUnique({ where: { order_id: orderId } });
     if (!tx) {
       return NextResponse.json({ success: false, message: "Transaction not found" }, { status: 404 });
     }
 
-    const newStatus = status ? String(status).toLowerCase() : "paid";
+    // Use the gateway's authenticated settled amount when supplied. A missing
+    // settled amount falls back to the amount stored with our invoice.
+    const invoiceAmount = Number(tx.amount);
+    const callbackInvoiceAmount = body.amount == null ? invoiceAmount : Number(body.amount);
+    if (!Number.isFinite(callbackInvoiceAmount) || Math.abs(callbackInvoiceAmount - invoiceAmount) > 0.0001) {
+      return NextResponse.json({ success: false, message: "Invoice amount mismatch" }, { status: 400 });
+    }
+    const parsedAmount = body.payment_amount_usd == null
+      ? invoiceAmount
+      : Number(body.payment_amount_usd);
+    if ((status === "paid" || status === "paid_over") && (!Number.isFinite(parsedAmount) || parsedAmount <= 0)) {
+      return NextResponse.json({ success: false, message: "Invalid paid amount" }, { status: 400 });
+    }
 
-    // Calculate credited fiat amount (USD)
-    // payment_amount_usd: USD equivalent calculated by Cryptomus
-    // amount: original invoice amount in USD
-    // payment_amount: raw coin amount (e.g. 0.0001 BTC)
-    const depositFiatAmount = body.payment_amount_usd
-      ? parseFloat(String(body.payment_amount_usd))
-      : body.amount
-      ? parseFloat(String(body.amount))
-      : Number(tx.amount);
-
-    let isCreditedNow = false;
-    let newBalance: number | null = null;
-    let userUuid: string | null = null;
-    let username: string = "";
-    let userEmail: string | null = null;
-
-    // Use atomic transaction to prevent double-crediting on concurrent webhook retries
-    await prisma.$transaction(async (txPrisma) => {
-      const currentTx = await txPrisma.cryptomusTransaction.findUnique({
-        where: { id: tx.id },
-      });
-
-      if (!currentTx) return;
-
-      const currentStatus = currentTx.payment_status.toLowerCase();
-      const willBePaid = newStatus === "paid" || newStatus === "paid_over";
-      const wasAlreadyPaid = currentStatus === "paid" || currentStatus === "paid_over";
-
-      await txPrisma.cryptomusTransaction.update({
-        where: { id: currentTx.id },
-        data: {
-          payment_status: newStatus,
-          txid: txid ? String(txid) : currentTx.txid,
-          crypto_amount: body.payment_amount ? String(body.payment_amount) : currentTx.crypto_amount,
-          crypto_currency: body.payer_currency ? String(body.payer_currency) : currentTx.crypto_currency,
-          raw_response: JSON.stringify(body),
-        },
-      });
-
-      // Credit balance only if changing to paid/paid_over for the first time
-      if (willBePaid && !wasAlreadyPaid && currentTx.user_id) {
-        const updatedUser = await txPrisma.user.update({
-          where: { id: currentTx.user_id },
-          data: {
-            balance: {
-              increment: depositFiatAmount,
-            },
-          },
-          select: { uuid: true, username: true, email: true, balance: true },
-        });
-
-        isCreditedNow = true;
-        newBalance = Number(updatedUser.balance);
-        userUuid = updatedUser.uuid;
-        username = updatedUser.username;
-        userEmail = updatedUser.email;
-      } else if (currentTx.user_id) {
-        const u = await txPrisma.user.findUnique({
-          where: { id: currentTx.user_id },
-          select: { uuid: true, username: true, email: true, balance: true },
-        });
-        if (u) {
-          userUuid = u.uuid;
-          username = u.username;
-          userEmail = u.email;
-          newBalance = Number(u.balance);
-        }
-      }
+    const result = await applyCryptomusDepositUpdate({
+      transactionId: tx.id,
+      status,
+      txid: typeof body.txid === "string" ? body.txid : null,
+      cryptoAmount: body.payment_amount == null ? null : String(body.payment_amount),
+      cryptoCurrency: typeof body.payer_currency === "string" ? body.payer_currency : null,
+      rawResponse: body,
+      creditAmount: parsedAmount,
     });
 
-    // Send Deposit Success Email via Resend if just credited
-    if (isCreditedNow && userEmail) {
+    const updatedTx = result.transaction;
+    const user = result.user;
+    if (!updatedTx) {
+      return NextResponse.json({ success: false, message: "Transaction not found" }, { status: 404 });
+    }
+
+    const newBalance = user ? Number(user.balance) : null;
+    const creditedAmount = parsedAmount;
+
+    if (result.credited && user?.email) {
       try {
         await sendDepositSuccessEmail({
-          email: userEmail,
-          username,
-          orderId: tx.order_id,
-          amount: depositFiatAmount,
-          currency: tx.currency,
+          email: user.email,
+          username: user.username,
+          orderId: updatedTx.order_id,
+          amount: creditedAmount,
+          currency: updatedTx.currency,
           newBalance: newBalance || 0,
-          txid: txid ? String(txid) : tx.txid,
+          txid: typeof body.txid === "string" ? body.txid : updatedTx.txid,
         });
-      } catch (emailErr) {
-        console.warn("[Resend] Failed to send deposit webhook email:", emailErr);
+      } catch (error) {
+        console.warn("[Resend] Failed to send deposit webhook email:", error);
       }
     }
 
-    // Trigger Pusher Realtime Events for Member and Admin
     try {
       const payload = {
-        order_id: tx.order_id,
-        status: newStatus,
-        payment_status: newStatus,
-        amount: Number(tx.amount),
-        currency: tx.currency,
-        txid: txid ? String(txid) : tx.txid,
-        username,
+        order_id: updatedTx.order_id,
+        status: updatedTx.payment_status,
+        payment_status: updatedTx.payment_status,
+        amount: Number(updatedTx.amount),
+        currency: updatedTx.currency,
+        txid: updatedTx.txid,
+        username: user?.username || "",
         new_balance: newBalance,
       };
-
-      // Broadcast to Admin
-      await pusherServer.trigger("admin-notifications", "deposit-status-updated", payload);
-      await pusherServer.trigger("admin-deposits", "deposit-status-updated", payload);
-
-      // Broadcast to Member
-      if (userUuid) {
-        await pusherServer.trigger(`member-${userUuid}`, "deposit-status-updated", payload);
-        if (newBalance !== null) {
-          await pusherServer.trigger(`member-${userUuid}`, "balance-updated", {
-            balance: newBalance,
-          });
-        }
+      await pusherServer.trigger("private-admin-notifications", "deposit-status-updated", payload);
+      await pusherServer.trigger("private-admin-deposits", "deposit-status-updated", payload);
+      if (user) {
+        await pusherServer.trigger(`private-member-${user.uuid}`, "deposit-status-updated", payload);
+        await pusherServer.trigger(`private-member-${user.uuid}`, "balance-updated", { balance: newBalance });
       }
-    } catch (pErr) {
-      console.warn("[Pusher] Failed to broadcast webhook deposit update:", pErr);
+    } catch (error) {
+      console.warn("[Pusher] Failed to broadcast webhook deposit update:", error);
     }
 
     return NextResponse.json({ success: true, message: "Webhook processed" });
   } catch (error) {
     console.error("Cryptomus Webhook Error:", error);
-    const message = error instanceof Error ? error.message : "Internal Error";
-    return NextResponse.json({ success: false, message }, { status: 500 });
+    return NextResponse.json({ success: false, message: "Internal Error" }, { status: 500 });
   }
 }

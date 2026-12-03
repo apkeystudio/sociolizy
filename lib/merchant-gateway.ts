@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import QRCode from "qrcode";
+import { fetchPublicHttps } from "@/lib/safe-webhook-fetch";
 
 export interface SupportedCoin {
   symbol: string;
@@ -253,7 +254,18 @@ export async function dispatchMerchantWebhook(transactionId: number) {
   const targetUrl = tx.callbackUrl || tx.website?.webhookUrl;
   if (!targetUrl) return;
 
-  const secretKey = tx.website?.secretKey || "mch_default_secret";
+  const secretKey = tx.website?.secretKey;
+  if (!secretKey) {
+    await prisma.merchantTransaction.update({
+      where: { id: tx.id },
+      data: {
+        merchantWebhookStatus: "FAILED",
+        merchantWebhookAttempts: { increment: 1 },
+        merchantWebhookResponse: "Webhook secret is not configured",
+      },
+    });
+    return;
+  }
 
   const payload = {
     event: "payment.completed",
@@ -282,7 +294,7 @@ export async function dispatchMerchantWebhook(transactionId: number) {
     .digest("hex");
 
   try {
-    const res = await fetch(targetUrl, {
+    const res = await fetchPublicHttps(targetUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -373,6 +385,14 @@ export async function executeMerchantPayout({
 }) {
   const creds = await getCryptomusCredentials();
   const settings = await getMerchantGatewaySettings();
+  const appBaseUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL;
+
+  if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+    throw new Error("Withdrawal amount must be a positive finite number.");
+  }
+  if (creds.payoutConfigured && (!appBaseUrl || new URL(appBaseUrl).protocol !== "https:")) {
+    throw new Error("A canonical HTTPS APP_URL is required for payout callbacks.");
+  }
 
   if (amountUsd < Number(settings.minWithdrawal)) {
     throw new Error(`Minimum withdrawal amount is $${Number(settings.minWithdrawal).toFixed(2)} USD`);
@@ -382,38 +402,38 @@ export async function executeMerchantPayout({
     throw new Error(`Maximum withdrawal amount is $${Number(settings.maxWithdrawal).toFixed(2)} USD`);
   }
 
-  const wallet = await getOrCreateMerchantWallet(userId);
-  if (Number(wallet.balance) < amountUsd) {
-    throw new Error("Insufficient merchant balance for this withdrawal.");
-  }
+  await getOrCreateMerchantWallet(userId);
 
   // Calculate fees if any
   const feeAdmin = 0; // Or admin fee for payouts if configured
   const netAmountUsd = amountUsd - feeAdmin;
 
-  // Deduct from available balance, add to locked balance
-  await prisma.merchantWallet.update({
-    where: { userId },
-    data: {
-      balance: { decrement: amountUsd },
-      lockedBalance: { increment: amountUsd },
-    },
-  });
+  const withdrawal = await prisma.$transaction(async (db) => {
+    const reservation = await db.merchantWallet.updateMany({
+      where: { userId, balance: { gte: amountUsd } },
+      data: {
+        balance: { decrement: amountUsd },
+        lockedBalance: { increment: amountUsd },
+      },
+    });
+    if (reservation.count !== 1) {
+      throw new Error("Insufficient merchant balance for this withdrawal.");
+    }
 
-  // Create withdrawal record
-  const withdrawal = await prisma.merchantWithdrawal.create({
-    data: {
-      userId,
-      merchantId: merchantId || null,
-      amountUsd,
-      feeAdmin,
-      netAmountUsd,
-      coin: coin.toUpperCase(),
-      network: network.toLowerCase(),
-      address,
-      status: "PROCESSING",
-      isAuto,
-    },
+    return db.merchantWithdrawal.create({
+      data: {
+        userId,
+        merchantId: merchantId || null,
+        amountUsd,
+        feeAdmin,
+        netAmountUsd,
+        coin: coin.toUpperCase(),
+        network: network.toLowerCase(),
+        address,
+        status: "PROCESSING",
+        isAuto,
+      },
+    });
   });
 
   // If Cryptomus payout credentials are not configured, keep as PROCESSING for manual admin approval
@@ -435,7 +455,7 @@ export async function executeMerchantPayout({
       order_id: withdrawal.uuid,
       address: address,
       is_subtract: 1, // Deduct commission from amount
-      url_callback: `${process.env.NEXT_PUBLIC_APP_URL || ""}/api/gateway/cryptomus/payout-webhook`,
+      url_callback: `${new URL(appBaseUrl!).origin}/api/gateway/cryptomus/payout-webhook`,
     };
 
     const sign = generateCryptomusSignature(payoutPayload, creds.payoutKey);
@@ -457,22 +477,33 @@ export async function executeMerchantPayout({
       const payoutResult = data.result;
       const isCompleted = payoutResult.status === "paid" || payoutResult.status === "completed";
 
-      await prisma.merchantWithdrawal.update({
-        where: { id: withdrawal.id },
-        data: {
-          status: isCompleted ? "COMPLETED" : "PROCESSING",
-          cryptomusPayoutId: payoutResult.uuid || null,
-          txid: payoutResult.txid || null,
-          processedAt: isCompleted ? new Date() : null,
-        },
-      });
-
       if (isCompleted) {
-        await prisma.merchantWallet.update({
-          where: { userId },
+        await prisma.$transaction(async (db) => {
+          const changed = await db.merchantWithdrawal.updateMany({
+            where: { id: withdrawal.id, status: "PROCESSING" },
+            data: {
+              status: "COMPLETED",
+              cryptomusPayoutId: payoutResult.uuid || null,
+              txid: payoutResult.txid || null,
+              processedAt: new Date(),
+            },
+          });
+          if (changed.count === 1) {
+            await db.merchantWallet.update({
+              where: { userId },
+              data: {
+                lockedBalance: { decrement: amountUsd },
+                totalWithdrawn: { increment: amountUsd },
+              },
+            });
+          }
+        });
+      } else {
+        await prisma.merchantWithdrawal.updateMany({
+          where: { id: withdrawal.id, status: "PROCESSING" },
           data: {
-            lockedBalance: { decrement: amountUsd },
-            totalWithdrawn: { increment: amountUsd },
+            cryptomusPayoutId: payoutResult.uuid || null,
+            txid: payoutResult.txid || null,
           },
         });
       }
@@ -485,21 +516,20 @@ export async function executeMerchantPayout({
       };
     } else {
       const errMsg = data?.message || data?.errors?.[0]?.message || "Failed to reach payout gateway";
-      // Revert wallet balance
-      await prisma.merchantWallet.update({
-        where: { userId },
-        data: {
-          balance: { increment: amountUsd },
-          lockedBalance: { decrement: amountUsd },
-        },
-      });
-
-      await prisma.merchantWithdrawal.update({
-        where: { id: withdrawal.id },
-        data: {
-          status: "FAILED",
-          errorMessage: errMsg,
-        },
+      await prisma.$transaction(async (db) => {
+        const changed = await db.merchantWithdrawal.updateMany({
+          where: { id: withdrawal.id, status: "PROCESSING" },
+          data: { status: "FAILED", errorMessage: errMsg },
+        });
+        if (changed.count === 1) {
+          await db.merchantWallet.update({
+            where: { userId },
+            data: {
+              balance: { increment: amountUsd },
+              lockedBalance: { decrement: amountUsd },
+            },
+          });
+        }
       });
 
       throw new Error(errMsg);

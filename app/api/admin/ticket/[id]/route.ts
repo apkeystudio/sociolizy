@@ -62,11 +62,11 @@ export async function PATCH(
   if (body.status) {
     updated = await updateTicketStatus(id, body.status as TicketStatus, found.serverArea, found.ticket.user_uuid);
     // Push to member's private channel
-    await pusherServer.trigger(`member-${found.ticket.user_uuid}`, "ticket-updated", {
+    await pusherServer.trigger(`private-member-${found.ticket.user_uuid}`, "ticket-updated", {
       ticket_id: id,
       status: body.status,
     });
-    await pusherServer.trigger(`ticket-${id}`, "status-changed", { status: body.status });
+    await pusherServer.trigger(`private-ticket-${id}`, "status-changed", { status: body.status });
   }
 
   if (body.priority) {
@@ -109,12 +109,12 @@ export async function POST(
   // Update ticket status to in_progress if it was open
   if (found.ticket.status === "open") {
     await updateTicketStatus(id, "in_progress", found.serverArea, found.ticket.user_uuid);
-    await pusherServer.trigger(`ticket-${id}`, "status-changed", { status: "in_progress" });
+    await pusherServer.trigger(`private-ticket-${id}`, "status-changed", { status: "in_progress" });
   }
 
   // Push realtime events
-  await pusherServer.trigger(`ticket-${id}`, "new-message", newMsg);
-  await pusherServer.trigger(`member-${found.ticket.user_uuid}`, "ticket-updated", {
+  await pusherServer.trigger(`private-ticket-${id}`, "new-message", newMsg);
+  await pusherServer.trigger(`private-member-${found.ticket.user_uuid}`, "ticket-updated", {
     ticket_id: id,
     sender: "admin",
   });

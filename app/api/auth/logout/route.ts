@@ -1,6 +1,20 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { prisma } from "@/lib/prisma";
+import { verifySessionToken } from "@/lib/auth";
 
-export async function POST(request: Request) {
+async function revokeCurrentSession() {
+  const cookieStore = await cookies();
+  const session = await verifySessionToken(cookieStore.get("user_session")?.value);
+  if (!session) return;
+  await prisma.user.updateMany({
+    where: { id: session.id, uuid: session.uuid },
+    data: { mobile_session_version: { increment: 1 } },
+  });
+}
+
+export async function POST() {
+  await revokeCurrentSession();
   const response = NextResponse.json({
     success: true,
     message: "Logged out successfully.",
@@ -26,6 +40,7 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  await revokeCurrentSession();
   const url = new URL(request.url);
   const response = NextResponse.redirect(new URL("/auth/login", url.origin));
 

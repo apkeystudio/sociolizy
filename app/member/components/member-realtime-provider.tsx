@@ -112,7 +112,7 @@ export default function MemberRealtimeProvider({
 
     try {
       const pusher = getPusherClient();
-      channel = pusher.subscribe(`member-${userUuid}`);
+      channel = pusher.subscribe(`private-member-${userUuid}`);
 
       // 1. Order Created
       channel.bind("order-created", (data: any) => {
@@ -196,7 +196,7 @@ export default function MemberRealtimeProvider({
         channel.unbind_all();
         try {
           const pusher = getPusherClient();
-          pusher.unsubscribe(`member-${userUuid}`);
+          pusher.unsubscribe(`private-member-${userUuid}`);
         } catch {}
       }
     };

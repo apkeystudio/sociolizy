@@ -5,6 +5,7 @@ import { verifySessionToken } from "@/lib/auth";
 import { getCryptomusPaymentInfo } from "@/lib/cryptomus";
 import { sendDepositSuccessEmail } from "@/lib/resend";
 import { pusherServer } from "@/lib/pusher";
+import { applyCryptomusDepositUpdate } from "@/lib/cryptomus-deposit-update";
 
 export async function GET(
   request: Request,
@@ -40,7 +41,7 @@ export async function GET(
 
     // Support both order_id (e.g. DEP-20261103-12345) and numeric ID
     const isNumeric = /^\d+$/.test(order_id);
-    const tx = await prisma.cryptomusTransaction.findFirst({
+    let tx = await prisma.cryptomusTransaction.findFirst({
       where: {
         user_id: user.id,
         OR: [
@@ -89,68 +90,52 @@ export async function GET(
 
           if (info.success && info.status) {
             const newStatus = info.status.toLowerCase();
-            const willBePaid = newStatus === "paid" || newStatus === "paid_over";
-            const depositFiatAmount = info.amount || Number(tx.amount);
+            const depositFiatAmount = info.amount ?? Number(tx.amount);
 
             if (newStatus !== tx.payment_status.toLowerCase()) {
-              let newBalance = Number(user.balance);
-
-              await prisma.$transaction(async (txPrisma) => {
-                await txPrisma.cryptomusTransaction.update({
-                  where: { id: tx.id },
-                  data: {
-                    payment_status: newStatus,
-                    txid: info.txid ? String(info.txid) : tx.txid,
-                    crypto_amount:
-                      info.cryptoAmount !== undefined
-                        ? String(info.cryptoAmount)
-                        : tx.crypto_amount,
-                    raw_response: JSON.stringify(info.raw),
-                  },
-                });
-
-                if (willBePaid) {
-                  const updatedUser = await txPrisma.user.update({
-                    where: { id: user.id },
-                    data: { balance: { increment: depositFiatAmount } },
-                    select: { balance: true },
-                  });
-                  newBalance = Number(updatedUser.balance);
-                  user.balance = updatedUser.balance;
-
-                  if (user.email) {
-                    try {
-                      await sendDepositSuccessEmail({
-                        email: user.email,
-                        username: user.username,
-                        orderId: tx.order_id,
-                        amount: depositFiatAmount,
-                        currency: tx.currency,
-                        newBalance,
-                        txid: info.txid ? String(info.txid) : tx.txid,
-                      });
-                    } catch (e) {
-                      console.warn("[Resend] Invoice auto-sync email error:", e);
-                    }
-                  }
-                }
+              const result = await applyCryptomusDepositUpdate({
+                transactionId: tx.id,
+                status: newStatus,
+                txid: info.txid ? String(info.txid) : null,
+                cryptoAmount: info.cryptoAmount,
+                rawResponse: info.raw,
+                creditAmount: depositFiatAmount,
               });
+              if (result.transaction) tx = result.transaction;
+              const newBalance = result.user ? Number(result.user.balance) : Number(user.balance);
+              if (result.user) user.balance = result.user.balance;
+
+              if (result.credited && user.email && result.user) {
+                try {
+                  await sendDepositSuccessEmail({
+                    email: user.email,
+                    username: user.username,
+                    orderId: tx.order_id,
+                    amount: depositFiatAmount,
+                    currency: tx.currency,
+                    newBalance,
+                    txid: info.txid ? String(info.txid) : tx.txid,
+                  });
+                } catch (e) {
+                  console.warn("[Resend] Invoice auto-sync email error:", e);
+                }
+              }
 
               // Broadcast Pusher
               try {
                 const payload = {
                   order_id: tx.order_id,
-                  status: newStatus,
-                  payment_status: newStatus,
+                  status: tx.payment_status,
+                  payment_status: tx.payment_status,
                   amount: Number(tx.amount),
                   currency: tx.currency,
                   txid: info.txid || tx.txid,
                   username: user.username,
                   new_balance: newBalance,
                 };
-                await pusherServer.trigger(`member-${user.uuid}`, "deposit-status-updated", payload);
-                if (willBePaid) {
-                  await pusherServer.trigger(`member-${user.uuid}`, "balance-updated", {
+                await pusherServer.trigger(`private-member-${user.uuid}`, "deposit-status-updated", payload);
+                if (result.credited) {
+                  await pusherServer.trigger(`private-member-${user.uuid}`, "balance-updated", {
                     balance: newBalance,
                   });
                 }
@@ -158,8 +143,6 @@ export async function GET(
                 console.warn("[Pusher] Auto-sync broadcast error:", pErr);
               }
 
-              tx.payment_status = newStatus;
-              if (info.txid) tx.txid = info.txid;
               if (info.raw) rawData = info.raw;
             }
           }

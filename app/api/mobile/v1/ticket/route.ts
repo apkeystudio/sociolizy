@@ -173,7 +173,7 @@ export async function POST(request: Request) {
     // Kirim notifikasi realtime via Pusher ke Admin Panel (non-blocking)
     try {
       await Promise.allSettled([
-        pusherServer.trigger("admin-tickets", "new-ticket", {
+        pusherServer.trigger("private-admin-tickets", "new-ticket", {
           ticket_id: ticket.ticket_id,
           subject: ticket.subject,
           username: ticket.username,
@@ -181,7 +181,7 @@ export async function POST(request: Request) {
           priority: ticket.priority,
           created_at: ticket.created_at,
         }),
-        pusherServer.trigger("admin-notifications", "new-ticket", {
+        pusherServer.trigger("private-admin-notifications", "new-ticket", {
           ticket_id: ticket.ticket_id,
           subject: ticket.subject,
           username: ticket.username,

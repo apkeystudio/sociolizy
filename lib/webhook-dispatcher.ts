@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { updateOrderInAllServers, OrderSmmDocument } from "@/lib/mongodb";
+import { fetchPublicHttps } from "@/lib/safe-webhook-fetch";
 
 export interface WebhookOrderPayload {
   event: "order.created" | "order.updated" | "order.completed" | "order.canceled" | "order.partial" | "ping";
@@ -38,9 +39,8 @@ export async function dispatchOrderWebhook(
   if (!callbackUrl) {
     return { success: false, error: "No valid callback URL provided for this order" };
   }
-  if (!callbackUrl.startsWith("http://") && !callbackUrl.startsWith("https://")) {
-    callbackUrl = `https://${callbackUrl}`;
-  }
+  if (callbackUrl.startsWith("http://")) return { success: false, error: "Webhook callbacks must use HTTPS" };
+  if (!callbackUrl.startsWith("https://")) callbackUrl = `https://${callbackUrl}`;
 
   const rawStatus = order.status || "Pending";
   const lowerStatus = rawStatus.toLowerCase();
@@ -84,12 +84,11 @@ export async function dispatchOrderWebhook(
   const startTime = Date.now();
 
   try {
-    const response = await fetch(callbackUrl, {
+    const response = await fetchPublicHttps(callbackUrl, {
       method: "POST",
       headers,
       body: bodyString,
       signal: controller.signal,
-      redirect: "follow",
     });
 
     const durationMs = Date.now() - startTime;
@@ -156,9 +155,8 @@ export async function sendTestWebhookPing(
   if (!targetUrl) {
     return { success: false, error: "Invalid URL: callback URL cannot be empty" };
   }
-  if (!targetUrl.startsWith("http://") && !targetUrl.startsWith("https://")) {
-    targetUrl = `https://${targetUrl}`;
-  }
+  if (targetUrl.startsWith("http://")) return { success: false, error: "Webhook callbacks must use HTTPS" };
+  if (!targetUrl.startsWith("https://")) targetUrl = `https://${targetUrl}`;
 
   const payload = {
     event: "ping",
@@ -196,7 +194,7 @@ export async function sendTestWebhookPing(
   const startTime = Date.now();
 
   try {
-    const response = await fetch(targetUrl, {
+    const response = await fetchPublicHttps(targetUrl, {
       method: "POST",
       headers,
       body: bodyString,

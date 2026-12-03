@@ -90,10 +90,13 @@ export async function POST(req: NextRequest) {
     );
 
     const invoiceUuid = crypto.randomUUID();
-    const appBaseUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      req.headers.get("origin") ||
-      `http://${req.headers.get("host")}`;
+    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL;
+    if (!appBaseUrl || new URL(appBaseUrl).protocol !== "https:") {
+      return NextResponse.json(
+        { success: false, message: "Payment callback base URL is not configured." },
+        { status: 503 }
+      );
+    }
 
     const internalWebhook = `${appBaseUrl}/api/gateway/cryptomus/webhook`;
     const checkoutUrl = `${appBaseUrl}/pay/${invoiceUuid}`;

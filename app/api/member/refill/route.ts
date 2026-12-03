@@ -192,7 +192,7 @@ export async function POST(request: Request) {
     // 5. Trigger Pusher notifications if available
     try {
       const { pusherServer } = await import("@/lib/pusher");
-      await pusherServer.trigger(`member-${user.uuid}`, "refill-created", {
+      await pusherServer.trigger(`private-member-${user.uuid}`, "refill-created", {
         refill_id: refillDoc.refill_id,
         invoice: refillDoc.invoice,
         order_id: refillDoc.order_id,
@@ -200,7 +200,7 @@ export async function POST(request: Request) {
         status: "Pending",
         created_at: refillDoc.create_at,
       });
-      await pusherServer.trigger("admin-notifications", "refill-requested", {
+      await pusherServer.trigger("private-admin-notifications", "refill-requested", {
         username: user.username,
         invoice: refillDoc.invoice,
         order_id: refillDoc.order_id,

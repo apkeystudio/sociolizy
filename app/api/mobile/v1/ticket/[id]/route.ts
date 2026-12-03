@@ -170,13 +170,13 @@ export async function POST(
     // Picu Pusher realtime events (non-blocking)
     try {
       await Promise.allSettled([
-        pusherServer.trigger(`ticket-${cleanId}`, "new-message", newMsg),
-        pusherServer.trigger("admin-tickets", "ticket-updated", {
+        pusherServer.trigger(`private-ticket-${cleanId}`, "new-message", newMsg),
+        pusherServer.trigger("private-admin-tickets", "ticket-updated", {
           ticket_id: cleanId,
           sender: "user",
           username: user.username,
         }),
-        pusherServer.trigger("admin-notifications", "ticket-replied", {
+        pusherServer.trigger("private-admin-notifications", "ticket-replied", {
           ticket_id: cleanId,
           username: user.username,
           content: newMsg.content.slice(0, 80),
@@ -260,7 +260,7 @@ export async function PUT(
 
     // Trigger Pusher notification
     try {
-      await pusherServer.trigger("admin-tickets", "ticket-updated", {
+      await pusherServer.trigger("private-admin-tickets", "ticket-updated", {
         ticket_id: cleanId,
         status: "closed",
         sender: "user",

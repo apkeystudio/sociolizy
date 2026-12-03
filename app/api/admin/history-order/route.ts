@@ -417,16 +417,16 @@ export async function POST(request: Request) {
         };
 
         if (order.uuid_user) {
-          await pusherServer.trigger(`member-${order.uuid_user}`, "order-status-updated", orderStatusPayload);
+          await pusherServer.trigger(`private-member-${order.uuid_user}`, "order-status-updated", orderStatusPayload);
           if (refundApplied) {
-            await pusherServer.trigger(`member-${order.uuid_user}`, "balance-updated", {
+            await pusherServer.trigger(`private-member-${order.uuid_user}`, "balance-updated", {
               refund_amount: refundCalc.refundAmount,
             });
           }
         }
 
-        await pusherServer.trigger("admin-orders", "order-status-updated", orderStatusPayload);
-        await pusherServer.trigger("admin-notifications", "order-status-updated", {
+        await pusherServer.trigger("private-admin-orders", "order-status-updated", orderStatusPayload);
+        await pusherServer.trigger("private-admin-notifications", "order-status-updated", {
           ...orderStatusPayload,
           user: userUsername,
         });
@@ -672,16 +672,16 @@ export async function PATCH(request: Request) {
       };
 
       if (order.uuid_user) {
-        await pusherServer.trigger(`member-${order.uuid_user}`, "order-status-updated", orderStatusPayload);
+        await pusherServer.trigger(`private-member-${order.uuid_user}`, "order-status-updated", orderStatusPayload);
         if (refundCalc.shouldRefund && refundCalc.refundAmount > 0) {
-          await pusherServer.trigger(`member-${order.uuid_user}`, "balance-updated", {
+          await pusherServer.trigger(`private-member-${order.uuid_user}`, "balance-updated", {
             refund_amount: refundCalc.refundAmount,
           });
         }
       }
 
-      await pusherServer.trigger("admin-orders", "order-status-updated", orderStatusPayload);
-      await pusherServer.trigger("admin-notifications", "order-status-updated", orderStatusPayload);
+      await pusherServer.trigger("private-admin-orders", "order-status-updated", orderStatusPayload);
+      await pusherServer.trigger("private-admin-notifications", "order-status-updated", orderStatusPayload);
     } catch (pErr) {
       console.warn("[Pusher] Failed to broadcast manual order status update:", pErr);
     }

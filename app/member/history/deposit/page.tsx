@@ -171,7 +171,7 @@ export default function MemberDepositHistoryPage() {
 
     try {
       const pusher = getPusherClient();
-      const channel = pusher.subscribe(`member-${userUuid}`);
+      const channel = pusher.subscribe(`private-member-${userUuid}`);
 
       channel.bind("deposit-status-updated", (data: any) => {
         handleLiveDepositUpdate(data);
@@ -184,7 +184,7 @@ export default function MemberDepositHistoryPage() {
       return () => {
         channel.unbind("deposit-status-updated");
         channel.unbind("deposit-created");
-        pusher.unsubscribe(`member-${userUuid}`);
+        pusher.unsubscribe(`private-member-${userUuid}`);
       };
     } catch (err) {
       console.warn("[Pusher] Realtime subscription error:", err);
@@ -214,7 +214,7 @@ export default function MemberDepositHistoryPage() {
   const hasPendingTransactions = useMemo(() => {
     return deposits.some((d) => {
       const s = d.payment_status.toLowerCase();
-      return s === "pending" || s === "check" || s === "process" || s === "confirm_check";
+      return ["pending", "check", "process", "confirm_check"].includes(s);
     });
   }, [deposits]);
 
@@ -262,7 +262,7 @@ export default function MemberDepositHistoryPage() {
         </span>
       );
     }
-    if (s === "cancel" || s === "failed" || s === "expired") {
+    if (["cancel", "canceled", "cancelled", "failed", "fail", "system_fail", "expired", "wrong_amount"].includes(s)) {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
           <XCircle className="w-3 h-3 text-rose-600" /> {s === "expired" ? "Expired" : "Failed"}

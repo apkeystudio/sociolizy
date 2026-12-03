@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import {
   createCryptomusDirectPayment,
   generateQrDataUrl,
+  getMerchantGatewaySettings,
+  DEFAULT_SUPPORTED_COINS,
 } from "@/lib/merchant-gateway";
 
 export async function POST(
@@ -55,10 +57,28 @@ export async function POST(
       );
     }
 
-    const appBaseUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      req.headers.get("origin") ||
-      `http://${req.headers.get("host")}`;
+    const requestedPair = `${String(coin).trim().toUpperCase()}_${String(network).trim().toUpperCase()}`;
+    const merchantAllowed = Array.isArray(tx.merchant?.allowedCoins)
+      ? tx.merchant.allowedCoins.map((value) => String(value).trim().toUpperCase())
+      : [];
+    const globalSetting = await getMerchantGatewaySettings();
+    const globalAllowed = Array.isArray(globalSetting?.allowedCoins)
+      ? globalSetting.allowedCoins.map((value) => String(value).trim().toUpperCase())
+      : DEFAULT_SUPPORTED_COINS.map((value) => `${value.symbol}_${value.network}`.toUpperCase());
+    if (!merchantAllowed.includes(requestedPair) || !globalAllowed.includes(requestedPair)) {
+      return NextResponse.json(
+        { success: false, message: "This payment coin/network is not enabled." },
+        { status: 400 }
+      );
+    }
+
+    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL;
+    if (!appBaseUrl || new URL(appBaseUrl).protocol !== "https:") {
+      return NextResponse.json(
+        { success: false, message: "Payment callback base URL is not configured." },
+        { status: 503 }
+      );
+    }
 
     const internalWebhook = `${appBaseUrl}/api/gateway/cryptomus/webhook`;
 

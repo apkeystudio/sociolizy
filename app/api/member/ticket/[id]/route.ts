@@ -63,13 +63,13 @@ export async function POST(
   }
 
   // Trigger Pusher events
-  await pusherServer.trigger(`ticket-${id}`, "new-message", newMsg);
-  await pusherServer.trigger("admin-tickets", "ticket-updated", {
+  await pusherServer.trigger(`private-ticket-${id}`, "new-message", newMsg);
+  await pusherServer.trigger("private-admin-tickets", "ticket-updated", {
     ticket_id: id,
     sender: "user",
     username: user.username,
   });
-  await pusherServer.trigger("admin-notifications", "ticket-replied", {
+  await pusherServer.trigger("private-admin-notifications", "ticket-replied", {
     ticket_id: id,
     username: user.username,
     content: newMsg.content.slice(0, 80),

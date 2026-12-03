@@ -124,6 +124,13 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const { amount, currency = "USD", to_currency, network } = body;
+    const depositCurrency = String(currency).trim().toUpperCase();
+    if (depositCurrency !== "USD") {
+      return NextResponse.json(
+        { success: false, message: "Deposit hanya mendukung saldo USD." },
+        { status: 400 }
+      );
+    }
 
     const depositAmount = parseFloat(String(amount));
     if (isNaN(depositAmount) || depositAmount <= 0) {
@@ -151,6 +158,13 @@ export async function POST(request: Request) {
       orderBy: { id: "asc" },
     });
 
+    if (!setting?.merchant_id || !setting?.payment_key) {
+      return NextResponse.json(
+        { success: false, message: "Cryptomus gateway belum dikonfigurasi." },
+        { status: 503 }
+      );
+    }
+
     const minDeposit = Number(setting?.min_deposit || 5);
     const maxDeposit = Number(setting?.max_deposit || 5000);
 
@@ -168,17 +182,18 @@ export async function POST(request: Request) {
       );
     }
 
-    // Determine public host for callback & return URLs
-    const forwardedHost = request.headers.get("x-forwarded-host");
-    const forwardedProto = request.headers.get("x-forwarded-proto") || "https";
-    const appUrlEnv = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL;
-
-    const origin = forwardedHost
-      ? `${forwardedProto}://${forwardedHost}`
-      : (appUrlEnv ? appUrlEnv.replace(/\/$/, "") : new URL(request.url).origin);
+    // Payment callbacks must use a configured canonical host, never request headers.
+    const appUrlEnv = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL;
+    if (!appUrlEnv || new URL(appUrlEnv).protocol !== "https:") {
+      return NextResponse.json(
+        { success: false, message: "URL aplikasi HTTPS belum dikonfigurasi." },
+        { status: 503 }
+      );
+    }
+    const origin = new URL(appUrlEnv).origin;
 
     const configuredWebhook = setting?.webhook_url?.trim();
-    const urlCallback = configuredWebhook?.startsWith("http")
+    const urlCallback = configuredWebhook?.startsWith("https://")
       ? configuredWebhook
       : configuredWebhook?.startsWith("/")
       ? `${origin}${configuredWebhook}`
@@ -195,11 +210,9 @@ export async function POST(request: Request) {
     let resolvedCryptoAmount: string | number | null = null;
     const resolvedCryptoCurrency: string = (to_currency || "USDT").toUpperCase();
 
-    // Call official Cryptomus API if credentials exist
-    if (setting?.merchant_id && setting?.payment_key) {
-      const cryptomusResult = await createCryptomusInvoice({
+    const cryptomusResult = await createCryptomusInvoice({
         amount: depositAmount,
-        currency: currency.toUpperCase(),
+        currency: depositCurrency,
         to_currency: resolvedCryptoCurrency,
         network: resolvedNetwork || undefined,
         orderId,
@@ -208,64 +221,21 @@ export async function POST(request: Request) {
         urlCallback,
         urlReturn,
         isTestMode: setting.is_test_mode,
-      });
+    });
 
-      if (cryptomusResult.success) {
-        invoiceUrl = cryptomusResult.invoiceUrl || internalInvoiceUrl;
-        rawApiResponse = cryptomusResult.rawResponse || {};
-        resolvedAddress = cryptomusResult.address || null;
-        if (cryptomusResult.network) resolvedNetwork = cryptomusResult.network;
-        if (cryptomusResult.cryptoAmount) resolvedCryptoAmount = cryptomusResult.cryptoAmount;
-      } else {
-        console.warn("[Cryptomus API] Invoice creation error:", cryptomusResult.error);
-        if (!setting.is_test_mode) {
-          return NextResponse.json(
-            {
-              success: false,
-              message: cryptomusResult.error || "Gagal menghubungkan ke Cryptomus Gateway.",
-            },
-            { status: 502 }
-          );
-        }
-      }
+    if (!cryptomusResult.success || !cryptomusResult.invoiceUrl) {
+      console.error("[Cryptomus API] Invoice creation error:", cryptomusResult.error);
+      return NextResponse.json(
+        { success: false, message: cryptomusResult.error || "Cryptomus gagal membuat invoice." },
+        { status: 502 }
+      );
     }
 
-    // Fallback deterministic simulation wallet address if Cryptomus didn't supply an address (e.g. sandbox/test mode)
-    if (!resolvedAddress) {
-      const net = (resolvedNetwork || "").toLowerCase();
-      if (net.includes("bep") || net.includes("bsc") || net.includes("eth") || net.includes("polygon")) {
-        resolvedAddress = `0x3F2d79A8146740B4800e2C7c7D095f923b7E${orderId.replace(/[^0-9A-Fa-f]/g, "").slice(0, 4).padEnd(4, "a")}`;
-      } else if (net.includes("btc") || resolvedCryptoCurrency === "BTC") {
-        resolvedAddress = `bc1q9p8e2z3f4c6g7h8k9m0n1p2q3r4s5t6u7v8${orderId.replace(/[^0-9a-z]/gi, "").slice(0, 3).toLowerCase()}`;
-      } else if (net.includes("sol") || resolvedCryptoCurrency === "SOL") {
-        resolvedAddress = `8rPjE2wQz9kM4nL6sT7uV1wX3yZ5aB7c8d9e0f1g`;
-      } else if (net.includes("ton") || resolvedCryptoCurrency === "TON") {
-        resolvedAddress = `EQBvW8Z5huBkMJYdn3mdTBgYzV4gWP8EC-48wbpKT52CX5W2`;
-      } else {
-        // Default TRC-20 Tron address
-        resolvedAddress = `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t${orderId.replace(/[^0-9A-Za-z]/g, "").slice(0, 2)}`;
-      }
-    }
-
-    if (!resolvedCryptoAmount) {
-      if (resolvedCryptoCurrency === "USDT") {
-        resolvedCryptoAmount = depositAmount.toFixed(2);
-      } else if (resolvedCryptoCurrency === "BTC") {
-        resolvedCryptoAmount = (depositAmount / 95000).toFixed(6);
-      } else if (resolvedCryptoCurrency === "ETH") {
-        resolvedCryptoAmount = (depositAmount / 3400).toFixed(6);
-      } else if (resolvedCryptoCurrency === "SOL") {
-        resolvedCryptoAmount = (depositAmount / 185).toFixed(4);
-      } else if (resolvedCryptoCurrency === "TRX") {
-        resolvedCryptoAmount = (depositAmount / 0.2).toFixed(2);
-      } else if (resolvedCryptoCurrency === "LTC") {
-        resolvedCryptoAmount = (depositAmount / 100).toFixed(4);
-      } else if (resolvedCryptoCurrency === "DOGE") {
-        resolvedCryptoAmount = (depositAmount / 0.25).toFixed(2);
-      } else {
-        resolvedCryptoAmount = depositAmount.toFixed(2);
-      }
-    }
+    invoiceUrl = cryptomusResult.invoiceUrl;
+    rawApiResponse = cryptomusResult.rawResponse || {};
+    resolvedAddress = cryptomusResult.address || null;
+    if (cryptomusResult.network) resolvedNetwork = cryptomusResult.network;
+    if (cryptomusResult.cryptoAmount) resolvedCryptoAmount = cryptomusResult.cryptoAmount;
 
     const completeRawResponse = {
       ...(typeof rawApiResponse === "object" && rawApiResponse !== null ? rawApiResponse : {}),
@@ -273,7 +243,7 @@ export async function POST(request: Request) {
       network: resolvedNetwork,
       payer_amount: resolvedCryptoAmount,
       payer_currency: resolvedCryptoCurrency,
-      internal_url: internalInvoiceUrl,
+      provider_invoice_url: invoiceUrl,
     };
 
     // Create CryptomusTransaction in PostgreSQL
@@ -283,11 +253,11 @@ export async function POST(request: Request) {
         user_id: user.id,
         merchant_id: setting?.merchant_id || null,
         amount: new Prisma.Decimal(depositAmount),
-        currency: currency.toUpperCase(),
+        currency: depositCurrency,
         crypto_amount: resolvedCryptoAmount ? new Prisma.Decimal(resolvedCryptoAmount) : null,
         crypto_currency: resolvedCryptoCurrency,
         payment_status: "pending",
-        invoice_url: internalInvoiceUrl,
+        invoice_url: invoiceUrl,
         raw_response: JSON.stringify(completeRawResponse),
       },
     });
@@ -304,11 +274,11 @@ export async function POST(request: Request) {
       };
 
       // Notify Admin
-      await pusherServer.trigger("admin-notifications", "deposit-created", depositPayload);
-      await pusherServer.trigger("admin-deposits", "deposit-created", depositPayload);
+      await pusherServer.trigger("private-admin-notifications", "deposit-created", depositPayload);
+      await pusherServer.trigger("private-admin-deposits", "deposit-created", depositPayload);
 
       // Notify Member
-      await pusherServer.trigger(`member-${user.uuid}`, "deposit-created", depositPayload);
+      await pusherServer.trigger(`private-member-${user.uuid}`, "deposit-created", depositPayload);
     } catch (pErr) {
       console.warn("[Pusher] Failed to broadcast deposit event:", pErr);
     }

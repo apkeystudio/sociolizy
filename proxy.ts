@@ -1,23 +1,31 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifySessionToken } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 
 function getTargetUrl(path: string, request: NextRequest): URL {
-  const forwardedHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
-  const forwardedProto =
-    request.headers.get("x-forwarded-proto") ||
-    (request.url.startsWith("https") ? "https" : "http");
-
-  if (forwardedHost) {
-    return new URL(path, `${forwardedProto}://${forwardedHost}`);
-  }
-  return new URL(path, request.url);
+  return new URL(path, request.nextUrl.origin);
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sessionCookie = request.cookies.get("user_session")?.value;
-  const session = await verifySessionToken(sessionCookie);
+  let session = await verifySessionToken(sessionCookie);
+  if (session) {
+    const currentUser = await prisma.user.findUnique({
+      where: { id: session.id },
+      select: { uuid: true, level: true, mobile_session_version: true },
+    });
+    if (
+      !currentUser ||
+      currentUser.uuid !== session.uuid ||
+      session.mobile_session_version !== currentUser.mobile_session_version
+    ) {
+      session = null;
+    } else {
+      session.level = currentUser.level;
+    }
+  }
 
   // 1. PROTEKSI ROUTE ADMIN (/admin & /admin/*)
   if (pathname.startsWith("/admin")) {
@@ -45,6 +53,13 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
+    return NextResponse.next();
+  }
+
+  if (pathname.startsWith("/api/member") || pathname.startsWith("/api/merchant")) {
+    if (!session) {
+      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    }
     return NextResponse.next();
   }
 
@@ -91,6 +106,8 @@ export const config = {
     "/member/:path*",
     "/merchant/:path*",
     "/api/admin/:path*",
+    "/api/member/:path*",
+    "/api/merchant/:path*",
     "/auth/login",
     "/auth/register",
   ],

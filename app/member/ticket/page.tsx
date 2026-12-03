@@ -68,7 +68,7 @@ export default function MemberTicketListPage() {
     if (!userUuid) return;
     try {
       const pusher = getPusherClient();
-      const channel = pusher.subscribe(`member-${userUuid}`);
+      const channel = pusher.subscribe(`private-member-${userUuid}`);
 
       channel.bind("ticket-updated", () => {
         fetchTickets(true);
@@ -76,7 +76,7 @@ export default function MemberTicketListPage() {
 
       return () => {
         channel.unbind_all();
-        pusher.unsubscribe(`member-${userUuid}`);
+        pusher.unsubscribe(`private-member-${userUuid}`);
       };
     } catch (err) {
       console.warn("Pusher subscription error:", err);

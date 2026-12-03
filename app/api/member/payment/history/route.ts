@@ -44,7 +44,7 @@ export async function GET(request: Request) {
       } else if (s === "pending") {
         where.payment_status = { in: ["pending", "check", "process", "confirm_check"] };
       } else if (s === "failed" || s === "cancel" || s === "expired") {
-        where.payment_status = { in: ["cancel", "failed", "expired", "system_fail"] };
+        where.payment_status = { in: ["cancel", "canceled", "cancelled", "failed", "fail", "expired", "system_fail", "wrong_amount"] };
       } else {
         where.payment_status = { equals: status, mode: "insensitive" };
       }

@@ -5,6 +5,7 @@ import { verifySessionToken } from "@/lib/auth";
 import { pusherServer } from "@/lib/pusher";
 import { getCryptomusPaymentInfo } from "@/lib/cryptomus";
 import { sendDepositSuccessEmail } from "@/lib/resend";
+import { applyCryptomusDepositUpdate } from "@/lib/cryptomus-deposit-update";
 
 export async function POST(request: Request) {
   await connection();
@@ -92,42 +93,18 @@ export async function POST(request: Request) {
     }
 
     const newStatus = info.status.toLowerCase();
-    const depositFiatAmount = info.amount ? info.amount : Number(tx.amount);
-    let isCreditedNow = false;
-    let newBalance = Number(user.balance);
-
-    await prisma.$transaction(async (txPrisma) => {
-      const currentTx = await txPrisma.cryptomusTransaction.findUnique({
-        where: { id: tx.id },
-      });
-      if (!currentTx) return;
-
-      const currentStatus = currentTx.payment_status.toLowerCase();
-      const willBePaid = newStatus === "paid" || newStatus === "paid_over";
-      const wasAlreadyPaid = currentStatus === "paid" || currentStatus === "paid_over";
-
-      await txPrisma.cryptomusTransaction.update({
-        where: { id: currentTx.id },
-        data: {
-          payment_status: newStatus,
-          txid: info.txid ? String(info.txid) : currentTx.txid,
-          crypto_amount: info.cryptoAmount !== undefined ? String(info.cryptoAmount) : currentTx.crypto_amount,
-          raw_response: JSON.stringify(info.raw),
-        },
-      });
-
-      if (willBePaid && !wasAlreadyPaid) {
-        const updatedUser = await txPrisma.user.update({
-          where: { id: user.id },
-          data: {
-            balance: { increment: depositFiatAmount },
-          },
-          select: { balance: true },
-        });
-        newBalance = Number(updatedUser.balance);
-        isCreditedNow = true;
-      }
+    const depositFiatAmount = info.amount ?? Number(tx.amount);
+    const result = await applyCryptomusDepositUpdate({
+      transactionId: tx.id,
+      status: newStatus,
+      txid: info.txid ? String(info.txid) : null,
+      cryptoAmount: info.cryptoAmount,
+      rawResponse: info.raw,
+      creditAmount: depositFiatAmount,
     });
+    const isCreditedNow = result.credited;
+    const newBalance = result.user ? Number(result.user.balance) : Number(user.balance);
+    const actualStatus = result.transaction?.payment_status || newStatus;
 
     // Send Deposit Success Email via Resend if just credited
     if (isCreditedNow && user.email) {
@@ -150,8 +127,8 @@ export async function POST(request: Request) {
     try {
       const payload = {
         order_id: tx.order_id,
-        status: newStatus,
-        payment_status: newStatus,
+        status: actualStatus,
+        payment_status: actualStatus,
         amount: Number(tx.amount),
         currency: tx.currency,
         txid: info.txid ? String(info.txid) : tx.txid,
@@ -159,12 +136,12 @@ export async function POST(request: Request) {
         new_balance: newBalance,
       };
 
-      await pusherServer.trigger(`member-${user.uuid}`, "deposit-status-updated", payload);
-      await pusherServer.trigger("admin-notifications", "deposit-status-updated", payload);
-      await pusherServer.trigger("admin-deposits", "deposit-status-updated", payload);
+      await pusherServer.trigger(`private-member-${user.uuid}`, "deposit-status-updated", payload);
+      await pusherServer.trigger("private-admin-notifications", "deposit-status-updated", payload);
+      await pusherServer.trigger("private-admin-deposits", "deposit-status-updated", payload);
 
       if (newBalance !== Number(user.balance)) {
-        await pusherServer.trigger(`member-${user.uuid}`, "balance-updated", {
+        await pusherServer.trigger(`private-member-${user.uuid}`, "balance-updated", {
           balance: newBalance,
         });
       }
@@ -176,7 +153,7 @@ export async function POST(request: Request) {
       success: true,
       data: {
         order_id: tx.order_id,
-        payment_status: newStatus,
+        payment_status: actualStatus,
         txid: info.txid || tx.txid,
         balance: newBalance,
       },

@@ -264,13 +264,13 @@ export async function POST(request: Request) {
         create_at: newMongoOrder.create_at,
       };
 
-      await pusherServer.trigger("admin-notifications", "order-created", orderPayload);
-      await pusherServer.trigger("admin-orders", "new-order", orderPayload);
-      await pusherServer.trigger(`member-${user.uuid}`, "order-created", {
+      await pusherServer.trigger("private-admin-notifications", "order-created", orderPayload);
+      await pusherServer.trigger("private-admin-orders", "new-order", orderPayload);
+      await pusherServer.trigger(`private-member-${user.uuid}`, "order-created", {
         ...orderPayload,
         balance: Number(updatedUser.balance),
       });
-      await pusherServer.trigger(`member-${user.uuid}`, "balance-updated", {
+      await pusherServer.trigger(`private-member-${user.uuid}`, "balance-updated", {
         balance: Number(updatedUser.balance),
       });
     } catch (pErr) {

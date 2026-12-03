@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import {
   getCryptomusCredentials,
   verifyCryptomusSignature,
-  getOrCreateMerchantWallet,
   checkAndTriggerAutoWithdraw,
   dispatchMerchantWebhook,
 } from "@/lib/merchant-gateway";
@@ -30,7 +29,6 @@ export async function POST(req: NextRequest) {
     const {
       order_id,
       status: paymentStatus,
-      is_final,
       txid,
       payer_amount,
       payer_currency,
@@ -57,36 +55,51 @@ export async function POST(req: NextRequest) {
     }
 
     // Determine final status
-    const isPaid = paymentStatus === "paid" || paymentStatus === "paid_over";
-    const isFailed = paymentStatus === "cancel" || paymentStatus === "system_fail";
+    const normalizedStatus = typeof paymentStatus === "string" ? paymentStatus.trim().toLowerCase() : "";
+    const isPaid = normalizedStatus === "paid" || normalizedStatus === "paid_over";
+    const isFailed = ["cancel", "system_fail", "fail", "expired"].includes(normalizedStatus);
 
-    if (isPaid && tx.paymentStatus !== "PAID") {
-      // 1. Update transaction
-      const updatedTx = await prisma.merchantTransaction.update({
-        where: { id: tx.id },
-        data: {
-          paymentStatus: "PAID",
-          paidAt: new Date(),
-          txid: txid || tx.txid,
-          cryptoAmount: payer_amount ? parseFloat(payer_amount) : tx.cryptoAmount,
-          cryptoCurrency: payer_currency || tx.cryptoCurrency,
-          cryptoNetwork: network || tx.cryptoNetwork,
-          rawPayload: JSON.stringify(body),
-        },
+    if (isPaid) {
+      const callbackAmount = Number(body.amount);
+      const invoiceAmount = Number(tx.amountUsd);
+      if (!Number.isFinite(callbackAmount) || Math.abs(callbackAmount - invoiceAmount) > 0.0001) {
+        return NextResponse.json({ state: 1, message: "Invoice amount mismatch" }, { status: 400 });
+      }
+
+      const creditedTransaction = await prisma.$transaction(async (db) => {
+        const changed = await db.merchantTransaction.updateMany({
+          where: { id: tx.id, paymentStatus: { not: "PAID" } },
+          data: {
+            paymentStatus: "PAID",
+            paidAt: new Date(),
+            txid: txid || tx.txid,
+            cryptoAmount: payer_amount ? parseFloat(payer_amount) : tx.cryptoAmount,
+            cryptoCurrency: payer_currency || tx.cryptoCurrency,
+            cryptoNetwork: network || tx.cryptoNetwork,
+            rawPayload: JSON.stringify(body),
+          },
+        });
+        if (changed.count !== 1) return null;
+
+        await db.merchantWallet.upsert({
+          where: { userId: tx.merchant.userId },
+          create: {
+            userId: tx.merchant.userId,
+            balance: tx.netAmountUsd,
+            totalEarned: tx.netAmountUsd,
+          },
+          update: {
+            balance: { increment: tx.netAmountUsd },
+            totalEarned: { increment: tx.netAmountUsd },
+          },
+        });
+        return db.merchantTransaction.findUniqueOrThrow({ where: { id: tx.id } });
       });
 
-      // 2. Credit Member Merchant Wallet
-      const wallet = await getOrCreateMerchantWallet(tx.merchant.userId);
-      await prisma.merchantWallet.update({
-        where: { id: wallet.id },
-        data: {
-          balance: { increment: tx.netAmountUsd },
-          totalEarned: { increment: tx.netAmountUsd },
-        },
-      });
+      if (!creditedTransaction) return NextResponse.json({ state: 0 });
 
       // 3. Dispatch webhook to Merchant Website
-      dispatchMerchantWebhook(updatedTx.id).catch((err) =>
+      dispatchMerchantWebhook(creditedTransaction.id).catch((err) =>
         console.error("Merchant webhook dispatch error:", err)
       );
 
