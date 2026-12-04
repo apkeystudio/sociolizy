@@ -19,15 +19,15 @@ export const metadata: Metadata = {
     template: "%s | Sociolizy",
   },
   description:
-    "Sociolizy provides wholesale social media marketing services for Instagram, TikTok, YouTube, Telegram, and Facebook, plus a cryptocurrency payment gateway for merchants.",
+    "Sociolizy provides wholesale social media marketing services for Instagram, TikTok, YouTube, Telegram, and Facebook, plus secure cryptocurrency deposits for member balances.",
   keywords: [
     "SMM panel",
     "cheapest smm panel",
     "best smm panel",
     "sociolizy",
     "reseller smm panel",
-    "crypto payment gateway",
-    "merchant payment gateway",
+    "crypto deposit",
+    "Cryptomus deposit",
     "accept usdt",
     "instagram smm panel",
     "tiktok smm panel",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "SMM Panel: World's #1 Cheapest & Best SMM Services Provider",
     description:
-      "Grow your social presence with Sociolizy. Automated wholesale SMM services and 100% white-label cryptocurrency payment gateway.",
+      "Grow your social presence with Sociolizy. Automated wholesale SMM services and secure cryptocurrency deposits.",
     url: "https://www.sociolizy.com",
     siteName: "Sociolizy",
     images: [
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "SMM Panel: World's #1 Cheapest & Best SMM Services Provider",
     description:
-      "The cheapest automated SMM panel and direct crypto payment gateway for merchants.",
+      "The cheapest automated SMM panel with secure cryptocurrency deposits for member balances.",
     images: ["/og-image.jpg"],
   },
   verification: {
@@ -78,7 +78,7 @@ const aiJsonLd = {
       "@id": "https://www.sociolizy.com/#website",
       "url": "https://www.sociolizy.com",
       "name": "Sociolizy",
-      "description": "Wholesale social media marketing services and a cryptocurrency payment gateway for merchants.",
+      "description": "Wholesale social media marketing services and secure cryptocurrency deposits for member balances.",
       "inLanguage": "en",
       "publisher": {
         "@id": "https://www.sociolizy.com/#organization"

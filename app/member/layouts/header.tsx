@@ -20,7 +20,6 @@ import {
   CreditCard,
   MessageSquare,
   Code2,
-  Store,
   RotateCcw,
 } from "lucide-react";
 import { MemberUserData } from "./topbar";
@@ -89,12 +88,6 @@ export default function MemberHeader({ user }: MemberHeaderProps) {
       name: "Tickets",
       href: "/member/ticket",
       icon: MessageSquare,
-      exact: false,
-    },
-    {
-      name: "Merchant",
-      href: "/merchant",
-      icon: Store,
       exact: false,
     },
   ];

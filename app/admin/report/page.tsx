@@ -113,8 +113,6 @@ interface ReportApiResponse {
     totalDepositsVolume: number;
     totalDepositsCount: number;
     pendingDepositsCount: number;
-    totalMerchantVolume: number;
-    totalMerchantAdminFee: number;
     netOperatingCashflow: number;
     userTotalBalance: number;
     totalProviderBalance: number;
@@ -1307,26 +1305,10 @@ export default function AdminFinancialReportPage() {
                 </div>
               </div>
 
-              {data && data.summary.totalMerchantAdminFee > 0 && (
-                <div className="p-3.5 rounded-2xl bg-purple-50/50 border border-purple-100 flex items-center justify-between">
-                  <div>
-                    <div className="font-bold text-purple-900 font-sans">
-                      2. Pendapatan Fee Merchant Gateway
-                    </div>
-                    <div className="text-[11px] text-purple-700 font-sans mt-0.5">
-                      Komisi bersih admin dari transaksi gateway merchant
-                    </div>
-                  </div>
-                  <div className="text-base font-black text-purple-700">
-                    +{formatUSD(data.summary.totalMerchantAdminFee)}
-                  </div>
-                </div>
-              )}
-
               <div className="p-3.5 rounded-2xl bg-amber-50/50 border border-amber-100 flex items-center justify-between">
                 <div>
                   <div className="font-bold text-amber-900 font-sans">
-                    3. Arus Kas Keluar (Beban HPP Provider)
+                    2. Arus Kas Keluar (Beban HPP Provider)
                   </div>
                   <div className="text-[11px] text-amber-700 font-sans mt-0.5">
                     Biaya eksekusi pesanan ke seluruh API Provider

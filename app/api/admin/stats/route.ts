@@ -41,9 +41,6 @@ export async function GET(request: Request) {
           pendingDepositsCount,
           ordersTrendRes,
           recentDeposits,
-          recentMerchantTxs,
-          merchantPaidAgg,
-          merchantTodayAgg,
         ] = await Promise.all([
           prisma.user.count(),
           prisma.user.count({ where: { create_at: { gte: todayStart } } }),
@@ -131,26 +128,6 @@ export async function GET(request: Request) {
               select: { amount: true, payment_status: true, create_at: true },
             })
             .catch(() => []),
-          prisma.merchantTransaction
-            .findMany({
-              where: { createdAt: { gte: sevenDaysAgo } },
-              select: { amountUsd: true, paymentStatus: true, createdAt: true },
-            })
-            .catch(() => []),
-          prisma.merchantTransaction
-            .aggregate({
-              _sum: { amountUsd: true },
-              _count: { id: true },
-              where: { paymentStatus: "PAID" },
-            })
-            .catch(() => ({ _sum: { amountUsd: null }, _count: { id: 0 } })),
-          prisma.merchantTransaction
-            .aggregate({
-              _sum: { amountUsd: true },
-              _count: { id: true },
-              where: { paymentStatus: "PAID", createdAt: { gte: todayStart } },
-            })
-            .catch(() => ({ _sum: { amountUsd: null }, _count: { id: 0 } })),
         ]);
 
         // Process Provider balances & status
@@ -365,7 +342,7 @@ export async function GET(request: Request) {
               ? "warning"
               : "operational";
 
-        // Build 7-day realtime time series data for Orders, Deposits, and Merchant Transactions
+        // Build 7-day realtime time series data for Orders and Deposits
         const orderTrendMap = (ordersTrendRes || {}) as Record<string, { count: number; totalVolume: number }>;
         const chartDays: Array<{
           date: string;
@@ -375,8 +352,6 @@ export async function GET(request: Request) {
           ordersVolume: number;
           depositsCount: number;
           depositsVolume: number;
-          merchantCount: number;
-          merchantVolume: number;
         }> = [];
 
         for (let i = 6; i >= 0; i--) {
@@ -395,13 +370,6 @@ export async function GET(request: Request) {
           const depositsCount = dayDeposits.length;
           const depositsVolume = dayDeposits.reduce((acc: number, cur: any) => acc + Number(cur.amount || 0), 0);
 
-          const dayMerchant = (recentMerchantTxs || []).filter((m: any) => {
-            const mDate = new Date(m.createdAt).toISOString().slice(0, 10);
-            return mDate === dateStr && (m.paymentStatus === "PAID" || m.paymentStatus === "paid");
-          });
-          const merchantCount = dayMerchant.length;
-          const merchantVolume = dayMerchant.reduce((acc: number, cur: any) => acc + Number(cur.amountUsd || 0), 0);
-
           chartDays.push({
             date: dateStr,
             label,
@@ -410,8 +378,6 @@ export async function GET(request: Request) {
             ordersVolume: Number(orderData.totalVolume.toFixed(2)),
             depositsCount,
             depositsVolume: Number(depositsVolume.toFixed(2)),
-            merchantCount,
-            merchantVolume: Number(merchantVolume.toFixed(2)),
           });
         }
 
@@ -452,15 +418,7 @@ export async function GET(request: Request) {
           totalDepositsCount: depositAgg._count?.id || 0,
           pendingDepositsCount,
 
-          // Merchant Summary
-          merchantSummary: {
-            totalPaidVolume: Number(merchantPaidAgg?._sum?.amountUsd || 0),
-            totalPaidCount: merchantPaidAgg?._count?.id || 0,
-            todayPaidVolume: Number(merchantTodayAgg?._sum?.amountUsd || 0),
-            todayPaidCount: merchantTodayAgg?._count?.id || 0,
-          },
-
-          // Realtime 7-day Multi-Transaction Chart Data
+          // Realtime 7-day Order and Deposit Chart Data
           chartData: chartDays,
 
           // Tickets

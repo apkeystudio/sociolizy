@@ -390,7 +390,7 @@ export async function getTraceLogStats() {
   }
 
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const matchFilter = {
+  const matchFilter: Filter<TraceLogDocument> = {
     create_at: { $gte: sevenDaysAgo },
     type: { $ne: "merchant" },
   };

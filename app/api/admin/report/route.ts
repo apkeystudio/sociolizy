@@ -132,7 +132,6 @@ export async function GET(request: Request) {
       pendingDepositsCount,
       userBalancesAgg,
       apiProviders,
-      merchantPaidTxs,
     ] = await Promise.all([
       getOrdersFinancialReportData({
         startDate,
@@ -176,17 +175,6 @@ export async function GET(request: Request) {
         },
         orderBy: { id: "asc" },
       }),
-      prisma.merchantTransaction.findMany({
-        where: {
-          paymentStatus: "PAID",
-          createdAt: { gte: startDate, lte: endDate },
-        },
-        select: {
-          amountUsd: true,
-          adminFee: true,
-          createdAt: true,
-        },
-      }),
     ]);
 
     // 5. Aggregate Deposits by Date
@@ -206,15 +194,7 @@ export async function GET(request: Request) {
       }
     }
 
-    // 6. Aggregate Merchant Gateway
-    let totalMerchantVolume = 0;
-    let totalMerchantAdminFee = 0;
-    for (const m of merchantPaidTxs) {
-      totalMerchantVolume += Number(m.amountUsd || 0);
-      totalMerchantAdminFee += Number(m.adminFee || 0);
-    }
-
-    // 7. Aggregate Provider Balances & Status
+    // 6. Aggregate Provider Balances & Status
     let totalProviderBalance = 0;
     const providerMap = new Map<string, typeof apiProviders[0]>();
     const providerUuidMap = new Map<string, typeof apiProviders[0]>();
@@ -225,7 +205,7 @@ export async function GET(request: Request) {
       providerUuidMap.set(p.uuid, p);
     });
 
-    // 8. Fetch Services & Users for Enrichment
+    // 7. Fetch Services & Users for Enrichment
     const rawOrders = ordersReport.orders;
     const uniqueServiceIds = Array.from(new Set(rawOrders.map((o) => o.service_id)));
     const uniqueUserUuids = Array.from(new Set(rawOrders.map((o) => o.uuid_user)));
@@ -272,7 +252,7 @@ export async function GET(request: Request) {
       userLookup.set(u.uuid, u);
     });
 
-    // 9. Build Continuous Daily Breakdown (No missing date gaps for chart and table)
+    // 8. Build Continuous Daily Breakdown (No missing date gaps for chart and table)
     const calendarDates = getDatesInRange(startDate, endDate);
     const dailyBookkeeping = calendarDates.map((dKey) => {
       const orderDay = ordersReport.dailyBreakdown[dKey] || {
@@ -317,7 +297,7 @@ export async function GET(request: Request) {
       };
     });
 
-    // 10. Build Detailed Service Performance Table
+    // 9. Build Detailed Service Performance Table
     const totalProfit = ordersReport.totalProfit || 0.0001; // Avoid divide by zero
     const serviceList = Object.values(ordersReport.serviceBreakdown)
       .map((s) => {
@@ -343,7 +323,7 @@ export async function GET(request: Request) {
       })
       .sort((a, b) => b.profit - a.profit);
 
-    // 11. Build Detailed Provider Reconciliation Table
+    // 10. Build Detailed Provider Reconciliation Table
     const providerList = apiProviders.map((p) => {
       const breakdown = ordersReport.providerBreakdown[p.uuid] || {
         providerUuid: p.uuid,
@@ -373,7 +353,7 @@ export async function GET(request: Request) {
       };
     });
 
-    // 12. Build Enriched Transaction Ledger / Log
+    // 11. Build Enriched Transaction Ledger / Log
     const enrichedOrders = rawOrders.map((ord) => {
       const sMeta = serviceLookup.get(ord.service_id);
       const uMeta = userLookup.get(ord.uuid_user);
@@ -416,7 +396,7 @@ export async function GET(request: Request) {
         )
       : enrichedOrders;
 
-    // 13. Handle Export CSV Requests
+    // 12. Handle Export CSV Requests
     if (exportMode === "csv_summary") {
       const header = "Tanggal,Hari,Jumlah Pesanan,Omset ($),Modal HPP ($),Laba Bersih ($),Margin (%),Deposit Masuk ($),Net Cashflow ($),Success Rate (%)\n";
       const rows = dailyBookkeeping
@@ -451,15 +431,15 @@ export async function GET(request: Request) {
       });
     }
 
-    // 14. Pagination for Ledger
+    // 13. Pagination for Ledger
     const totalMatchedOrders = filteredOrders.length;
     const skip = (page - 1) * limit;
     const paginatedOrders = filteredOrders.slice(skip, skip + limit);
     const totalPages = Math.ceil(totalMatchedOrders / limit) || 1;
 
-    // 15. Financial Statement & Cash Flow Snapshot
+    // 14. Financial Statement & Cash Flow Snapshot
     const userTotalBalance = Number(userBalancesAgg._sum.balance || 0);
-    const netOperatingCashflow = Number((totalDepositsVolume + totalMerchantAdminFee - ordersReport.totalModal).toFixed(2));
+    const netOperatingCashflow = Number((totalDepositsVolume - ordersReport.totalModal).toFixed(2));
     const netLiquidityCushion = Number((totalProviderBalance + netOperatingCashflow - userTotalBalance).toFixed(2));
 
     return NextResponse.json({
@@ -482,8 +462,6 @@ export async function GET(request: Request) {
         totalDepositsVolume: Number(totalDepositsVolume.toFixed(2)),
         totalDepositsCount: paidDeposits.length,
         pendingDepositsCount,
-        totalMerchantVolume: Number(totalMerchantVolume.toFixed(2)),
-        totalMerchantAdminFee: Number(totalMerchantAdminFee.toFixed(2)),
         netOperatingCashflow,
         userTotalBalance: Number(userTotalBalance.toFixed(2)),
         totalProviderBalance: Number(totalProviderBalance.toFixed(2)),

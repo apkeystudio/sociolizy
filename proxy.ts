@@ -44,8 +44,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2. PROTEKSI ROUTE MEMBER (/member & /member/*) & MERCHANT (/merchant & /merchant/*)
-  if (pathname.startsWith("/member") || pathname.startsWith("/merchant")) {
+  // 2. PROTEKSI ROUTE MEMBER (/member & /member/*)
+  if (pathname.startsWith("/member")) {
     // Jika belum login, redirect ke /auth/login
     if (!session) {
       const loginUrl = getTargetUrl("/auth/login", request);
@@ -56,7 +56,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname.startsWith("/api/member") || pathname.startsWith("/api/merchant")) {
+  if (pathname.startsWith("/api/member")) {
     if (!session) {
       return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
@@ -104,10 +104,8 @@ export const config = {
   matcher: [
     "/admin/:path*",
     "/member/:path*",
-    "/merchant/:path*",
     "/api/admin/:path*",
     "/api/member/:path*",
-    "/api/merchant/:path*",
     "/auth/login",
     "/auth/register",
   ],
