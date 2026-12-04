@@ -3,7 +3,7 @@ import ApiDocumentationClient from "./doc-client";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "API Documentation - SMM Reseller REST API | Sociolizy",
+    absolute: "API Documentation SMM Reseller REST API | Sociolizy",
   },
   description:
     "Official REST API documentation for Sociolizy. Integrate high-speed automated social media order placement, status tracking, balance inquiries, and webhooks.",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     canonical: "/documentasi",
   },
   openGraph: {
-    title: "API Documentation - SMM Reseller REST API | Sociolizy",
+    title: "API Documentation  SMM Reseller REST API | Sociolizy",
     description:
       "Official REST API documentation for Sociolizy. Integrate high-speed automated social media order placement, status tracking, balance inquiries, and webhooks.",
     url: "https://www.sociolizy.com/documentasi",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "API Documentation - SMM Reseller REST API | Sociolizy",
+    title: "API Documentation SMM Reseller REST API | Sociolizy",
     description:
       "Official REST API documentation for Sociolizy. Integrate order placement, status tracking, balance inquiries, and webhooks.",
     images: ["/og-image.jpg"],
