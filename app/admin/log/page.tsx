@@ -12,7 +12,6 @@ import {
   Filter,
   Users,
   Smartphone,
-  Store,
   Server,
   Loader2,
   Clock,
@@ -26,7 +25,7 @@ import { useToast } from "@/app/admin/components/toast-context";
 
 interface TraceLog {
   _id: string;
-  type: "user" | "smm" | "merchant" | "mobile";
+  type: "user" | "smm" | "mobile";
   action: string;
   status: "SUCCESS" | "FAILED" | "WARNING";
   status_code?: number;
@@ -48,7 +47,6 @@ interface LogStats {
   total: number;
   userCount: number;
   smmCount: number;
-  merchantCount: number;
   mobileCount: number;
   failedCount: number;
   successCount: number;
@@ -62,7 +60,6 @@ export default function AdminLogPage() {
     total: 0,
     userCount: 0,
     smmCount: 0,
-    merchantCount: 0,
     mobileCount: 0,
     failedCount: 0,
     successCount: 0,
@@ -70,7 +67,7 @@ export default function AdminLogPage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<"all" | "user" | "smm" | "merchant" | "mobile">("all");
+  const [activeTab, setActiveTab] = useState<"all" | "user" | "smm" | "mobile">("all");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -168,12 +165,6 @@ export default function AdminLogPage() {
           bg: "bg-purple-50 text-purple-700 border-purple-200",
           icon: Server,
           label: "SMM API",
-        };
-      case "merchant":
-        return {
-          bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
-          icon: Store,
-          label: "MERCHANT",
         };
       case "mobile":
         return {
@@ -293,15 +284,6 @@ export default function AdminLogPage() {
         </div>
 
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
-          <div className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
-            <Store className="w-3 h-3" />
-            <span>Merchant API</span>
-          </div>
-          <div className="text-xl font-extrabold text-slate-900 mt-0.5">{stats.merchantCount.toLocaleString()}</div>
-          <div className="text-[10px] text-slate-400 mt-1">Gateway invoices</div>
-        </div>
-
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
           <div className="text-[11px] font-semibold text-amber-600 flex items-center gap-1">
             <Smartphone className="w-3 h-3" />
             <span>Mobile API</span>
@@ -328,7 +310,6 @@ export default function AdminLogPage() {
             { id: "all", label: "Semua Log", icon: ScrollText },
             { id: "user", label: "Pengguna (User)", icon: Users },
             { id: "smm", label: "SMM API", icon: Server },
-            { id: "merchant", label: "Merchant Gateway", icon: Store },
             { id: "mobile", label: "Mobile API", icon: Smartphone },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -401,7 +382,7 @@ export default function AdminLogPage() {
               <ScrollText className="w-10 h-10 mx-auto text-slate-300 mb-2" />
               <p className="font-semibold text-slate-700 text-sm">Belum ada riwayat log</p>
               <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                Log aktivitas User, SMM API, Merchant, dan Mobile API otomatis terekam di sini dan dirotasi per 7 hari.
+                Log aktivitas User, SMM API, dan Mobile API otomatis terekam di sini dan dirotasi per 7 hari.
               </p>
             </div>
           ) : (

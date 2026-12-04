@@ -38,7 +38,6 @@ import {
   RotateCcw,
   SlidersHorizontal,
   ChevronDown,
-  Store,
   CreditCard,
   ShoppingCart,
 } from "lucide-react";
@@ -146,9 +145,6 @@ interface DashboardStats {
   totalDepositsCount: number;
   pendingDepositsCount: number;
 
-  // Merchant Summary & Transactions
-  merchantSummary?: MerchantSummary;
-
   // Realtime Chart Series
   chartData?: ChartDataPoint[];
 
@@ -171,15 +167,6 @@ export interface ChartDataPoint {
   ordersVolume: number;
   depositsCount: number;
   depositsVolume: number;
-  merchantCount: number;
-  merchantVolume: number;
-}
-
-export interface MerchantSummary {
-  totalPaidVolume: number;
-  totalPaidCount: number;
-  todayPaidVolume: number;
-  todayPaidCount: number;
 }
 
 /**
@@ -207,23 +194,21 @@ function getBezierPath(points: Array<{ x: number; y: number }>) {
 
 /**
  * Interactive Real-Time Multi-Transaction Chart:
- * Displays Orders SMM, Cryptomus Deposits, and Merchant Transactions.
+ * Displays SMM orders and member deposits.
  */
 function RealtimeTransactionChart({
   chartData,
   todayOmset,
   todayOrdersCount,
-  merchantSummary,
   formatUSD,
 }: {
   chartData?: ChartDataPoint[];
   todayOmset: number;
   todayOrdersCount: number;
-  merchantSummary?: MerchantSummary;
   formatUSD: (val: number | string | null | undefined) => string;
 }) {
   const [metricMode, setMetricMode] = useState<"volume" | "count">("volume");
-  const [activeSeries, setActiveSeries] = useState<"all" | "orders" | "deposits" | "merchant">("all");
+  const [activeSeries, setActiveSeries] = useState<"all" | "orders" | "deposits">("all");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const points: ChartDataPoint[] = useMemo(() => {
@@ -239,8 +224,6 @@ function RealtimeTransactionChart({
         ordersVolume: 0,
         depositsCount: 0,
         depositsVolume: 0,
-        merchantCount: 0,
-        merchantVolume: 0,
       };
     });
   }, [chartData]);
@@ -250,16 +233,10 @@ function RealtimeTransactionChart({
   const total7dOrdersCount = useMemo(() => points.reduce((a: number, b: ChartDataPoint) => a + b.ordersCount, 0), [points]);
   const total7dDepVol = useMemo(() => points.reduce((a: number, b: ChartDataPoint) => a + b.depositsVolume, 0), [points]);
   const total7dDepCount = useMemo(() => points.reduce((a: number, b: ChartDataPoint) => a + b.depositsCount, 0), [points]);
-  const total7dMerchVol = useMemo(() => points.reduce((a: number, b: ChartDataPoint) => a + b.merchantVolume, 0), [points]);
-  const total7dMerchCount = useMemo(() => points.reduce((a: number, b: ChartDataPoint) => a + b.merchantCount, 0), [points]);
-
   // Today totals
   const lastPoint = points[points.length - 1];
   const todayDepVol = lastPoint ? lastPoint.depositsVolume : 0;
   const todayDepCount = lastPoint ? lastPoint.depositsCount : 0;
-  const todayMerchVol = merchantSummary ? merchantSummary.todayPaidVolume : (lastPoint ? lastPoint.merchantVolume : 0);
-  const todayMerchCount = merchantSummary ? merchantSummary.todayPaidCount : (lastPoint ? lastPoint.merchantCount : 0);
-
   // SVG Dimension Constants
   const padL = 60;
   const padR = 25;
@@ -277,11 +254,9 @@ function RealtimeTransactionChart({
       if (metricMode === "volume") {
         if (activeSeries === "all" || activeSeries === "orders") max = Math.max(max, pt.ordersVolume);
         if (activeSeries === "all" || activeSeries === "deposits") max = Math.max(max, pt.depositsVolume);
-        if (activeSeries === "all" || activeSeries === "merchant") max = Math.max(max, pt.merchantVolume);
       } else {
         if (activeSeries === "all" || activeSeries === "orders") max = Math.max(max, pt.ordersCount);
         if (activeSeries === "all" || activeSeries === "deposits") max = Math.max(max, pt.depositsCount);
-        if (activeSeries === "all" || activeSeries === "merchant") max = Math.max(max, pt.merchantCount);
       }
     }
     const safeBase = metricMode === "volume" ? 25 : 5;
@@ -308,18 +283,8 @@ function RealtimeTransactionChart({
     });
   }, [points, metricMode, maxVal, numPoints, padL, plotW, padT, plotH]);
 
-  const merchantCoords = useMemo(() => {
-    return points.map((pt, i) => {
-      const x = padL + (i / (numPoints - 1 || 1)) * plotW;
-      const val = metricMode === "volume" ? pt.merchantVolume : pt.merchantCount;
-      const y = padT + plotH - (Math.max(0, val) / maxVal) * plotH;
-      return { x, y, val, pt };
-    });
-  }, [points, metricMode, maxVal, numPoints, padL, plotW, padT, plotH]);
-
   const orderLine = useMemo(() => getBezierPath(orderCoords), [orderCoords]);
   const depositLine = useMemo(() => getBezierPath(depositCoords), [depositCoords]);
-  const merchantLine = useMemo(() => getBezierPath(merchantCoords), [merchantCoords]);
 
   const orderArea = useMemo(() => {
     if (orderCoords.length === 0) return "";
@@ -330,11 +295,6 @@ function RealtimeTransactionChart({
     if (depositCoords.length === 0) return "";
     return `${depositLine} L ${depositCoords[depositCoords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${depositCoords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
   }, [depositLine, depositCoords, padT, plotH]);
-
-  const merchantArea = useMemo(() => {
-    if (merchantCoords.length === 0) return "";
-    return `${merchantLine} L ${merchantCoords[merchantCoords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${merchantCoords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
-  }, [merchantLine, merchantCoords, padT, plotH]);
 
   const yTicks = [0, 0.33, 0.66, 1.0].map((pct) => {
     const val = maxVal * pct;
@@ -384,7 +344,7 @@ function RealtimeTransactionChart({
             </span>
           </div>
           <p className="text-xs text-slate-400 font-medium mt-1">
-            Monitoring aktivitas 7 hari terakhir untuk Pesanan SMM, Deposit Saldo, dan Transaksi Merchant
+            Monitoring aktivitas 7 hari terakhir untuk Pesanan SMM dan Deposit Saldo
           </p>
         </div>
 
@@ -423,17 +383,6 @@ function RealtimeTransactionChart({
             >
               <span className="w-2 h-2 rounded-full bg-sky-500" />
               <span>Deposit</span>
-            </button>
-            <button
-              onClick={() => setActiveSeries("merchant")}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl transition-all cursor-pointer text-[11px] ${
-                activeSeries === "merchant"
-                  ? "bg-white text-purple-700 shadow-xs font-extrabold"
-                  : "text-slate-500 hover:text-slate-900"
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-purple-500" />
-              <span>Merchant</span>
             </button>
           </div>
 
@@ -527,36 +476,6 @@ function RealtimeTransactionChart({
           </div>
         </div>
 
-        {/* Metric 3: Merchant Transactions */}
-        <div
-          onClick={() => setActiveSeries(activeSeries === "merchant" ? "all" : "merchant")}
-          className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-            activeSeries === "merchant" || activeSeries === "all"
-              ? "bg-purple-50/40 border-purple-200/80 hover:border-purple-300"
-              : "bg-slate-50/50 border-slate-200/60 opacity-60 hover:opacity-100"
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600">
-                <Store className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-xs font-bold text-slate-800">Transaksi Merchant</span>
-            </div>
-            <span className="text-[10px] font-bold text-purple-700 bg-purple-100/70 px-1.5 py-0.5 rounded">
-              Hari ini: +{todayMerchCount}
-            </span>
-          </div>
-
-          <div className="mt-2.5 flex items-baseline justify-between">
-            <span className="text-lg font-black text-slate-900 font-mono tracking-tight">
-              {formatUSD(todayMerchVol)}
-            </span>
-            <span className="text-[11px] text-slate-500 font-medium">
-              7 Hari: <span className="font-bold text-purple-700">{formatUSD(total7dMerchVol)}</span> ({total7dMerchCount})
-            </span>
-          </div>
-        </div>
       </div>
 
       {/* 3. Interactive SVG Chart Canvas */}
@@ -592,24 +511,12 @@ function RealtimeTransactionChart({
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-3 text-slate-700">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-purple-500" />
-                  <span>Merchant:</span>
-                </span>
-                <span className="font-mono font-bold text-slate-900">
-                  {metricMode === "volume"
-                    ? formatUSD(hoveredPoint.merchantVolume)
-                    : `${hoveredPoint.merchantCount} tx`}
-                </span>
-              </div>
-
               <div className="border-t border-slate-100 pt-1.5 mt-1 flex items-center justify-between text-slate-900 font-bold">
                 <span>Total Gabungan:</span>
                 <span className="font-mono text-emerald-700">
                   {metricMode === "volume"
-                    ? formatUSD(hoveredPoint.ordersVolume + hoveredPoint.depositsVolume + hoveredPoint.merchantVolume)
-                    : `${hoveredPoint.ordersCount + hoveredPoint.depositsCount + hoveredPoint.merchantCount} total`}
+                    ? formatUSD(hoveredPoint.ordersVolume + hoveredPoint.depositsVolume)
+                    : `${hoveredPoint.ordersCount + hoveredPoint.depositsCount} total`}
                 </span>
               </div>
             </div>
@@ -635,11 +542,6 @@ function RealtimeTransactionChart({
               <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.0" />
             </linearGradient>
 
-            {/* Purple Gradient for Merchant */}
-            <linearGradient id="merchantGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.30" />
-              <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.0" />
-            </linearGradient>
           </defs>
 
           {/* Grid lines and Y-axis text */}
@@ -666,10 +568,6 @@ function RealtimeTransactionChart({
           ))}
 
           {/* Area Fills */}
-          {(activeSeries === "all" || activeSeries === "merchant") && merchantArea && (
-            <path d={merchantArea} fill="url(#merchantGrad)" className="transition-all duration-300" />
-          )}
-
           {(activeSeries === "all" || activeSeries === "deposits") && depositArea && (
             <path d={depositArea} fill="url(#depositGrad)" className="transition-all duration-300" />
           )}
@@ -679,18 +577,6 @@ function RealtimeTransactionChart({
           )}
 
           {/* Line Strokes */}
-          {(activeSeries === "all" || activeSeries === "merchant") && merchantLine && (
-            <path
-              d={merchantLine}
-              fill="none"
-              stroke="#8b5cf6"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="transition-all duration-300"
-            />
-          )}
-
           {(activeSeries === "all" || activeSeries === "deposits") && depositLine && (
             <path
               d={depositLine}
@@ -733,22 +619,8 @@ function RealtimeTransactionChart({
             const isHovered = hoveredIndex === i;
             const oPt = orderCoords[i];
             const dPt = depositCoords[i];
-            const mPt = merchantCoords[i];
-
             return (
               <g key={i}>
-                {(activeSeries === "all" || activeSeries === "merchant") && mPt && (
-                  <circle
-                    cx={mPt.x}
-                    cy={mPt.y}
-                    r={isHovered ? 5.5 : 3.5}
-                    fill="#8b5cf6"
-                    stroke="#ffffff"
-                    strokeWidth="2"
-                    className="transition-all duration-150"
-                  />
-                )}
-
                 {(activeSeries === "all" || activeSeries === "deposits") && dPt && (
                   <circle
                     cx={dPt.x}
@@ -1422,12 +1294,11 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Real-time Multi-Transaction Analytics Chart (Orders, Deposits, Merchant) */}
+      {/* Real-time Analytics Chart (Orders, Deposits) */}
       <RealtimeTransactionChart
         chartData={stats?.chartData}
         todayOmset={stats?.todayOmset || 0}
         todayOrdersCount={stats?.todayOrdersCount || 0}
-        merchantSummary={stats?.merchantSummary}
         formatUSD={formatUSD}
       />
 

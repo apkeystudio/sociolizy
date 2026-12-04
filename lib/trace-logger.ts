@@ -1,12 +1,12 @@
 import { Collection, Filter, Db } from "mongodb";
 import { getMongoDb } from "@/lib/mongodb";
 
-export type TraceType = "user" | "smm" | "merchant" | "mobile";
+export type TraceType = "user" | "smm" | "mobile";
 export type TraceStatus = "SUCCESS" | "FAILED" | "WARNING";
 
 export interface TraceLogDocument {
   _id?: any;
-  type: TraceType;
+  type: TraceType | "merchant";
   action: string;
   status: TraceStatus;
   status_code?: number;
@@ -161,7 +161,7 @@ export async function getTraceLogCollection(): Promise<Collection<TraceLogDocume
  * Non-blocking trace recorder
  */
 export async function recordTrace(
-  trace: Omit<TraceLogDocument, "create_at"> & { create_at?: Date }
+  trace: Omit<TraceLogDocument, "create_at" | "type"> & { type: TraceType; create_at?: Date }
 ): Promise<void> {
   // Execute asynchronously so caller is never delayed or blocked
   (async () => {
@@ -260,44 +260,6 @@ export function traceSmmApi(params: {
 }
 
 /**
- * Convenience logger for Merchant API & Gateway
- */
-export function traceMerchantApi(params: {
-  action: string;
-  status: TraceStatus;
-  user_id?: string | number | null;
-  username?: string | null;
-  ip?: string | null;
-  user_agent?: string | null;
-  endpoint: string;
-  method?: string;
-  status_code?: number;
-  request_payload?: any;
-  response_payload?: any;
-  error_message?: string | null;
-  latency_ms?: number;
-  metadata?: Record<string, any>;
-}) {
-  return recordTrace({
-    type: "merchant",
-    action: params.action,
-    status: params.status,
-    status_code: params.status_code || (params.status === "SUCCESS" ? 200 : 400),
-    user_id: params.user_id,
-    username: params.username,
-    ip: params.ip,
-    user_agent: params.user_agent,
-    endpoint: params.endpoint,
-    method: params.method || "POST",
-    request_payload: params.request_payload,
-    response_payload: params.response_payload,
-    error_message: params.error_message,
-    latency_ms: params.latency_ms,
-    metadata: params.metadata,
-  });
-}
-
-/**
  * Convenience logger for Mobile API (/api/mobile/v1/...)
  */
 export function traceMobileApi(params: {
@@ -356,7 +318,8 @@ export async function getTraceLogs(options: TraceLogQueryOptions = {}) {
 
   const query: Filter<TraceLogDocument> = {};
 
-  if (type && type !== "all" && ["user", "smm", "merchant", "mobile"].includes(type)) {
+  query.type = { $ne: "merchant" };
+  if (type && type !== "all" && ["user", "smm", "mobile"].includes(type)) {
     query.type = type as TraceType;
   }
 
@@ -420,7 +383,6 @@ export async function getTraceLogStats() {
       total: 0,
       userCount: 0,
       smmCount: 0,
-      merchantCount: 0,
       mobileCount: 0,
       failedCount: 0,
       successCount: 0,
@@ -428,7 +390,10 @@ export async function getTraceLogStats() {
   }
 
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const matchFilter = { create_at: { $gte: sevenDaysAgo } };
+  const matchFilter = {
+    create_at: { $gte: sevenDaysAgo },
+    type: { $ne: "merchant" },
+  };
 
   try {
     const [countsByType, countsByStatus, total] = await Promise.all([
@@ -457,7 +422,6 @@ export async function getTraceLogStats() {
       total,
       userCount: typeMap.get("user") || 0,
       smmCount: typeMap.get("smm") || 0,
-      merchantCount: typeMap.get("merchant") || 0,
       mobileCount: typeMap.get("mobile") || 0,
       failedCount: statusMap.get("FAILED") || 0,
       successCount: statusMap.get("SUCCESS") || 0,
@@ -468,7 +432,6 @@ export async function getTraceLogStats() {
       total: 0,
       userCount: 0,
       smmCount: 0,
-      merchantCount: 0,
       mobileCount: 0,
       failedCount: 0,
       successCount: 0,

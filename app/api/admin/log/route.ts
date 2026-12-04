@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     const { action = "TEST_TRACE", type = "user", message = "Manual test trace generated from Admin Console" } = body;
 
     await recordTrace({
-      type: ["user", "smm", "merchant", "mobile"].includes(type) ? type : "user",
+      type: ["user", "smm", "mobile"].includes(type) ? type : "user",
       action,
       status: "SUCCESS",
       status_code: 200,

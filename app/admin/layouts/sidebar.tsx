@@ -26,8 +26,6 @@ import {
   ShieldCheck,
   BookOpen,
   LayoutTemplate,
-  Store,
-  ArrowDownToLine,
   FileText,
   ScrollText,
 } from "lucide-react";
@@ -65,26 +63,6 @@ const MENU_SECTIONS = [
         name: "Laporan",
         href: "/admin/report",
         icon: BarChart3,
-      },
-    ],
-  },
-  {
-    title: "GATEWAY MERCHANT",
-    items: [
-      {
-        name: "Transaksi",
-        href: "/admin/merchant/transactions",
-        icon: Receipt,
-      },
-      {
-        name: "Penarikan",
-        href: "/admin/merchant/withdrawals",
-        icon: ArrowDownToLine,
-      },
-      {
-        name: "Pengaturan",
-        href: "/admin/merchant/settings",
-        icon: Settings,
       },
     ],
   },
