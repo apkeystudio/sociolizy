@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { verifySessionToken } from "@/lib/auth";
+import { validatePassword, PASSWORD_HASH_ROUNDS, readBoundedJson } from "@/lib/mobile-security";
 
 /**
  * GET /api/member/account
@@ -103,7 +104,11 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const body = await request.json();
+    const parsed = await readBoundedJson<Record<string, unknown>>(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ success: false, message: "Invalid JSON request." }, { status: parsed.status });
+    }
+    const body = parsed.value;
     const { action } = body;
 
     // 1. Update Name
@@ -133,19 +138,15 @@ export async function PATCH(request: Request) {
     if (action === "update_password") {
       const { current_password, new_password, confirm_password } = body;
 
-      if (!current_password || !new_password) {
+      if (typeof current_password !== "string" || !current_password || typeof new_password !== "string" || !new_password) {
         return NextResponse.json(
           { success: false, message: "Please provide current and new password." },
           { status: 400 }
         );
       }
 
-      if (new_password.length < 6) {
-        return NextResponse.json(
-          { success: false, message: "New password must be at least 6 characters long." },
-          { status: 400 }
-        );
-      }
+      const passwordIssue = validatePassword(new_password);
+      if (passwordIssue) return NextResponse.json({ success: false, message: passwordIssue }, { status: 400 });
 
       if (confirm_password !== undefined && new_password !== confirm_password) {
         return NextResponse.json(
@@ -162,7 +163,7 @@ export async function PATCH(request: Request) {
         );
       }
 
-      const hashedNewPassword = await bcrypt.hash(new_password, 10);
+      const hashedNewPassword = await bcrypt.hash(new_password, PASSWORD_HASH_ROUNDS);
       await prisma.user.update({
         where: { uuid: session.uuid },
         data: {

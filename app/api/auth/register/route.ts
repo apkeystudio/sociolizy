@@ -7,6 +7,7 @@ import { allocateRollingServerNode } from "@/lib/mongodb";
 import { sendRegistrationEmail } from "@/lib/resend";
 import { traceUserActivity, extractClientIp } from "@/lib/trace-logger";
 import { getRegistrationEmailIssue } from "@/lib/registration-email";
+import { readBoundedJson, validatePassword, PASSWORD_HASH_ROUNDS } from "@/lib/mobile-security";
 
 /**
  * GET: Retrieve active cluster regions and server nodes detected in environment
@@ -61,18 +62,29 @@ export async function POST(request: Request) {
   const userAgent = request.headers.get("user-agent");
 
   try {
-    const body = await request.json().catch(() => ({}));
+    const parsed = await readBoundedJson<Record<string, unknown>>(request);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { success: false, message: parsed.status === 413 ? "Request body is too large." : "Invalid JSON request." },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.value;
     const { name, username, email, password, confirmPassword, server_area, server_region } = body;
 
-    const selectedArea = (server_area || server_region || "AUTO").toUpperCase().trim();
+    const areaInput = server_area || server_region || "AUTO";
+    if (typeof areaInput !== "string" || areaInput.length > 32) {
+      return NextResponse.json({ success: false, message: "Invalid server area." }, { status: 400 });
+    }
+    const selectedArea = areaInput.toUpperCase().trim();
 
     // Input validation
-    if (!name || !username || !email || !password) {
+    if (!name || !username || !email || typeof password !== "string" || !password) {
       traceUserActivity({
         action: "AUTH_REGISTER",
         status: "FAILED",
         status_code: 400,
-        username: username || email || null,
+        username: typeof username === "string" ? username : typeof email === "string" ? email : null,
         ip,
         user_agent: userAgent,
         endpoint: "/api/auth/register",
@@ -140,14 +152,12 @@ export async function POST(request: Request) {
       );
     }
 
-    if (password.length < 6) {
-      return NextResponse.json(
-        { success: false, message: "Password must be at least 6 characters long." },
-        { status: 400 }
-      );
+    const passwordIssue = validatePassword(password);
+    if (passwordIssue) {
+      return NextResponse.json({ success: false, message: passwordIssue }, { status: 400 });
     }
 
-    if (confirmPassword && password !== confirmPassword) {
+    if (confirmPassword !== undefined && password !== confirmPassword) {
       return NextResponse.json(
         { success: false, message: "Passwords do not match." },
         { status: 400 }
@@ -178,7 +188,7 @@ export async function POST(request: Request) {
     }
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
 
     // Auto-generate unique API key
     const apiKey = `smm_${crypto.randomBytes(16).toString("hex")}`;

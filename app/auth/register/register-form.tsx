@@ -162,8 +162,8 @@ export default function RegisterForm() {
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMessage("Password must be at least 6 characters long.");
+    if (password.length < 15 || new TextEncoder().encode(password).length > 72) {
+      setErrorMessage("Password must be at least 15 characters and no more than 72 UTF-8 bytes.");
       return;
     }
 
@@ -359,7 +359,9 @@ export default function RegisterForm() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
+                  placeholder="At least 15 characters"
+                  minLength={15}
+                  maxLength={72}
                   autoComplete="new-password"
                   className="w-full pl-10 pr-10 py-2 rounded-xl text-sm text-white placeholder-slate-500 bg-slate-900/70 border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all"
                 />

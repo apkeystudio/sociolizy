@@ -101,12 +101,12 @@ export async function POST(request: Request) {
 
     let newApiKey: string;
     if (customKey) {
-      // Validate: maximum 16 characters, only letters and numbers
-      if (customKey.length > 16 || !/^[A-Za-z0-9]+$/.test(customKey)) {
+      // Validate: exactly 16 alphanumeric characters to prevent weak brute-forceable keys
+      if (customKey.length !== 16 || !/^[A-Za-z0-9]+$/.test(customKey)) {
         return NextResponse.json(
           {
             success: false,
-            message: "API Key must be a maximum of 16 alphanumeric characters (letters and numbers only).",
+            message: "API Key must be exactly 16 alphanumeric characters (letters and numbers only).",
           },
           { status: 400 }
         );

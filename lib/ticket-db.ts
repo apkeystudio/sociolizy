@@ -147,11 +147,12 @@ export async function getAllTicketsAdmin(
   if (category && category !== "all") filter.category = category;
   if (priority && priority !== "all") filter.priority = priority;
   if (search.trim()) {
+    const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     filter.$or = [
-      { ticket_id: { $regex: search, $options: "i" } },
-      { username: { $regex: search, $options: "i" } },
-      { subject: { $regex: search, $options: "i" } },
-      { email: { $regex: search, $options: "i" } },
+      { ticket_id: { $regex: escaped, $options: "i" } },
+      { username: { $regex: escaped, $options: "i" } },
+      { subject: { $regex: escaped, $options: "i" } },
+      { email: { $regex: escaped, $options: "i" } },
     ];
   }
 

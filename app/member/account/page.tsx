@@ -253,8 +253,8 @@ export default function MemberAccountPage() {
       setPasswordMessage({ type: "error", text: "Please enter your current password." });
       return;
     }
-    if (newPassword.length < 6) {
-      setPasswordMessage({ type: "error", text: "New password must be at least 6 characters." });
+    if (newPassword.length < 15 || new TextEncoder().encode(newPassword).length > 72) {
+      setPasswordMessage({ type: "error", text: "New password must be at least 15 characters and no more than 72 UTF-8 bytes." });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -588,7 +588,7 @@ export default function MemberAccountPage() {
               {/* New Password */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  New Password (min 6 characters)
+                  New Password (min 15 characters)
                 </label>
                 <div className="relative">
                   <input
@@ -596,7 +596,8 @@ export default function MemberAccountPage() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Enter a new password"
-                    minLength={6}
+                    minLength={15}
+                    maxLength={72}
                     required
                     className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition"
                   />
@@ -621,7 +622,8 @@ export default function MemberAccountPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm your new password"
-                    minLength={6}
+                    minLength={15}
+                    maxLength={72}
                     required
                     className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition"
                   />

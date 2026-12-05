@@ -138,8 +138,8 @@ export default function EditUserPage() {
         server_area: serverArea,
       };
       if (password && password.trim().length > 0) {
-        if (password.length < 6) {
-          setError("Password baru minimal 6 karakter");
+        if (password.length < 15 || new TextEncoder().encode(password).length > 72) {
+          setError("Password baru minimal 15 karakter dan maksimal 72 byte UTF-8");
           setIsSaving(false);
           return;
         }
@@ -294,6 +294,8 @@ export default function EditUserPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Kosongkan jika tidak ingin diubah"
+                  minLength={15}
+                  maxLength={72}
                   className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
                 />
               </div>

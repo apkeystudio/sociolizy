@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { createSessionToken } from "@/lib/auth";
 import { validateMobileApp } from "@/lib/mobile-auth";
 import { traceMobileApi, extractClientIp } from "@/lib/trace-logger";
+import { checkMobileRateLimits, rateLimitResponse, readBoundedJson, NO_STORE_HEADERS } from "@/lib/mobile-security";
 
 /**
  * POST /api/mobile/v1/auth/login
@@ -32,15 +33,28 @@ export async function POST(request: Request) {
       return appCheck.errorResponse!;
     }
 
-    const body = await request.json().catch(() => ({}));
+    const ipLimit = await checkMobileRateLimits(request, [
+      { scope: "mobile-login-ip", limit: 60, windowSeconds: 900 },
+    ]);
+    const ipLimitResponse = rateLimitResponse(ipLimit);
+    if (ipLimitResponse) return ipLimitResponse;
+
+    const parsed = await readBoundedJson<{ identifier?: unknown; password?: unknown }>(request);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { success: false, message: parsed.status === 413 ? "Ukuran permintaan terlalu besar." : "Format JSON tidak valid." },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.value;
     const { identifier, password } = body;
 
-    if (!identifier || !password) {
+    if (typeof identifier !== "string" || !identifier.trim() || typeof password !== "string" || !password) {
       traceMobileApi({
         action: "MOBILE_LOGIN",
         status: "FAILED",
         status_code: 400,
-        username: identifier || null,
+        username: typeof identifier === "string" ? identifier : null,
         ip,
         user_agent: userAgent,
         endpoint: "/api/mobile/v1/auth/login",
@@ -55,7 +69,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const trimmedIdentifier = identifier.trim();
+    const trimmedIdentifier = identifier.trim().slice(0, 254);
+    if (identifier.trim().length > 254) {
+      return NextResponse.json({ success: false, message: "Username/Email atau Password salah" }, { status: 401 });
+    }
+
+    const recordFailedAttempt = async (subject = trimmedIdentifier) => {
+      const result = await checkMobileRateLimits(request, [
+        { scope: "mobile-login-account", subject, limit: 10, windowSeconds: 900 },
+      ]);
+      return rateLimitResponse(result);
+    };
 
     // 2. Find user by username or email
     const user = await prisma.user.findFirst({
@@ -68,6 +92,8 @@ export async function POST(request: Request) {
     });
 
     if (!user) {
+      const limited = await recordFailedAttempt();
+      if (limited) return limited;
       traceMobileApi({
         action: "MOBILE_LOGIN",
         status: "FAILED",
@@ -88,8 +114,18 @@ export async function POST(request: Request) {
     }
 
     // 3. Verify password
+    if (Buffer.byteLength(password, "utf8") > 72) {
+      const limited = await recordFailedAttempt();
+      if (limited) return limited;
+      return NextResponse.json(
+        { success: false, message: "Username atau Password salah" },
+        { status: 401 }
+      );
+    }
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
+      const limited = await recordFailedAttempt(user.uuid);
+      if (limited) return limited;
       traceMobileApi({
         action: "MOBILE_LOGIN",
         status: "FAILED",
@@ -135,23 +171,26 @@ export async function POST(request: Request) {
       latency_ms: Date.now() - startTime,
     });
 
-    return NextResponse.json({
-      success: true,
-      message: `Selamat datang kembali, ${user.name || user.username}!`,
-      token,
-      data: {
-        id: user.id,
-        uuid: user.uuid,
-        username: user.username,
-        email: user.email,
-        name: user.name,
-        balance: Number(user.balance),
-        level: user.level,
-        server_area: user.server_area,
-        api_key: user.api_key,
-        create_at: user.create_at,
+    return NextResponse.json(
+      {
+        success: true,
+        message: `Selamat datang kembali, ${user.name || user.username}!`,
+        token,
+        data: {
+          id: user.id,
+          uuid: user.uuid,
+          username: user.username,
+          email: user.email,
+          name: user.name,
+          balance: Number(user.balance),
+          level: user.level,
+          server_area: user.server_area,
+          api_key: user.api_key,
+          create_at: user.create_at,
+        },
       },
-    });
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error: any) {
     console.error("POST /api/mobile/v1/auth/login error:", error);
     traceMobileApi({

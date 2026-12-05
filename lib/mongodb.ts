@@ -45,6 +45,10 @@ if (!globalForMongo.mongoClients) {
   globalForMongo.mongoClients = new Map<string, MongoClient>();
 }
 
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
  * Deterministic string hash algorithm for consistent user-to-shard distribution
  */
@@ -793,11 +797,11 @@ export async function getAllOrdersAcrossAllServers(
   const mongoFilter: any = {};
 
   if (status && status !== "ALL") {
-    mongoFilter.status = { $regex: new RegExp(`^${status}$`, "i") };
+    mongoFilter.status = { $regex: new RegExp(`^${escapeRegex(status)}$`, "i") };
   }
 
   if (search.trim()) {
-    const term = search.trim();
+    const term = escapeRegex(search.trim());
     const orConditions: any[] = [
       { invoice: { $regex: term, $options: "i" } },
       { order_id: { $regex: term, $options: "i" } },
@@ -1362,7 +1366,7 @@ export async function getOrdersFinancialReportData(
   };
 
   if (status && status !== "ALL") {
-    mongoFilter.status = { $regex: new RegExp(`^${status}$`, "i") };
+    mongoFilter.status = { $regex: new RegExp(`^${escapeRegex(status)}$`, "i") };
   }
 
   const seenInvoices = new Set<string>();

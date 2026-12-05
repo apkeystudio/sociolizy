@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 import { authenticateMobileUser } from "@/lib/mobile-auth";
 import { createTicket, getTicketsByUser, TicketCategory, TicketPriority, TicketStatus } from "@/lib/ticket-db";
 import { pusherServer } from "@/lib/pusher";
+import {
+  checkMobileRateLimits,
+  rateLimitResponse,
+  readBoundedJson,
+  parsePositiveInt,
+  NO_STORE_HEADERS,
+} from "@/lib/mobile-security";
 
 /**
  * GET /api/mobile/v1/ticket
@@ -28,7 +35,7 @@ export async function GET(request: Request) {
     const statusParam = searchParams.get("status") || "all";
     const categoryParam = searchParams.get("category") || "all";
     const searchParam = searchParams.get("search")?.trim().toLowerCase() || "";
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "50", 10)));
+    const limit = parsePositiveInt(searchParams.get("limit"), 50, 100);
 
     const rawTickets = await getTicketsByUser(user.uuid, user.server_area || "SG_1", 200);
 
@@ -87,12 +94,15 @@ export async function GET(request: Request) {
       };
     });
 
-    return NextResponse.json({
-      success: true,
-      data: formatted,
-      stats,
-      total: formatted.length,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: formatted,
+        stats,
+        total: formatted.length,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     console.error("GET /api/mobile/v1/ticket error:", error);
     return NextResponse.json(
@@ -123,13 +133,34 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "Pengguna tidak ditemukan" }, { status: 404 });
     }
 
-    const body = await request.json().catch(() => ({}));
+    const ticketLimit = await checkMobileRateLimits(request, [
+      { scope: "mobile-ticket-create", subject: user.uuid, limit: 10, windowSeconds: 3600 },
+    ]);
+    const ticketLimitRes = rateLimitResponse(ticketLimit);
+    if (ticketLimitRes) return ticketLimitRes;
+
+    const parsed = await readBoundedJson<{
+      subject?: unknown;
+      category?: unknown;
+      priority?: unknown;
+      message?: unknown;
+    }>(request, 32 * 1024);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: parsed.status === 413 ? "Ukuran permintaan terlalu besar." : "Format JSON tidak valid.",
+        },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.value;
     const { subject, category, priority = "normal", message } = body;
 
     // Validasi input
-    if (!subject || typeof subject !== "string" || subject.trim().length < 3) {
+    if (!subject || typeof subject !== "string" || subject.trim().length < 3 || subject.trim().length > 200) {
       return NextResponse.json(
-        { success: false, message: "Subjek tiket wajib diisi (minimal 3 karakter)" },
+        { success: false, message: "Subjek tiket wajib diisi (3 - 200 karakter)" },
         { status: 400 }
       );
     }
@@ -151,9 +182,9 @@ export async function POST(request: Request) {
       : "normal";
 
     const contentText = typeof message === "string" ? message.trim() : "";
-    if (!contentText) {
+    if (!contentText || contentText.length > 5000) {
       return NextResponse.json(
-        { success: false, message: "Isi pesan tiket bantuan wajib diisi" },
+        { success: false, message: "Isi pesan tiket bantuan wajib diisi (maksimal 5000 karakter)" },
         { status: 400 }
       );
     }
@@ -187,6 +218,14 @@ export async function POST(request: Request) {
           username: ticket.username,
           category: ticket.category,
           priority: ticket.priority,
+          created_at: ticket.created_at,
+        }),
+        pusherServer.trigger(`private-member-${user.uuid}`, "ticket-created", {
+          ticket_id: ticket.ticket_id,
+          subject: ticket.subject,
+          category: ticket.category,
+          priority: ticket.priority,
+          status: ticket.status,
           created_at: ticket.created_at,
         }),
       ]);

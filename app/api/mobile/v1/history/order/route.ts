@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authenticateMobileUser } from "@/lib/mobile-auth";
 import { getOrdersFromMongo } from "@/lib/mongodb";
+import { parsePositiveInt, NO_STORE_HEADERS } from "@/lib/mobile-security";
 
 /**
  * GET /api/mobile/v1/history/order
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const limit = Math.min(parseInt(searchParams.get("limit") || "50", 10), 100);
+    const limit = parsePositiveInt(searchParams.get("limit"), 50, 100);
 
     const orders = await getOrdersFromMongo(user.uuid, limit, user.server_area);
 
@@ -40,11 +41,14 @@ export async function GET(request: Request) {
       created_at: o.create_at,
     }));
 
-    return NextResponse.json({
-      success: true,
-      data: formattedOrders,
-      total: formattedOrders.length,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: formattedOrders,
+        total: formattedOrders.length,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     console.error("GET /api/mobile/v1/history/order error:", error);
     return NextResponse.json(

@@ -45,8 +45,8 @@ export default function CreateUserPage() {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password minimal 6 karakter");
+    if (password.length < 15 || new TextEncoder().encode(password).length > 72) {
+      setError("Password minimal 15 karakter dan maksimal 72 byte UTF-8");
       return;
     }
 
@@ -155,7 +155,9 @@ export default function CreateUserPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimal 6 karakter"
+                placeholder="Minimal 15 karakter"
+                minLength={15}
+                maxLength={72}
                 className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
               />
             </div>

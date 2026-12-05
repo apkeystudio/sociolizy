@@ -15,18 +15,35 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const platformId = searchParams.get("platform_id");
-    const platformSlug = searchParams.get("platform_slug");
-    const categoryId = searchParams.get("category_id");
-    const search = searchParams.get("search")?.trim().toLowerCase();
+    const platformIdRaw = searchParams.get("platform_id")?.trim();
+    const platformSlug = searchParams.get("platform_slug")?.trim();
+    const categoryIdRaw = searchParams.get("category_id")?.trim();
+    const search = searchParams.get("search")?.trim().toLowerCase().slice(0, 100);
 
     // Query Platforms with Categories and Services
     const wherePlatform: any = {};
-    if (platformId) {
-      wherePlatform.id = parseInt(platformId, 10);
+    if (platformIdRaw) {
+      if (!/^\d+$/.test(platformIdRaw)) {
+        return NextResponse.json(
+          { success: false, message: "platform_id tidak valid" },
+          { status: 400 }
+        );
+      }
+      wherePlatform.id = parseInt(platformIdRaw, 10);
     }
     if (platformSlug) {
       wherePlatform.slug = platformSlug;
+    }
+
+    let parsedCategoryId: number | undefined;
+    if (categoryIdRaw) {
+      if (!/^\d+$/.test(categoryIdRaw)) {
+        return NextResponse.json(
+          { success: false, message: "category_id tidak valid" },
+          { status: 400 }
+        );
+      }
+      parsedCategoryId = parseInt(categoryIdRaw, 10);
     }
 
     const platforms = await prisma.platform.findMany({
@@ -34,17 +51,17 @@ export async function GET(request: Request) {
       orderBy: { id: "asc" },
       include: {
         categories: {
-          where: categoryId ? { id: parseInt(categoryId, 10) } : undefined,
+          where: parsedCategoryId !== undefined ? { id: parsedCategoryId } : undefined,
           orderBy: { id: "asc" },
           include: {
             services: {
               where: search
                 ? {
-                    OR: [
-                      { service_name: { contains: search, mode: "insensitive" } },
-                      { service_id: { contains: search } },
-                    ],
-                  }
+                  OR: [
+                    { service_name: { contains: search, mode: "insensitive" } },
+                    { service_id: { contains: search } },
+                  ],
+                }
                 : undefined,
               orderBy: { id: "asc" },
               select: {

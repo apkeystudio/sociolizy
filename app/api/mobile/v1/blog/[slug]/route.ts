@@ -27,12 +27,12 @@ export async function GET(
     }
 
     const cleanSlug = slug.trim();
-    const numId = Number(cleanSlug);
+    const isNumericId = /^\d+$/.test(cleanSlug);
 
     // Cari berdasarkan slug atau id
     const where: any = {
       status: "PUBLISHED",
-      ...(isNaN(numId) ? { slug: cleanSlug } : { OR: [{ slug: cleanSlug }, { id: numId }] }),
+      ...(isNumericId ? { OR: [{ slug: cleanSlug }, { id: Number(cleanSlug) }] } : { slug: cleanSlug }),
     };
 
     const article = await prisma.blogArticle.findFirst({

@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/api/mobile/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+      {
         source: "/_next/static/immutable/media/:path*",
         headers: [
           {

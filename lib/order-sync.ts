@@ -215,8 +215,39 @@ export async function syncActiveOrdersFromProviders(
         // Calculate refund if Canceled or Partial
         const refundCalc = calculateOrderRefund(order, normalizedStatus, remains);
 
+        // Update in MongoDB first with optimistic guard on refund_amount to prevent double-refund races
+        const updateData: Partial<OrderSmmDocument> = {
+          status: normalizedStatus,
+          remains,
+          start: startCount,
+          refund_amount: refundCalc.totalRefundDue,
+          refunded: refundCalc.totalRefundDue > 0,
+          update_at: new Date(),
+        };
+
+        let refundClaimed = false;
+        const srvNode = targetServers.find((s) => s.id === nodeArea);
+        if (srvNode) {
+          const client = await getMongoClientByNode(srvNode);
+          if (client) {
+            const col = client.db("master_smm").collection<OrderSmmDocument>("order_smm");
+            const claimFilter: any = { invoice: order.invoice };
+            if (refundCalc.shouldRefund && refundCalc.refundAmount > 0) {
+              claimFilter.$or = [
+                { refund_amount: { $exists: false } },
+                { refund_amount: { $lt: refundCalc.totalRefundDue } },
+              ];
+            }
+            const res = await col.updateOne(claimFilter, { $set: updateData });
+            refundClaimed = res.modifiedCount === 1;
+          }
+        } else {
+          await updateOrderInAllServers(order.invoice, updateData, nodeArea);
+          refundClaimed = true;
+        }
+
         let refundApplied = false;
-        if (refundCalc.shouldRefund && refundCalc.refundAmount > 0 && order.uuid_user) {
+        if (refundClaimed && refundCalc.shouldRefund && refundCalc.refundAmount > 0 && order.uuid_user) {
           try {
             await prisma.user.update({
               where: { uuid: order.uuid_user },
@@ -232,18 +263,6 @@ export async function syncActiveOrdersFromProviders(
             console.error(`[OrderSync] Refund error for user ${order.uuid_user}:`, uErr?.message);
           }
         }
-
-        // Update in MongoDB
-        const updateData: Partial<OrderSmmDocument> = {
-          status: normalizedStatus,
-          remains,
-          start: startCount,
-          refund_amount: refundCalc.totalRefundDue,
-          refunded: refundCalc.totalRefundDue > 0,
-          update_at: new Date(),
-        };
-
-        await updateOrderInAllServers(order.invoice, updateData, nodeArea);
 
         totalUpdated++;
         if (normalizedStatus === "Completed") totalCompleted++;

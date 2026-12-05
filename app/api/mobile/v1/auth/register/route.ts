@@ -8,6 +8,7 @@ import { sendRegistrationEmail } from "@/lib/resend";
 import { createSessionToken } from "@/lib/auth";
 import { validateMobileApp } from "@/lib/mobile-auth";
 import { getRegistrationEmailIssue } from "@/lib/registration-email";
+import { checkMobileRateLimits, rateLimitResponse, readBoundedJson, validatePassword, PASSWORD_HASH_ROUNDS, NO_STORE_HEADERS } from "@/lib/mobile-security";
 
 /**
  * GET /api/mobile/v1/auth/register
@@ -70,26 +71,70 @@ export async function POST(request: Request) {
       return appCheck.errorResponse!;
     }
 
-    const body = await request.json().catch(() => ({}));
+    const ipLimit = await checkMobileRateLimits(request, [
+      { scope: "mobile-register-ip", limit: 10, windowSeconds: 3600 },
+    ]);
+    const ipLimitResponse = rateLimitResponse(ipLimit);
+    if (ipLimitResponse) return ipLimitResponse;
+
+    const parsed = await readBoundedJson<{
+      username?: unknown; email?: unknown; password?: unknown; confirmPassword?: unknown;
+      server_area?: unknown; server_region?: unknown; name?: unknown;
+    }>(request);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { success: false, message: parsed.status === 413 ? "Ukuran permintaan terlalu besar." : "Format JSON tidak valid." },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.value;
     const { username, email, password, confirmPassword, server_area, server_region, name } = body;
 
-    const selectedArea = (server_area || server_region || "AUTO").toUpperCase().trim();
+    const areaInput = server_area ?? server_region ?? "AUTO";
+    if (typeof areaInput !== "string" || areaInput.length > 32) {
+      return NextResponse.json({ success: false, message: "Area server tidak valid." }, { status: 400 });
+    }
+    const selectedArea = areaInput.toUpperCase().trim();
 
-    if (!username || !email || !password) {
+    if (
+      typeof username !== "string" || typeof email !== "string" ||
+      typeof password !== "string" || !username.trim() || !email.trim() || !password
+    ) {
       return NextResponse.json(
         { success: false, message: "Username, email, dan password wajib diisi" },
         { status: 400 }
       );
     }
 
-    if (username.length < 3) {
+    if (username.trim().length < 3 || username.trim().length > 32) {
       return NextResponse.json(
-        { success: false, message: "Username minimal 3 karakter" },
+        { success: false, message: "Username minimal 3 karakter dan maksimal 32 karakter" },
         { status: 400 }
       );
     }
 
-    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    if (!/^[a-zA-Z0-9_.-]+$/.test(username.trim())) {
+      return NextResponse.json(
+        { success: false, message: "Username hanya boleh berisi huruf, angka, titik, underscore, atau tanda hubung" },
+        { status: 400 }
+      );
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail.length > 254 || (name !== undefined && name !== null && (typeof name !== "string" || name.length > 100))) {
+      return NextResponse.json({ success: false, message: "Data akun melebihi batas yang diizinkan." }, { status: 400 });
+    }
+
+    const passwordIssue = validatePassword(password);
+    if (passwordIssue) {
+      return NextResponse.json({ success: false, message: passwordIssue }, { status: 400 });
+    }
+
+    const emailLimit = await checkMobileRateLimits(request, [
+      { scope: "mobile-register-email", subject: cleanEmail, limit: 3, windowSeconds: 3600 },
+    ]);
+    const emailLimitResponse = rateLimitResponse(emailLimit);
+    if (emailLimitResponse) return emailLimitResponse;
     const emailIssue = getRegistrationEmailIssue(cleanEmail);
     if (emailIssue === "invalid") {
       return NextResponse.json(
@@ -107,14 +152,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (password.length < 6) {
-      return NextResponse.json(
-        { success: false, message: "Password minimal 6 karakter" },
-        { status: 400 }
-      );
-    }
-
-    if (confirmPassword && password !== confirmPassword) {
+    if (confirmPassword !== undefined && confirmPassword !== password) {
       return NextResponse.json(
         { success: false, message: "Konfirmasi password tidak cocok" },
         { status: 400 }
@@ -122,30 +160,25 @@ export async function POST(request: Request) {
     }
 
     // Check duplicate username / email
+    const cleanUsername = username.trim();
     const existingUser = await prisma.user.findFirst({
       where: {
         OR: [
-          { username: { equals: username.trim(), mode: "insensitive" } },
+          { username: { equals: cleanUsername, mode: "insensitive" } },
           { email: { equals: cleanEmail, mode: "insensitive" } },
         ],
       },
     });
 
     if (existingUser) {
-      if (existingUser.username.toLowerCase() === username.trim().toLowerCase()) {
-        return NextResponse.json(
-          { success: false, message: "Username sudah digunakan, silakan pilih yang lain" },
-          { status: 409 }
-        );
-      }
       return NextResponse.json(
-        { success: false, message: "Email sudah terdaftar, silakan gunakan email lain" },
+        { success: false, message: "Username atau email sudah digunakan, silakan pilih data lain." },
         { status: 409 }
       );
     }
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
 
     // Auto-generate 16-char alphanumeric API Key
     const generatedApiKey = "smm_" + crypto.randomBytes(8).toString("hex");
@@ -156,7 +189,7 @@ export async function POST(request: Request) {
     // Create user in PostgreSQL
     const newUser = await prisma.user.create({
       data: {
-        username: username.trim(),
+        username: cleanUsername,
         email: cleanEmail,
         name: name ? String(name).trim() : null,
         password: hashedPassword,
@@ -202,23 +235,26 @@ export async function POST(request: Request) {
       mobile_session_version: newUser.mobile_session_version,
     });
 
-    return NextResponse.json({
-      success: true,
-      message: "Akun berhasil dibuat! Selamat datang di aplikasi.",
-      token,
-      data: {
-        id: newUser.id,
-        uuid: newUser.uuid,
-        username: newUser.username,
-        email: newUser.email,
-        name: newUser.name,
-        level: newUser.level,
-        balance: 0,
-        server_area: newUser.server_area,
-        api_key: newUser.api_key,
-        create_at: newUser.create_at,
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Akun berhasil dibuat! Selamat datang di aplikasi.",
+        token,
+        data: {
+          id: newUser.id,
+          uuid: newUser.uuid,
+          username: newUser.username,
+          email: newUser.email,
+          name: newUser.name,
+          level: newUser.level,
+          balance: 0,
+          server_area: newUser.server_area,
+          api_key: newUser.api_key,
+          create_at: newUser.create_at,
+        },
       },
-    });
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     console.error("POST /api/mobile/v1/auth/register error:", error);
     return NextResponse.json(

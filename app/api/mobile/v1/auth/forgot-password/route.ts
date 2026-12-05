@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import { sendPasswordResetEmail } from "@/lib/resend";
 import { validateMobileApp } from "@/lib/mobile-auth";
+import { checkMobileRateLimits, rateLimitResponse, readBoundedJson } from "@/lib/mobile-security";
 
 /**
  * POST /api/mobile/v1/auth/forgot-password
@@ -15,7 +16,20 @@ export async function POST(request: Request) {
       return appCheck.errorResponse!;
     }
 
-    const body = await request.json().catch(() => ({}));
+    const ipLimit = await checkMobileRateLimits(request, [
+      { scope: "mobile-password-reset-ip", limit: 20, windowSeconds: 3600 },
+    ]);
+    const ipLimitResponse = rateLimitResponse(ipLimit);
+    if (ipLimitResponse) return ipLimitResponse;
+
+    const parsed = await readBoundedJson<{ identifier?: unknown }>(request);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { success: false, message: parsed.status === 413 ? "Ukuran permintaan terlalu besar." : "Format JSON tidak valid." },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.value;
     const { identifier } = body;
 
     if (!identifier || typeof identifier !== "string" || !identifier.trim()) {
@@ -26,6 +40,17 @@ export async function POST(request: Request) {
     }
 
     const trimmed = identifier.trim();
+    if (trimmed.length > 254) {
+      return NextResponse.json({
+        success: true,
+        message: "Jika akun dengan username atau email tersebut terdaftar, tautan reset password telah dikirim ke email Anda.",
+      });
+    }
+    const targetLimit = await checkMobileRateLimits(request, [
+      { scope: "mobile-password-reset-target", subject: trimmed, limit: 3, windowSeconds: 3600 },
+    ]);
+    const targetLimitResponse = rateLimitResponse(targetLimit);
+    if (targetLimitResponse) return targetLimitResponse;
 
     const user = await prisma.user.findFirst({
       where: {

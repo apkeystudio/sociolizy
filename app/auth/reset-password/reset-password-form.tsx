@@ -33,8 +33,8 @@ export default function ResetPasswordForm() {
       return;
     }
 
-    if (newPassword.length < 6) {
-      setErrorMessage("New password must be at least 6 characters long.");
+    if (newPassword.length < 15 || new TextEncoder().encode(newPassword).length > 72) {
+      setErrorMessage("New password must be at least 15 characters and no more than 72 UTF-8 bytes.");
       return;
     }
 
@@ -140,7 +140,7 @@ export default function ResetPasswordForm() {
             {/* New Password */}
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                New Password (min 6 characters)
+                New Password (min 15 characters)
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
@@ -151,6 +151,8 @@ export default function ResetPasswordForm() {
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
+                  minLength={15}
+                  maxLength={72}
                   placeholder="••••••••"
                   className="w-full pl-10 pr-11 py-2.5 rounded-xl text-sm text-white placeholder-slate-500 bg-slate-900/70 border border-slate-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
                 />

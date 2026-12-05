@@ -2,6 +2,14 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { authenticateMobileUser } from "@/lib/mobile-auth";
+import {
+  checkMobileRateLimits,
+  rateLimitResponse,
+  readBoundedJson,
+  validatePassword,
+  PASSWORD_HASH_ROUNDS,
+  NO_STORE_HEADERS,
+} from "@/lib/mobile-security";
 
 /**
  * GET /api/mobile/v1/account
@@ -15,10 +23,13 @@ export async function GET(request: Request) {
     }
 
     const { user } = auth;
-    return NextResponse.json({
-      success: true,
-      data: user,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: user,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     console.error("GET /api/mobile/v1/account error:", error);
     return NextResponse.json(
@@ -44,12 +55,22 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, message: "User not found" }, { status: 404 });
     }
 
-    const body = await request.json().catch(() => ({}));
+    const parsed = await readBoundedJson<{
+      action?: unknown; name?: unknown; current_password?: unknown;
+      new_password?: unknown; confirm_password?: unknown;
+    }>(request);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { success: false, message: parsed.status === 413 ? "Ukuran permintaan terlalu besar." : "Format JSON tidak valid." },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.value;
     const { action, name, current_password, new_password, confirm_password } = body;
 
     // 1. Update Name
     if (action === "update_name" || (name !== undefined && !action)) {
-      if (typeof name !== "string" || !name.trim()) {
+      if (typeof name !== "string" || !name.trim() || name.trim().length > 100) {
         return NextResponse.json(
           { success: false, message: "Nama tidak boleh kosong" },
           { status: 400 }
@@ -80,21 +101,23 @@ export async function PATCH(request: Request) {
 
     // 2. Update Password
     if (action === "update_password" || current_password || new_password) {
-      if (!current_password || !new_password) {
+      if (typeof current_password !== "string" || !current_password || typeof new_password !== "string" || !new_password) {
         return NextResponse.json(
           { success: false, message: "Password saat ini dan password baru wajib diisi" },
           { status: 400 }
         );
       }
 
-      if (new_password.length < 6) {
-        return NextResponse.json(
-          { success: false, message: "Password baru minimal 6 karakter" },
-          { status: 400 }
-        );
-      }
+      const pwLimit = await checkMobileRateLimits(request, [
+        { scope: "mobile-account-password", subject: user.uuid, limit: 10, windowSeconds: 900 },
+      ]);
+      const pwLimitRes = rateLimitResponse(pwLimit);
+      if (pwLimitRes) return pwLimitRes;
 
-      if (confirm_password && new_password !== confirm_password) {
+      const passwordIssue = validatePassword(new_password);
+      if (passwordIssue) return NextResponse.json({ success: false, message: passwordIssue }, { status: 400 });
+
+      if (confirm_password !== undefined && new_password !== confirm_password) {
         return NextResponse.json(
           { success: false, message: "Konfirmasi password baru tidak cocok" },
           { status: 400 }
@@ -123,7 +146,7 @@ export async function PATCH(request: Request) {
       }
 
       // Hash and update
-      const hashed = await bcrypt.hash(new_password, 10);
+      const hashed = await bcrypt.hash(new_password, PASSWORD_HASH_ROUNDS);
       await prisma.user.update({
         where: { id: user.id },
         data: {
@@ -167,15 +190,28 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ success: false, message: "User not found" }, { status: 404 });
     }
 
-    const body = await request.json().catch(() => ({}));
+    const parsed = await readBoundedJson<{ password?: unknown }>(request);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { success: false, message: parsed.status === 413 ? "Ukuran permintaan terlalu besar." : "Format JSON tidak valid." },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.value;
     const { password } = body;
 
-    if (!password) {
+    if (typeof password !== "string" || !password) {
       return NextResponse.json(
         { success: false, message: "Konfirmasi password diperlukan untuk menghapus akun" },
         { status: 400 }
       );
     }
+
+    const delLimit = await checkMobileRateLimits(request, [
+      { scope: "mobile-account-delete", subject: user.uuid, limit: 5, windowSeconds: 900 },
+    ]);
+    const delLimitRes = rateLimitResponse(delLimit);
+    if (delLimitRes) return delLimitRes;
 
     const dbUser = await prisma.user.findUnique({
       where: { id: user.id },

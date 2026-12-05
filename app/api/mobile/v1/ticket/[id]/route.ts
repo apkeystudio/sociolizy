@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { authenticateMobileUser } from "@/lib/mobile-auth";
 import { getTicketById, addTicketMessage, updateTicketStatus } from "@/lib/ticket-db";
 import { pusherServer } from "@/lib/pusher";
+import {
+  checkMobileRateLimits,
+  rateLimitResponse,
+  readBoundedJson,
+  NO_STORE_HEADERS,
+} from "@/lib/mobile-security";
 
 /**
  * GET /api/mobile/v1/ticket/[id]
@@ -51,23 +57,26 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        ticket_id: ticket.ticket_id,
-        subject: ticket.subject,
-        category: ticket.category,
-        status: ticket.status,
-        priority: ticket.priority,
-        username: ticket.username,
-        email: ticket.email,
-        server_area: ticket.server_area,
-        messages: ticket.messages || [],
-        created_at: ticket.created_at,
-        updated_at: ticket.updated_at,
-        resolved_at: ticket.resolved_at || null,
+    return NextResponse.json(
+      {
+        success: true,
+        data: {
+          ticket_id: ticket.ticket_id,
+          subject: ticket.subject,
+          category: ticket.category,
+          status: ticket.status,
+          priority: ticket.priority,
+          username: ticket.username,
+          email: ticket.email,
+          server_area: ticket.server_area,
+          messages: ticket.messages || [],
+          created_at: ticket.created_at,
+          updated_at: ticket.updated_at,
+          resolved_at: ticket.resolved_at || null,
+        },
       },
-    });
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     console.error("GET /api/mobile/v1/ticket/[id] error:", error);
     return NextResponse.json(
@@ -134,12 +143,28 @@ export async function POST(
       );
     }
 
-    const body = await request.json().catch(() => ({}));
+    const replyLimit = await checkMobileRateLimits(request, [
+      { scope: "mobile-ticket-reply", subject: user.uuid, limit: 30, windowSeconds: 300 },
+    ]);
+    const replyLimitRes = rateLimitResponse(replyLimit);
+    if (replyLimitRes) return replyLimitRes;
+
+    const parsed = await readBoundedJson<{ message?: unknown; content?: unknown }>(request, 32 * 1024);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: parsed.status === 413 ? "Ukuran permintaan terlalu besar." : "Format JSON tidak valid.",
+        },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.value;
     const text = body.message || body.content;
 
-    if (!text || typeof text !== "string" || !text.trim()) {
+    if (!text || typeof text !== "string" || !text.trim() || text.trim().length > 5000) {
       return NextResponse.json(
-        { success: false, message: "Isi pesan balasan tidak boleh kosong" },
+        { success: false, message: "Isi pesan balasan tidak boleh kosong (maksimal 5000 karakter)" },
         { status: 400 }
       );
     }
@@ -164,7 +189,7 @@ export async function POST(
 
     // Jika tiket sebelumnya "resolved", buka kembali ("open") karena ada balasan baru dari user
     if (ticket.status === "resolved") {
-      await updateTicketStatus(cleanId, "open", user.server_area, user.uuid).catch(() => {});
+      await updateTicketStatus(cleanId, "open", user.server_area, user.uuid).catch(() => { });
     }
 
     // Picu Pusher realtime events (non-blocking)
@@ -223,6 +248,12 @@ export async function PUT(
 
     const { id } = await context.params;
     const cleanId = id?.trim();
+    if (!cleanId) {
+      return NextResponse.json(
+        { success: false, message: "ID tiket wajib disertakan" },
+        { status: 400 }
+      );
+    }
 
     const ticket = await getTicketById(cleanId, user.server_area, user.uuid);
     if (!ticket) {
@@ -239,7 +270,17 @@ export async function PUT(
       );
     }
 
-    const body = await request.json().catch(() => ({}));
+    const parsed = await readBoundedJson<{ status?: unknown }>(request);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: parsed.status === 413 ? "Ukuran permintaan terlalu besar." : "Format JSON tidak valid.",
+        },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.value;
     const { status } = body;
 
     if (status !== "closed") {
@@ -266,7 +307,7 @@ export async function PUT(
         sender: "user",
         username: user.username,
       });
-    } catch {}
+    } catch { }
 
     return NextResponse.json({
       success: true,

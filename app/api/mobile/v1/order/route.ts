@@ -4,6 +4,14 @@ import { authenticateMobileUser } from "@/lib/mobile-auth";
 import { submitOrderToProvider } from "@/lib/provider-api";
 import { createOrderInMongo, getOrdersFromMongo } from "@/lib/mongodb";
 import { sendOrderCreatedEmail } from "@/lib/resend";
+import { isServiceRefillEligible } from "@/lib/refill-helper";
+import {
+  checkMobileRateLimits,
+  rateLimitResponse,
+  readBoundedJson,
+  parsePositiveInt,
+  NO_STORE_HEADERS,
+} from "@/lib/mobile-security";
 
 function generateInvoice(): string {
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
@@ -28,16 +36,19 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const limit = Math.min(parseInt(searchParams.get("limit") || "50", 10), 100);
+    const limit = parsePositiveInt(searchParams.get("limit"), 50, 100);
 
     const orders = await getOrdersFromMongo(user.uuid, limit, user.server_area);
 
-    return NextResponse.json({
-      success: true,
-      data: orders,
-      user_balance: user.balance,
-      server_area: user.server_area,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: orders,
+        user_balance: user.balance,
+        server_area: user.server_area,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     console.error("GET /api/mobile/v1/order error:", error);
     return NextResponse.json(
@@ -64,20 +75,41 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "User not found" }, { status: 404 });
     }
 
-    const body = await request.json().catch(() => ({}));
-    const { service_id, target, amount, refill = false, custom_comments } = body;
+    const orderLimit = await checkMobileRateLimits(request, [
+      { scope: "mobile-order-create", subject: user.uuid, limit: 30, windowSeconds: 60 },
+    ]);
+    const orderLimitRes = rateLimitResponse(orderLimit);
+    if (orderLimitRes) return orderLimitRes;
+
+    const parsed = await readBoundedJson<{
+      service_id?: unknown;
+      target?: unknown;
+      amount?: unknown;
+      custom_comments?: unknown;
+    }>(request, 32 * 1024);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: parsed.status === 413 ? "Ukuran permintaan terlalu besar." : "Format JSON tidak valid.",
+        },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.value;
+    const { service_id, target, amount, custom_comments } = body;
 
     // 1. Basic validation
-    if (!service_id) {
+    if (!service_id || (typeof service_id !== "string" && typeof service_id !== "number")) {
       return NextResponse.json(
         { success: false, message: "Layanan wajib dipilih." },
         { status: 400 }
       );
     }
 
-    if (!target || typeof target !== "string" || !target.trim()) {
+    if (!target || typeof target !== "string" || !target.trim() || target.trim().length > 1000) {
       return NextResponse.json(
-        { success: false, message: "Target / URL / username wajib diisi." },
+        { success: false, message: "Target / URL / username wajib diisi (maksimal 1000 karakter)." },
         { status: 400 }
       );
     }
@@ -139,8 +171,8 @@ export async function POST(request: Request) {
     // 4. Calculate transaction price
     const rateSale = Number(service.rate_sale);
     const rateApi = Number(service.rate_api);
-    const priceSale = (orderQuantity / 1000) * rateSale;
-    const priceApi = (orderQuantity / 1000) * rateApi;
+    const priceSale = Number(((orderQuantity / 1000) * rateSale).toFixed(4));
+    const priceApi = Number(((orderQuantity / 1000) * rateApi).toFixed(4));
 
     if (
       !Number.isFinite(rateSale) ||
@@ -203,7 +235,7 @@ export async function POST(request: Request) {
         serviceId: service.service_id,
         target: target.trim(),
         quantity: orderQuantity,
-        customComments: custom_comments,
+        customComments: typeof custom_comments === "string" ? custom_comments : undefined,
       });
 
       if (!providerResult.success) {
@@ -227,25 +259,34 @@ export async function POST(request: Request) {
     }
 
     // Save order directly into MongoDB in user's assigned cluster region.
-    const newMongoOrder = await createOrderInMongo(
-      {
-        uuid_user: user.uuid,
-        uuid_api_provider: service.api_provider?.uuid || null,
-        service_id: service.service_id,
-        invoice,
-        order_id: providerOrderId,
-        amount: orderQuantity,
-        price_api: priceApi,
-        price_sale: priceSale,
-        target: target.trim(),
-        remains: orderQuantity,
-        start: 0,
-        refill: Boolean(refill),
-        status: orderStatus,
-        callback_url: user.callback_url || null,
-      },
-      userRegion
-    );
+    let newMongoOrder;
+    try {
+      newMongoOrder = await createOrderInMongo(
+        {
+          uuid_user: user.uuid,
+          uuid_api_provider: service.api_provider?.uuid || null,
+          service_id: service.service_id,
+          invoice,
+          order_id: providerOrderId,
+          amount: orderQuantity,
+          price_api: priceApi,
+          price_sale: priceSale,
+          target: target.trim(),
+          remains: orderQuantity,
+          start: 0,
+          refill: isServiceRefillEligible(service),
+          status: orderStatus,
+          callback_url: user.callback_url || null,
+        },
+        userRegion
+      );
+    } catch (mongoErr) {
+      console.error(
+        `[CRITICAL] Order ${invoice} (providerOrderId=${providerOrderId}, user=${user.uuid}, amount=${priceSale}) failed to save in MongoDB:`,
+        mongoErr
+      );
+      throw mongoErr;
+    }
 
     // 8. Pusher real-time notifications
     try {

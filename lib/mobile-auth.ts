@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifySessionToken, UserSession } from "@/lib/auth";
@@ -57,8 +58,10 @@ export async function validateMobileApp(request: Request): Promise<MobileAuthRes
       };
     }
 
-    const incomingAppKey = request.headers.get("x-api-app") || request.headers.get("x-app-key");
-    if (!incomingAppKey || incomingAppKey.trim() !== configuredAppKey) {
+    const incomingAppKey = (request.headers.get("x-api-app") || request.headers.get("x-app-key"))?.trim() || "";
+    const expectedHash = crypto.createHash("sha256").update(configuredAppKey).digest();
+    const incomingHash = crypto.createHash("sha256").update(incomingAppKey).digest();
+    if (!incomingAppKey || !crypto.timingSafeEqual(incomingHash, expectedHash)) {
       return {
         valid: false,
         errorResponse: NextResponse.json(
@@ -205,6 +208,7 @@ export async function authenticateMobileUser(request: Request): Promise<MobileUs
       level: user.level,
       server_area: user.server_area,
       api_key: user.api_key,
+      callback_url: user.callback_url,
       create_at: user.create_at,
     },
     setting: appCheck.setting,

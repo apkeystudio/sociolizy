@@ -256,8 +256,19 @@ export async function POST(request: Request) {
         // Calculate Pricing
         const rateSale = Number(service.rate_sale);
         const rateApi = Number(service.rate_api);
-        const priceSale = (orderQuantity / 1000) * rateSale;
-        const priceApi = (orderQuantity / 1000) * rateApi;
+        const priceSale = Number(((orderQuantity / 1000) * rateSale).toFixed(4));
+        const priceApi = Number(((orderQuantity / 1000) * rateApi).toFixed(4));
+
+        if (
+          !Number.isFinite(rateSale) ||
+          !Number.isFinite(rateApi) ||
+          rateSale < 0 ||
+          rateApi < 0 ||
+          !Number.isFinite(priceSale) ||
+          !Number.isFinite(priceApi)
+        ) {
+          return NextResponse.json({ error: "Invalid service pricing" }, { status: 400 });
+        }
 
         // Fetch user's latest balance & callback URL
         const freshUser = await prisma.user.findUnique({

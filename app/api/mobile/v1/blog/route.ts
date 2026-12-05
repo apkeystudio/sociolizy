@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { validateMobileApp } from "@/lib/mobile-auth";
+import { parsePositiveInt } from "@/lib/mobile-security";
 
 /**
  * GET /api/mobile/v1/blog
@@ -22,11 +23,11 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const categoryParam = searchParams.get("category") || "";
-    const search = searchParams.get("search")?.trim() || "";
-    const tag = searchParams.get("tag")?.trim() || "";
+    const search = searchParams.get("search")?.trim().slice(0, 100) || "";
+    const tag = searchParams.get("tag")?.trim().slice(0, 60) || "";
     const featured = searchParams.get("featured") === "true";
-    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-    const limit = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "10", 10)));
+    const page = parsePositiveInt(searchParams.get("page"), 1, 10000);
+    const limit = parsePositiveInt(searchParams.get("limit"), 10, 50);
     const skip = (page - 1) * limit;
 
     // Filter dasar: hanya artikel yang PUBLISHED
@@ -39,9 +40,8 @@ export async function GET(request: Request) {
     }
 
     if (categoryParam && categoryParam !== "all") {
-      const numCategoryId = Number(categoryParam);
-      if (!isNaN(numCategoryId)) {
-        where.category_id = numCategoryId;
+      if (/^\d+$/.test(categoryParam)) {
+        where.category_id = Number(categoryParam);
       } else {
         where.category = {
           slug: categoryParam,
@@ -117,32 +117,32 @@ export async function GET(request: Request) {
       // Jika di halaman 1 dan tidak ada filter spesifik, ambil 1 artikel featured utama
       page === 1 && !search && !categoryParam && !tag
         ? prisma.blogArticle.findFirst({
-            where: { status: "PUBLISHED", is_featured: true },
-            select: {
-              id: true,
-              uuid: true,
-              title: true,
-              slug: true,
-              excerpt: true,
-              cover_image: true,
-              author_name: true,
-              views: true,
-              reading_time: true,
-              tags: true,
-              is_featured: true,
-              published_at: true,
-              create_at: true,
-              category: {
-                select: {
-                  id: true,
-                  name: true,
-                  slug: true,
-                  color: true,
-                },
+          where: { status: "PUBLISHED", is_featured: true },
+          select: {
+            id: true,
+            uuid: true,
+            title: true,
+            slug: true,
+            excerpt: true,
+            cover_image: true,
+            author_name: true,
+            views: true,
+            reading_time: true,
+            tags: true,
+            is_featured: true,
+            published_at: true,
+            create_at: true,
+            category: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+                color: true,
               },
             },
-            orderBy: { published_at: "desc" },
-          })
+          },
+          orderBy: { published_at: "desc" },
+        })
         : null,
     ]);
 

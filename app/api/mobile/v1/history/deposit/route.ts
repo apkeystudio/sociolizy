@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authenticateMobileUser } from "@/lib/mobile-auth";
+import { parsePositiveInt, NO_STORE_HEADERS } from "@/lib/mobile-security";
 
 /**
  * GET /api/mobile/v1/history/deposit
@@ -20,8 +21,8 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const page = Math.max(parseInt(searchParams.get("page") || "1", 10), 1);
-    const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "20", 10), 1), 100);
+    const page = parsePositiveInt(searchParams.get("page"), 1, 10000);
+    const limit = parsePositiveInt(searchParams.get("limit"), 20, 100);
     const status = searchParams.get("status")?.trim().toLowerCase();
 
     // Build filter
@@ -65,17 +66,20 @@ export async function GET(request: Request) {
       },
     }));
 
-    return NextResponse.json({
-      success: true,
-      data: formatted,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
+    return NextResponse.json(
+      {
+        success: true,
+        data: formatted,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+        current_balance: user.balance,
       },
-      current_balance: user.balance,
-    });
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     console.error("GET /api/mobile/v1/history/deposit error:", error);
     return NextResponse.json(

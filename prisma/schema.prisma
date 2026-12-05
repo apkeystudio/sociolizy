@@ -35,6 +35,16 @@ model User {
   @@map("user")
 }
 
+model MobileRateLimit {
+  key_hash          String   @id @db.VarChar(64)
+  window_started_at DateTime @db.Timestamptz(6)
+  hits             Int
+  expires_at       DateTime @db.Timestamptz(6)
+
+  @@index([expires_at])
+  @@map("mobile_rate_limit")
+}
+
 model ApiProvider {
   id        Int       @id @default(autoincrement())
   uuid      String    @unique @default(uuid())

@@ -5,6 +5,8 @@
 > **Autentikasi Pengguna**: Header `Authorization: Bearer <token>`  
 > **Content-Type**: `application/json`
 
+> **Catatan keamanan**: `x-api-app` mengidentifikasi aplikasi, tetapi bukan rahasia atau pengganti token pengguna. Body JSON dibatasi 16 KiB (32 KiB untuk endpoint order dan tiket). Rate limit: login 60 permintaan per IP dan 10 kegagalan per akun dalam 15 menit; lupa password 20 permintaan per IP dan 3 per akun per jam; registrasi 10 per IP dan 3 per alamat email per jam; buat order 30 per menit per akun; buat tiket 10 per jam per akun; balas tiket 30 per 5 menit per akun; ubah password 10 per 15 menit per akun; hapus akun 5 per 15 menit per akun. Password baru harus memiliki minimal 15 karakter dan maksimal 72 byte UTF-8 (batas bcrypt). Seluruh endpoint terautentikasi mengembalikan header `Cache-Control: no-store, max-age=0`.
+
 ---
 
 ## 📑 Daftar Isi
@@ -41,6 +43,15 @@
   - [7.3 Detail Tiket & Riwayat Chat](#73-detail-tiket--riwayat-chat)
   - [7.4 Kirim Balasan Pesan](#74-kirim-balasan-pesan)
   - [7.5 Tutup Tiket Mandiri](#75-tutup-tiket-mandiri)
+- [8. Modul Deposit (Cryptomus)](#8-modul-deposit-cryptomus)
+  - [8.1 Info Gateway, Koin Didukung & Pending Invoice](#81-info-gateway-koin-didukung--pending-invoice)
+  - [8.2 Buat Invoice Deposit Baru](#82-buat-invoice-deposit-baru)
+  - [8.3 Detail & Auto-Sync Status Deposit](#83-detail--auto-sync-status-deposit)
+  - [8.4 Sinkronisasi Manual Status Deposit](#84-sinkronisasi-manual-status-deposit)
+- [9. Modul Realtime (Pusher Channels)](#9-modul-realtime-pusher-channels)
+  - [9.1 Konfigurasi Pusher & Daftar Event](#91-konfigurasi-pusher--daftar-event)
+  - [9.2 Otorisasi Channel Privat Pusher](#92-otorisasi-channel-privat-pusher)
+  - [9.3 Daftar Event Notifikasi / Toast / Alert](#93-daftar-event-notifikasi--toast--alert)
 - [Ringkasan Response Code](#-ringkasan-response-code)
 
 ---
@@ -66,7 +77,7 @@ Untuk endpoint yang membutuhkan login pengguna (Dashboard, Akun, Order, History)
 
 Token sesi bertanda tangan dan berlaku selama 7 hari. Token kedaluwarsa harus diperbarui dengan login kembali; endpoint logout dan perubahan/reset kata sandi mencabut seluruh sesi mobile aktif pada akun tersebut. Backend membutuhkan `SESSION_SECRET` acak minimal 32 byte (contoh pembangkitan: `openssl rand -base64 48`). Simpan hanya di environment server, jangan di aplikasi mobile. Mengganti secret membatalkan semua token yang sudah diterbitkan.
 
-Setelah menambahkan `mobile_session_version` pada model `User`, sinkronkan skema database dengan `npx prisma db push` sebelum menjalankan versi backend ini.
+Setelah menambahkan `mobile_session_version` pada model `User` dan model `MobileRateLimit` (`mobile_rate_limit`), sinkronkan skema database dengan `npx prisma db push` sebelum menjalankan versi backend ini. Untuk production, pastikan `SESSION_SECRET` (minimal 32 byte) dikonfigurasi di environment server, dan opsional `MOBILE_CLIENT_IP_HEADER` (misal `x-vercel-forwarded-for` atau `cf-connecting-ip`) jika berada di belakang reverse proxy khusus.
 
 ## 1. Modul Autentikasi (Auth)
 
@@ -129,8 +140,8 @@ Mendaftarkan akun member baru beserta pilihan **area server cluster** (misal: `S
 {
   "username": "johndoe",
   "email": "john@example.com",
-  "password": "mypassword123",
-  "confirmPassword": "mypassword123",
+  "password": "MyLongPassword123!",
+  "confirmPassword": "MyLongPassword123!",
   "server_area": "AUTO",
   "name": "John Doe"
 }
@@ -138,9 +149,9 @@ Mendaftarkan akun member baru beserta pilihan **area server cluster** (misal: `S
 
 | Parameter | Tipe | Wajib | Keterangan |
 |---|---|---|---|
-| `username` | string | Ya | Minimal 3 karakter, unik |
+| `username` | string | Ya | Minimal 3 karakter, maksimal 32 karakter, unik, hanya huruf, angka, `.`, `_`, dan `-` |
 | `email` | string | Ya | Format email valid, unik |
-| `password` | string | Ya | Minimal 6 karakter |
+| `password` | string | Ya | Minimal 15 karakter; maksimal 72 byte UTF-8 |
 | `confirmPassword` | string | Tidak | Harus cocok dengan `password` |
 | `server_area` | string | Tidak | Target rotasi server. Default: `"AUTO"` (Rotasi otomatis ke node server paling optimal/least-loaded). Nilai lain: kode cluster region (misal: `"SG"`, `"DC"`) atau ID node server langsung (misal: `"SG_1"`, `"SG_2"`, `"DC_1"`) |
 | `name` | string | Tidak | Nama lengkap pengguna |
@@ -167,6 +178,8 @@ Mendaftarkan akun member baru beserta pilihan **area server cluster** (misal: `S
 ```
 
 > **Catatan Rotasi Otomatis**: Kolom `server_area` pada response `data` berisi ID node server MongoDB yang dialokasikan secara bergantian (*least-loaded round-robin*, misal `SG_1`, `SG_2`, `DC_1`). Transaksi dan data order pengguna tersebut akan secara otomatis diarahkan ke server node tersebut.
+
+Jika limit terlampaui, API mengembalikan `429 Too Many Requests` dengan header `Retry-After`. Terapkan jeda sebelum mencoba lagi.
 
 ---
 
@@ -673,10 +686,11 @@ Membuat order layanan SMM. Sistem akan:
 | Parameter | Tipe | Wajib | Keterangan |
 |---|---|---|---|
 | `service_id` | number \| string | Ya | ID internal atau service_id layanan |
-| `target` | string | Ya | Link/URL atau username target pesanan |
+| `target` | string | Ya | Link/URL atau username target pesanan (maksimal 1000 karakter) |
 | `amount` | number | Ya | Jumlah pesanan (harus antara `min` dan `max`) |
-| `refill` | boolean | Tidak | Opsi garansi refill (Default: `false`) |
 | `custom_comments` | string | Tidak | Teks komentar custom jika tipe layanan custom comments |
+
+> **Catatan Keamanan Order**: Status `refill` pada pesanan ditentukan otomatis di sisi server berdasarkan kelayakan layanan (`isServiceRefillEligible`), sehingga klien tidak perlu dan tidak dapat memalsukan status refill. Endpoint ini dibatasi maksimal 30 pesanan per menit per akun.
 
 #### Rumus Perhitungan Biaya:
 $$\text{Total Transaksi} = \left(\frac{\text{amount}}{1000}\right) \times \text{rate\_sale}$$
@@ -1188,6 +1202,289 @@ Member dapat menutup tiket secara mandiri ketika permasalahan telah selesai dise
 
 ---
 
+## 8. Modul Deposit (Cryptomus)
+
+Modul ini memungkinkan aplikasi mobile melakukan top-up saldo USD secara otomatis melalui payment gateway **Cryptomus** (mendukung multi-koin & jaringan kripto).
+
+> **Mekanisme Otomatis & Keamanan:**
+> * **Webhook Otomatis:** Saat pembayaran masuk ke blockchain dan dikonfirmasi oleh Cryptomus, webhook backend (`/api/payment/cryptomus/webhook`) memverifikasi signature MD5+Base64, mengkreditkan saldo secara atomik (`prisma.$transaction` + compare-and-set anti double-credit), mengirim email konfirmasi, dan mengirim event realtime via Pusher (`private-member-{uuid}`).
+> * **Auto-Sync saat Polling:** Endpoint `GET /deposit/{order_id}` otomatis mengecek status terbaru ke Cryptomus API jika transaksi masih `pending`/`check`/`process`/`confirm_check` (maksimal 20x/menit per invoice).
+
+### 8.1 Info Gateway, Koin Didukung & Pending Invoice
+Mengambil pengaturan limit deposit, daftar koin/jaringan kripto yang didukung, saldo saat ini, dan daftar invoice yang masih pending (24 jam terakhir).
+
+* **Method**: `GET`
+* **URL**: `/api/mobile/v1/deposit`
+* **Header**:
+  * `x-api-app: <api_app>`
+  * `Authorization: Bearer <token>`
+
+#### Response Berhasil (200 OK)
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "username": "johndoe",
+      "balance": 150.25
+    },
+    "setting": {
+      "min_deposit": 5,
+      "max_deposit": 5000,
+      "fee_percent": 0,
+      "currency": "USD",
+      "rate_usd": 1,
+      "is_active": true,
+      "is_test_mode": false,
+      "has_credentials": true
+    },
+    "supported_coins": [
+      { "coin": "USDT", "name": "Tether USD", "networks": ["tron", "bsc", "eth", "polygon", "ton"] },
+      { "coin": "USDC", "name": "USD Coin", "networks": ["bsc", "eth", "polygon"] },
+      { "coin": "TRX", "name": "TRON", "networks": ["tron"] },
+      { "coin": "BNB", "name": "BNB Smart Chain", "networks": ["bsc"] },
+      { "coin": "ETH", "name": "Ethereum", "networks": ["eth"] },
+      { "coin": "BTC", "name": "Bitcoin", "networks": ["btc"] },
+      { "coin": "LTC", "name": "Litecoin", "networks": ["ltc"] },
+      { "coin": "TON", "name": "Toncoin", "networks": ["ton"] },
+      { "coin": "SOL", "name": "Solana", "networks": ["sol"] }
+    ],
+    "pending_invoices": []
+  }
+}
+```
+
+---
+
+### 8.2 Buat Invoice Deposit Baru
+Membuat invoice deposit Cryptomus baru. Rate limit: **10 permintaan per 5 menit** per akun.
+
+* **Method**: `POST`
+* **URL**: `/api/mobile/v1/deposit`
+* **Header**:
+  * `x-api-app: <api_app>`
+  * `Authorization: Bearer <token>`
+  * `Content-Type: application/json`
+
+#### Request Body
+```json
+{
+  "amount": 25.00,
+  "currency": "USD",
+  "to_currency": "USDT",
+  "network": "tron"
+}
+```
+
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `amount` | number | Ya | Nominal deposit dalam USD (harus di antara `min_deposit` & `max_deposit`) |
+| `currency` | string | Tidak | Default `"USD"` (hanya mendukung `"USD"`) |
+| `to_currency` | string | Tidak | Kode mata uang kripto tujuan (Default: `"USDT"`) |
+| `network` | string | Tidak | Jaringan blockchain tujuan (Default: `"tron"`) |
+
+`to_currency` dan `network` harus berupa pasangan yang tercantum pada `data.supported_coins` dari endpoint `GET /api/mobile/v1/deposit`. Contoh: `USDT` mendukung `tron`, `bsc`, `eth`, `polygon`, dan `ton`; `BTC` hanya mendukung `btc`. Nilai koin dan jaringan tidak peka huruf besar/kecil. Pasangan yang tidak didukung ditolak dengan HTTP `400` sebelum backend menghubungi Cryptomus.
+
+#### Prasyarat Backend
+
+- Pengaturan Cryptomus harus aktif (`is_active: true`) dan memiliki `merchant_id` serta `payment_key`.
+- Backend harus memiliki `APP_URL` atau `NEXT_PUBLIC_APP_URL` yang menunjuk ke origin HTTPS publik.
+- Migrasi database mobile yang menyediakan tabel rate limit harus sudah diterapkan. Jika penyimpanan rate limit tidak tersedia, request mutasi ditolak dengan HTTP `503`.
+
+#### Response Berhasil (200 OK)
+```json
+{
+  "success": true,
+  "message": "Invoice deposit DEP-20261204-482910 berhasil dibuat!",
+  "data": {
+    "order_id": "DEP-20261204-482910",
+    "amount": 25,
+    "currency": "USD",
+    "crypto_amount": 25.05,
+    "crypto_currency": "USDT",
+    "address": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
+    "network": "tron",
+    "payment_status": "pending",
+    "invoice_url": "https://pay.cryptomus.com/pay/...",
+    "expires_at": "2026-12-04T08:00:00.000Z",
+    "create_at": "2026-12-04T07:00:00.000Z"
+  }
+}
+```
+
+#### Response Gagal
+
+| HTTP | Penyebab |
+|---|---|
+| `400` | Nominal/currency tidak valid, nominal di luar batas deposit, atau pasangan `to_currency` dan `network` tidak didukung. |
+| `401` | `x-api-app` atau token Bearer tidak ada/tidak valid/kedaluwarsa. |
+| `404` | Pengguna atau transaksi deposit tidak ditemukan (berlaku untuk endpoint detail dan sync). |
+| `413` | Body JSON lebih besar dari batas 16 KiB. |
+| `415` | `Content-Type` bukan `application/json`. |
+| `429` | Rate limit endpoint tercapai; ikuti header `Retry-After`. |
+| `500` | Kesalahan internal backend. |
+| `502` | Cryptomus menolak request atau gagal memberikan invoice/status. |
+| `503` | Rate limiter tidak tersedia, gateway tidak aktif/belum memiliki kredensial, atau URL aplikasi HTTPS belum dikonfigurasi. |
+
+---
+
+### 8.3 Detail & Auto-Sync Status Deposit
+Mengambil detail invoice deposit milik pengguna. Jika status masih pending, server otomatis mengecek status terbaru ke Cryptomus (maks 20x/menit per invoice) dan langsung mengkreditkan saldo apabila sudah `paid`/`paid_over`.
+
+* **Method**: `GET`
+* **URL**: `/api/mobile/v1/deposit/{order_id}`
+* **Header**:
+  * `x-api-app: <api_app>`
+  * `Authorization: Bearer <token>`
+
+#### Response Berhasil (200 OK)
+```json
+{
+  "success": true,
+  "data": {
+    "id": 42,
+    "order_id": "DEP-20261204-482910",
+    "amount": 25,
+    "currency": "USD",
+    "crypto_amount": 25.05,
+    "crypto_currency": "USDT",
+    "payment_status": "paid",
+    "txid": "0x9182abc...",
+    "invoice_url": "https://pay.cryptomus.com/pay/...",
+    "address": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
+    "network": "tron",
+    "expires_at": "2026-12-04T08:00:00.000Z",
+    "create_at": "2026-12-04T07:00:00.000Z",
+    "update_at": "2026-12-04T07:05:12.000Z"
+  },
+  "current_balance": 175.25
+}
+```
+
+---
+
+### 8.4 Sinkronisasi Manual Status Deposit
+Memicu pengecekan status pembayaran langsung ke Cryptomus API (untuk tombol *Refresh / Cek Pembayaran* di aplikasi mobile). Rate limit: **20 permintaan per menit** per akun.
+
+* **Method**: `POST`
+* **URL**: `/api/mobile/v1/deposit/sync`
+* **Header**:
+  * `x-api-app: <api_app>`
+  * `Authorization: Bearer <token>`
+  * `Content-Type: application/json`
+
+#### Request Body
+```json
+{
+  "order_id": "DEP-20261204-482910"
+}
+```
+
+#### Response Berhasil (200 OK)
+```json
+{
+  "success": true,
+  "data": {
+    "order_id": "DEP-20261204-482910",
+    "payment_status": "paid",
+    "txid": "0x9182abc...",
+    "balance": 175.25
+  }
+}
+```
+
+---
+
+## 9. Modul Realtime (Pusher Channels)
+
+Aplikasi mobile dapat berlangganan (*subscribe*) ke channel privat **Pusher Channels** untuk menampilkan notifikasi, alert, toast, dan memperbarui saldo/status order/deposit/tiket secara realtime tanpa perlu *polling* berulang.
+
+### 9.1 Konfigurasi Pusher & Daftar Event
+Mengambil `key`, `cluster`, endpoint otorisasi, serta nama channel privat milik pengguna yang sedang login.
+
+* **Method**: `GET`
+* **URL**: `/api/mobile/v1/realtime/config`
+* **Header**:
+  * `x-api-app: <api_app>`
+  * `Authorization: Bearer <token>`
+
+#### Response Berhasil (200 OK)
+```json
+{
+  "success": true,
+  "data": {
+    "provider": "pusher",
+    "key": "your_pusher_key",
+    "cluster": "ap1",
+    "force_tls": true,
+    "auth_endpoint": "/api/mobile/v1/realtime/auth",
+    "channels": {
+      "member": "private-member-7a3b3791-3837-4f65-9856-3c3e21509311",
+      "ticket_prefix": "private-ticket-"
+    },
+    "events": {
+      "member": [
+        "deposit-created",
+        "deposit-status-updated",
+        "order-created",
+        "order-status-updated",
+        "balance-updated",
+        "refill-created",
+        "ticket-created",
+        "ticket-updated"
+      ],
+      "ticket": ["new-message", "status-changed"]
+    }
+  }
+}
+```
+
+---
+
+### 9.2 Otorisasi Channel Privat Pusher
+Endpoint ini dipanggil otomatis oleh SDK Pusher mobile (*custom authorizer* / `authEndpoint`) saat aplikasi melakukan *subscribe* ke `private-member-{uuid}` atau `private-ticket-{ticket_id}`. Rate limit: **60 permintaan per menit** per akun.
+
+* **Method**: `POST`
+* **URL**: `/api/mobile/v1/realtime/auth`
+* **Header**:
+  * `x-api-app: <api_app>`
+  * `Authorization: Bearer <token>`
+  * `Content-Type`: mendukung `application/x-www-form-urlencoded`, `multipart/form-data`, atau `application/json`
+
+#### Request Body
+```json
+{
+  "socket_id": "12345.67890",
+  "channel_name": "private-member-7a3b3791-3837-4f65-9856-3c3e21509311"
+}
+```
+
+#### Response Berhasil (200 OK)
+```json
+{
+  "auth": "your_pusher_key:signature_hex"
+}
+```
+
+---
+
+### 9.3 Daftar Event Notifikasi / Toast / Alert
+
+| Channel | Event | Kapan Dipicu | Contoh Payload Penting |
+|---|---|---|---|
+| `private-member-{uuid}` | `deposit-created` | Invoice deposit baru dibuat | `{ order_id, amount, currency, status }` |
+| `private-member-{uuid}` | `deposit-status-updated` | Status deposit berubah (paid/expired/cancel) via webhook, auto-sync, atau admin | `{ order_id, status, payment_status, amount, txid, new_balance }` |
+| `private-member-{uuid}` | `balance-updated` | Saldo bertambah (deposit/refund) atau berkurang (order) | `{ balance, refund_amount?, reason? }` |
+| `private-member-{uuid}` | `order-created` | Order baru berhasil dibuat | `{ id, invoice, order_id, service_name, status, price_sale, balance }` |
+| `private-member-{uuid}` | `order-status-updated` | Status order berubah (Processing/Completed/Partial/Canceled) | `{ invoice, status, remains, start, refunded, refund_amount }` |
+| `private-member-{uuid}` | `refill-created` | Permintaan refill order dibuat | `{ refill_id, invoice, status }` |
+| `private-member-{uuid}` | `ticket-created` | Tiket baru dibuat | `{ ticket_id, subject, category, priority, status }` |
+| `private-member-{uuid}` | `ticket-updated` | Admin membalas tiket atau mengubah status tiket | `{ ticket_id, status, message? }` |
+| `private-ticket-{ticket_id}` | `new-message` | Pesan chat baru masuk di halaman detail tiket | `{ id, sender, sender_name, content, created_at }` |
+| `private-ticket-{ticket_id}` | `status-changed` | Status tiket berubah (`in_progress`, `resolved`, `closed`) | `{ status }` |
+
+---
+
 ## 📊 Ringkasan Response Code
 
 | Kode HTTP | Status | Penjelasan |
@@ -1197,4 +1494,8 @@ Member dapat menutup tiket secara mandiri ketika permasalahan telah selesai dise
 | `401` | Unauthorized | Header `x-api-app` salah/hilang, atau token user tidak valid/kadaluarsa |
 | `404` | Not Found | Layanan, kategori, atau pengguna tidak ditemukan |
 | `409` | Conflict | Username atau email sudah terdaftar saat registrasi |
+| `413` | Payload Too Large | Body permintaan melebihi batas ukuran (16 KiB, atau 32 KiB untuk order & tiket) |
+| `415` | Unsupported Media Type | Header `Content-Type` bukan `application/json` |
+| `429` | Too Many Requests | Batas percobaan terlampaui; ikuti header `Retry-After` sebelum mencoba lagi |
 | `500` | Internal Server Error | Kesalahan internal pada server backend |
+| `503` | Service Unavailable | Rate limiter tidak tersedia, atau layanan deposit belum siap karena gateway tidak aktif/belum dikonfigurasi atau URL HTTPS belum tersedia. |

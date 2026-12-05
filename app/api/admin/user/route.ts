@@ -5,6 +5,7 @@ import crypto from "crypto";
 import { getDiscoveredRegions } from "@/lib/server-db";
 import { allocateRollingServerNode } from "@/lib/mongodb";
 import { getCachedData, invalidateCacheTag, getNoCacheHeaders } from "@/lib/server-cache";
+import { validatePassword, PASSWORD_HASH_ROUNDS, readBoundedJson } from "@/lib/mobile-security";
 
 export async function GET() {
   try {
@@ -55,10 +56,18 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const parsed = await readBoundedJson<Record<string, unknown>>(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ success: false, message: "Invalid JSON request." }, { status: parsed.status });
+    }
+    const body = parsed.value;
     const { username, email, password, level, balance } = body;
 
-    if (!username || !email || !password) {
+    if (
+      typeof username !== "string" || !username.trim() ||
+      typeof email !== "string" || !email.trim() ||
+      typeof password !== "string" || !password
+    ) {
       return NextResponse.json(
         { success: false, message: "Username, email, dan password wajib diisi" },
         { status: 400 }
@@ -85,10 +94,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const passwordIssue = validatePassword(password);
+    if (passwordIssue) return NextResponse.json({ success: false, message: passwordIssue }, { status: 400 });
+
+    const hashedPassword = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
     const apiKey = `smm_${crypto.randomBytes(16).toString("hex")}`;
 
-    const requestedArea = (body.server_area || body.server_region || "AUTO").toUpperCase().trim();
+    const areaInput = body.server_area || body.server_region || "AUTO";
+    if (typeof areaInput !== "string" || areaInput.length > 32) {
+      return NextResponse.json({ success: false, message: "Invalid server area." }, { status: 400 });
+    }
+    const requestedArea = areaInput.toUpperCase().trim();
     const { assignedNode } = await allocateRollingServerNode(requestedArea);
 
     const newUser = await prisma.user.create({

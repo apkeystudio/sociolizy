@@ -211,8 +211,22 @@ export async function POST(request: Request) {
     // 5. Calculate prices (USD)
     const rateSale = Number(service.rate_sale);
     const rateApi = Number(service.rate_api);
-    const priceSale = (orderQuantity / 1000) * rateSale;
-    const priceApi = (orderQuantity / 1000) * rateApi;
+    const priceSale = Number(((orderQuantity / 1000) * rateSale).toFixed(4));
+    const priceApi = Number(((orderQuantity / 1000) * rateApi).toFixed(4));
+
+    if (
+      !Number.isFinite(rateSale) ||
+      !Number.isFinite(rateApi) ||
+      rateSale < 0 ||
+      rateApi < 0 ||
+      !Number.isFinite(priceSale) ||
+      !Number.isFinite(priceApi)
+    ) {
+      return NextResponse.json(
+        { success: false, message: "Harga layanan tidak valid." },
+        { status: 400 }
+      );
+    }
 
     // Check user balance
     const currentBalance = Number(user.balance);
@@ -293,7 +307,7 @@ export async function POST(request: Request) {
         target: target.trim(),
         remains: orderQuantity,
         start: 0,
-        refill: isServiceRefillEligible(service) || Boolean(refill),
+        refill: isServiceRefillEligible(service),
         status: orderStatus,
         callback_url: user.callback_url || null,
       },

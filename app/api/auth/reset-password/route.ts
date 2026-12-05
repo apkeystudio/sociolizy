@@ -1,29 +1,40 @@
 import { NextResponse, connection } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { readBoundedJson, validatePassword, PASSWORD_HASH_ROUNDS } from "@/lib/mobile-security";
 
 export async function POST(request: Request) {
   await connection();
 
   try {
-    const body = await request.json();
+    const parsed = await readBoundedJson<{
+      token?: unknown; email?: unknown; newPassword?: unknown; confirmPassword?: unknown;
+    }>(request);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { success: false, message: parsed.status === 413 ? "Request body is too large." : "Invalid JSON request." },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.value;
     const { token, email, newPassword, confirmPassword } = body;
 
-    if (!token || !email || !newPassword) {
+    if (typeof token !== "string" || typeof email !== "string" || typeof newPassword !== "string" || !token || !email || !newPassword) {
       return NextResponse.json(
         { success: false, message: "Missing required parameters." },
         { status: 400 }
       );
     }
 
-    if (newPassword.length < 6) {
+    const passwordIssue = validatePassword(newPassword);
+    if (passwordIssue) {
       return NextResponse.json(
-        { success: false, message: "New password must be at least 6 characters long." },
+        { success: false, message: passwordIssue },
         { status: 400 }
       );
     }
 
-    if (confirmPassword && newPassword !== confirmPassword) {
+    if (confirmPassword !== undefined && newPassword !== confirmPassword) {
       return NextResponse.json(
         { success: false, message: "Passwords do not match." },
         { status: 400 }
@@ -52,7 +63,7 @@ export async function POST(request: Request) {
     }
 
     // Hash new password and clear token
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const hashedPassword = await bcrypt.hash(newPassword, PASSWORD_HASH_ROUNDS);
 
     await prisma.user.update({
       where: { id: user.id },
