@@ -73,7 +73,7 @@ export default function AdminServerMonitoringPage() {
   const [selectedRegion, setSelectedRegion] = useState<string>("ALL");
   const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [pageSize, setPageSize] = useState<number>(25);
+  const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -297,14 +297,17 @@ export default function AdminServerMonitoringPage() {
                 <span className="text-[11px] font-medium text-slate-400">Baris:</span>
                 <select
                   value={pageSize}
-                  onChange={(e) => setPageSize(Number(e.target.value))}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setCurrentPage(1);
+                  }}
                   className="bg-transparent py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
                 >
                   <option value={10}>10</option>
-                  <option value={25}>25</option>
+                  <option value={20}>20</option>
                   <option value={50}>50</option>
                   <option value={100}>100</option>
-                  <option value={0}>Semua</option>
+                  <option value={200}>200</option>
                 </select>
               </div>
 

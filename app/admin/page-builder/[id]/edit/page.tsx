@@ -4,8 +4,6 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import {
-  Home,
-  ChevronRight,
   ArrowLeft,
   Save,
   Loader2,
@@ -620,30 +618,6 @@ export default function EditCustomPageBuilder() {
 
   return (
     <div className={containerClass}>
-      {/* 1. Breadcrumbs (hidden in fullscreen) */}
-      {!isFullscreen && (
-        <nav className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-          <Link
-            href="/admin"
-            className="flex items-center gap-1.5 hover:text-emerald-600 transition-colors"
-          >
-            <Home className="w-3.5 h-3.5 text-slate-400" />
-            <span>Dashboard</span>
-          </Link>
-          <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <Link
-            href="/admin/page-builder"
-            className="hover:text-emerald-600 transition-colors"
-          >
-            Page Builder
-          </Link>
-          <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span className="text-slate-900 font-bold truncate max-w-[200px]">
-            {title || "Untitled"}
-          </span>
-        </nav>
-      )}
-
       {/* 2. Top Action Bar */}
       <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Left: Back & Title info */}

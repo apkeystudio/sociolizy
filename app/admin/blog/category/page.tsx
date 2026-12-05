@@ -3,8 +3,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
-  Home,
-  ChevronRight,
   FolderTree,
   Plus,
   Search,
@@ -177,26 +175,6 @@ export default function AdminBlogCategoryPage() {
 
   return (
     <div className="space-y-4 pb-12">
-      {/* 1. Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-        <Link
-          href="/admin"
-          className="flex items-center gap-1.5 hover:text-emerald-600 transition-colors"
-        >
-          <Home className="w-3.5 h-3.5 text-slate-400" />
-          <span>Dashboard</span>
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <Link
-          href="/admin/blog"
-          className="hover:text-emerald-600 transition-colors"
-        >
-          Blog Articles
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <span className="text-slate-900 font-bold">Blog Categories</span>
-      </nav>
-
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">

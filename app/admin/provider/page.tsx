@@ -33,7 +33,7 @@ export default function AdminProviderPage() {
   const providers = useMemo(() => providersData || [], [providersData]);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // Direct balance update loading states
   const [syncingId, setSyncingId] = useState<number | null>(null);
@@ -374,7 +374,10 @@ export default function AdminProviderPage() {
           totalItems={filtered.length}
           itemsPerPage={itemsPerPage}
           onPageChange={setCurrentPage}
-          onItemsPerPageChange={setItemsPerPage}
+          onItemsPerPageChange={(limit) => {
+            setItemsPerPage(limit);
+            setCurrentPage(1);
+          }}
         />
       </div>
 

@@ -20,7 +20,7 @@ export default function TablePagination({
   itemsPerPage,
   onPageChange,
   onItemsPerPageChange,
-  pageSizeOptions = [5, 10, 25, 50],
+  pageSizeOptions = [10, 20, 50, 100, 200],
 }: TablePaginationProps) {
   if (totalItems === 0) return null;
 

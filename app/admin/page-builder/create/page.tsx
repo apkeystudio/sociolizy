@@ -4,8 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Home,
-  ChevronRight,
   ArrowLeft,
   Sparkles,
   CheckCircle2,
@@ -80,26 +78,6 @@ export default function CreateCustomPageBuilder() {
 
   return (
     <div className="space-y-6 pb-16 max-w-4xl mx-auto">
-      {/* 1. Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-        <Link
-          href="/admin"
-          className="flex items-center gap-1.5 hover:text-emerald-600 transition-colors"
-        >
-          <Home className="w-3.5 h-3.5 text-slate-400" />
-          <span>Dashboard</span>
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <Link
-          href="/admin/page-builder"
-          className="hover:text-emerald-600 transition-colors"
-        >
-          Page Builder
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <span className="text-slate-900 font-bold">Create Page</span>
-      </nav>
-
       {/* 2. Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

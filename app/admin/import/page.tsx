@@ -90,7 +90,7 @@ export default function AdminImportPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "new" | "existing">("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(25);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // Import State
   const [updateExisting, setUpdateExisting] = useState(true);
@@ -786,8 +786,11 @@ export default function AdminImportPage() {
                 totalItems={filteredServices.length}
                 itemsPerPage={itemsPerPage}
                 onPageChange={setCurrentPage}
-                onItemsPerPageChange={setItemsPerPage}
-                pageSizeOptions={[10, 25, 50, 100]}
+                onItemsPerPageChange={(limit) => {
+                  setItemsPerPage(limit);
+                  setCurrentPage(1);
+                }}
+                pageSizeOptions={[10, 20, 50, 100, 200]}
               />
             )}
 

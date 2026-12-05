@@ -13,7 +13,6 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
-  ShieldCheck,
   Check,
   Globe,
   ChevronDown,
@@ -584,11 +583,6 @@ export default function RegisterForm() {
             Sign In Instead
           </Link>
 
-          {/* Footer security badge */}
-          <div className="mt-3 text-center text-[10px] text-slate-500 flex items-center justify-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Secure registration &amp; instant account activation</span>
-          </div>
         </div>
       </div>
     </div>

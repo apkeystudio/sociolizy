@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCachedData, getCacheHeaders } from "@/lib/server-cache";
 
 export async function GET(req: NextRequest) {
+  await connection();
+
   try {
     const { searchParams } = req.nextUrl;
     const categorySlug = searchParams.get("category") || "";

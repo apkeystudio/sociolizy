@@ -4,8 +4,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Home,
-  ChevronRight,
   Plus,
   Search,
   ExternalLink,
@@ -36,7 +34,7 @@ export default function AdminPageBuilderIndex() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(12);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -149,20 +147,7 @@ export default function AdminPageBuilderIndex() {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* 1. Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-        <Link
-          href="/admin"
-          className="flex items-center gap-1.5 hover:text-emerald-600 transition-colors"
-        >
-          <Home className="w-3.5 h-3.5 text-slate-400" />
-          <span>Dashboard</span>
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <span className="text-slate-900 font-bold">Page Builder</span>
-      </nav>
-
-      {/* 2. Top Header with Actions */}
+      {/* Top Header with Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">

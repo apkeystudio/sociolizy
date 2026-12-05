@@ -78,7 +78,7 @@ export default function AdminUserPage() {
   const [filterRegion, setFilterRegion] = useState("Semua");
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // Quick Copy Feedback State
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -505,7 +505,10 @@ export default function AdminUserPage() {
           totalItems={filteredUsers.length}
           itemsPerPage={itemsPerPage}
           onPageChange={setCurrentPage}
-          onItemsPerPageChange={setItemsPerPage}
+          onItemsPerPageChange={(limit) => {
+            setItemsPerPage(limit);
+            setCurrentPage(1);
+          }}
         />
       </div>
 

@@ -377,8 +377,11 @@ export default function MemberRefillHistoryPage() {
             totalItems={filteredRefills.length}
             itemsPerPage={itemsPerPage}
             onPageChange={(p) => setCurrentPage(p)}
-            onItemsPerPageChange={(l) => setItemsPerPage(l)}
-            pageSizeOptions={[10, 20, 50]}
+            onItemsPerPageChange={(l) => {
+              setItemsPerPage(l);
+              setCurrentPage(1);
+            }}
+            pageSizeOptions={[10, 20, 50, 100, 200]}
           />
         </div>
       </div>

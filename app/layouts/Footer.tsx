@@ -1,7 +1,6 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Zap, ShieldCheck } from "lucide-react";
 
 export default function Footer() {
   return (
@@ -23,10 +22,6 @@ export default function Footer() {
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-sm mb-4">
               #1 Best and Cheapest SMM Panel. An automated social media services platform built for resellers, creators, agencies, and brands across 20+ countries.
             </p>
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Safe, Ethical &amp; SSL 256-Bit Encrypted</span>
-            </div>
           </div>
 
           {/* Col 2: Navigation & Policies */}

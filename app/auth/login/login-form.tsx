@@ -11,7 +11,6 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
-  ShieldCheck,
 } from "lucide-react";
 import { identifyPostHogUser } from "@/lib/posthog-client";
 import { getSafeLoginRedirect } from "@/lib/security-helpers";
@@ -257,11 +256,6 @@ export default function LoginForm() {
             Create an Account
           </Link>
 
-          {/* Security Note */}
-          <div className="mt-6 text-center text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Encrypted connection & 256-bit SSL protection</span>
-          </div>
         </div>
       </div>
     </div>
