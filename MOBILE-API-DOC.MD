@@ -1,6 +1,7 @@
 # 📱 Dokumentasi Mobile API (v1)
 
-> **Base URL**: `https://sociolizy.com/api/mobile/v1`  
+> **Base URL**: `https://www.sociolizy.com/api/mobile/v1`
+> Gunakan host `www` secara langsung. Host tanpa `www` mengembalikan redirect HTTP `308`, yang tidak selalu ditangani library HTTP mobile untuk semua request.
 > **Keamanan Aplikasi**: Header `x-api-app`   
 > **Autentikasi Pengguna**: Header `Authorization: Bearer <token>`  
 > **Content-Type**: `application/json`
@@ -64,6 +65,7 @@ Untuk melindungi API backend dari akses tidak sah, seluruh endpoint di bawah `/a
 Aplikasi mobile wajib menyertakan kunci aplikasi pada setiap request HTTP:
 * **Header**: `x-api-app: <nilai_api_app>` (atau `x-app-key`)
 * **Sumber Data**: Diambil dari kolom `api_app` pada tabel PostgreSQL `setting`.
+* **Lokasi Pengaturan**: Admin > Setting, field `API App`. Gunakan nilai yang aktif di database production; jangan memakai nilai default dari source code atau kredensial Cryptomus (`merchant_id` / `payment_key`).
 
 Jika header ini tidak dikirimkan atau nilainya salah, server mengembalikan status `401 Unauthorized`.
 
