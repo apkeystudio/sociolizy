@@ -3,6 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { authenticateMobileUser } from "@/lib/mobile-auth";
 import { getCryptomusPaymentInfo } from "@/lib/cryptomus";
 import { applyCryptomusDepositUpdate } from "@/lib/cryptomus-deposit-update";
+import {
+  buildMobileDepositInvoiceData,
+  mergeDepositRawResponse,
+} from "@/lib/mobile-deposit-validation";
 import { sendDepositSuccessEmail } from "@/lib/resend";
 import { pusherServer } from "@/lib/pusher";
 import {
@@ -76,10 +80,9 @@ export async function POST(request: Request) {
         {
           success: true,
           data: {
-            order_id: tx.order_id,
-            payment_status: tx.payment_status,
-            txid: tx.txid,
+            ...(await buildMobileDepositInvoiceData(tx)),
             balance: user.balance,
+            credited_now: false,
           },
         },
         { headers: NO_STORE_HEADERS }
@@ -111,19 +114,26 @@ export async function POST(request: Request) {
     }
 
     const newStatus = info.status.toLowerCase();
-    const depositFiatAmount = info.paymentAmountUsd || info.amount || Number(tx.amount);
+    const depositFiatAmount =
+      info.paymentAmountUsd && info.paymentAmountUsd > 0
+        ? info.paymentAmountUsd
+        : info.amount && info.amount > 0
+        ? info.amount
+        : Number(tx.amount);
+    const mergedRaw = mergeDepositRawResponse(tx.raw_response, info.raw);
 
     const result = await applyCryptomusDepositUpdate({
       transactionId: tx.id,
       status: newStatus,
       txid: info.txid ? String(info.txid) : null,
-      cryptoAmount: info.cryptoAmount ?? null,
-      rawResponse: info.raw,
+      cryptoAmount: info.cryptoAmount && info.cryptoAmount > 0 ? info.cryptoAmount : undefined,
+      rawResponse: mergedRaw,
       creditAmount: depositFiatAmount,
     });
 
+    const latestTx = result.transaction || tx;
     const newBalance = result.user ? Number(result.user.balance) : user.balance;
-    const actualStatus = result.transaction?.payment_status || newStatus;
+    const actualStatus = latestTx.payment_status || newStatus;
 
     if (result.credited && user.email) {
       sendDepositSuccessEmail({
@@ -165,10 +175,9 @@ export async function POST(request: Request) {
       {
         success: true,
         data: {
-          order_id: tx.order_id,
-          payment_status: actualStatus,
-          txid: result.transaction?.txid || tx.txid,
+          ...(await buildMobileDepositInvoiceData(latestTx)),
           balance: newBalance,
+          credited_now: result.credited,
         },
       },
       { headers: NO_STORE_HEADERS }

@@ -49,6 +49,7 @@
   - [8.2 Buat Invoice Deposit Baru](#82-buat-invoice-deposit-baru)
   - [8.3 Detail & Auto-Sync Status Deposit](#83-detail--auto-sync-status-deposit)
   - [8.4 Sinkronisasi Manual Status Deposit](#84-sinkronisasi-manual-status-deposit)
+  - [8.5 Batalkan Invoice Deposit](#85-batalkan-invoice-deposit)
 - [9. Modul Realtime (Pusher Channels)](#9-modul-realtime-pusher-channels)
   - [9.1 Konfigurasi Pusher & Daftar Event](#91-konfigurasi-pusher--daftar-event)
   - [9.2 Otorisasi Channel Privat Pusher](#92-otorisasi-channel-privat-pusher)
@@ -1204,16 +1205,24 @@ Member dapat menutup tiket secara mandiri ketika permasalahan telah selesai dise
 
 ---
 
-## 8. Modul Deposit (Cryptomus)
+## 8. Modul Deposit (Cryptomus In-App Checkout)
 
-Modul ini memungkinkan aplikasi mobile melakukan top-up saldo USD secara otomatis melalui payment gateway **Cryptomus** (mendukung multi-koin & jaringan kripto).
+Modul ini memungkinkan aplikasi Anda menampilkan **halaman pembayaran kripto langsung di dalam aplikasi** (`payment_mode: "in_app"`), **tanpa mengarahkan (redirect) pengguna ke website Cryptomus** (`pay.cryptomus.com`). Backend memanggil Cryptomus API dengan parameter `to_currency` dan `network` sehingga langsung memperoleh alamat wallet tujuan (`address`), nominal kripto presisi (`crypto_amount`), waktu kedaluwarsa (`expires_at` & `expires_in_seconds`), dan gambar QR Code PNG siap pakai (`qr_code` base64 Data URL + `qr_payload`).
+
+> **Alur Pembayaran di Halaman Aplikasi Anda (Tanpa Redirect Eksternal):**
+> 1. **Form Deposit (`GET /deposit`)**: Ambil limit (`min_deposit`, `max_deposit`), `is_ready`, daftar `supported_coins` + `network_labels`, dan `pending_invoices` aktif.
+> 2. **Buat Invoice (`POST /deposit`)**: Kirim `amount`, `to_currency`, `network` (plus `Idempotency-Key` opsional). Backend mengembalikan `address`, `crypto_amount`, `qr_code` (Data URL `data:image/png;base64,...`), `qr_payload`, `network_label`, dan `expires_in_seconds` agar aplikasi langsung merender halaman QR & alamat transfer internal.
+> 3. **Halaman Invoice Aplikasi**: Tampilkan `qr_code`, tombol salin `address` & `crypto_amount`, serta timer mundur dari `expires_in_seconds`.
+> 4. **Update Status Otomatis**: Dengarkan event Pusher `deposit-status-updated` / `balance-updated` pada `private-member-{uuid}`, lakukan polling berkala ke `GET /deposit/{order_id}`, atau sediakan tombol *Cek Pembayaran* via `POST /deposit/sync`.
+> 5. **Batalkan / Ganti Metode (`DELETE /deposit/{order_id}`)**: Selama `can_cancel: true`, pengguna dapat membatalkan invoice langsung di aplikasi dan membuat invoice baru.
 
 > **Mekanisme Otomatis & Keamanan:**
 > * **Webhook Otomatis:** Saat pembayaran masuk ke blockchain dan dikonfirmasi oleh Cryptomus, webhook backend (`/api/payment/cryptomus/webhook`) memverifikasi signature MD5+Base64, mengkreditkan saldo secara atomik (`prisma.$transaction` + compare-and-set anti double-credit), mengirim email konfirmasi, dan mengirim event realtime via Pusher (`private-member-{uuid}`).
-> * **Auto-Sync saat Polling:** Endpoint `GET /deposit/{order_id}` otomatis mengecek status terbaru ke Cryptomus API jika transaksi masih `pending`/`check`/`process`/`confirm_check` (maksimal 20x/menit per invoice).
+> * **Auto-Sync saat Polling:** Endpoint `GET /deposit/{order_id}` otomatis mengecek status terbaru ke Cryptomus API jika transaksi masih `pending`/`check`/`process`/`confirm_check` (maksimal 20x/menit per invoice). Jika batas polling per menit terlampaui, endpoint tetap mengembalikan `200 OK` dengan data terakhir di database (`synced: false`) agar halaman detail invoice di aplikasi tidak error.
+> * **Keutuhan Metadata Invoice:** Selama proses sinkronisasi (auto-sync maupun manual sync), metadata `address`, `network`, `expires_at`, dan `crypto_amount` (saat pembayaran belum masuk dan `payment_amount` masih `0`) tetap dipertahankan agar tampilan QR Code dan nominal transfer di frontend tidak hilang.
 
 ### 8.1 Info Gateway, Koin Didukung & Pending Invoice
-Mengambil pengaturan limit deposit, daftar koin/jaringan kripto yang didukung, saldo saat ini, dan daftar invoice yang masih pending (24 jam terakhir).
+Mengambil pengaturan limit deposit, status kesiapan gateway (`is_ready`), daftar koin/jaringan kripto yang didukung beserta `network_labels`, saldo saat ini, dan daftar invoice pending yang **masih aktif** (belum kedaluwarsa dalam 24 jam terakhir).
 
 * **Method**: `GET`
 * **URL**: `/api/mobile/v1/deposit`
@@ -1238,7 +1247,8 @@ Mengambil pengaturan limit deposit, daftar koin/jaringan kripto yang didukung, s
       "rate_usd": 1,
       "is_active": true,
       "is_test_mode": false,
-      "has_credentials": true
+      "has_credentials": true,
+      "is_ready": true
     },
     "supported_coins": [
       { "coin": "USDT", "name": "Tether USD", "networks": ["tron", "bsc", "eth", "polygon", "ton"] },
@@ -1251,15 +1261,55 @@ Mengambil pengaturan limit deposit, daftar koin/jaringan kripto yang didukung, s
       { "coin": "TON", "name": "Toncoin", "networks": ["ton"] },
       { "coin": "SOL", "name": "Solana", "networks": ["sol"] }
     ],
-    "pending_invoices": []
+    "network_labels": {
+      "tron": "Tron (TRC-20)",
+      "bsc": "BNB Smart Chain (BEP-20)",
+      "eth": "Ethereum (ERC-20)",
+      "polygon": "Polygon (POS)",
+      "ton": "TON Network",
+      "btc": "Bitcoin Network",
+      "ltc": "Litecoin Network",
+      "sol": "Solana Network"
+    },
+    "pending_invoices": [
+      {
+        "id": 42,
+        "order_id": "DEP-20261204-482910",
+        "payment_mode": "in_app",
+        "amount": 25,
+        "currency": "USD",
+        "crypto_amount": 25.05,
+        "crypto_currency": "USDT",
+        "address": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
+        "network": "tron",
+        "network_label": "Tron (TRC-20)",
+        "qr_payload": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
+        "qr_code": "data:image/png;base64,iVBORw0KGgo...",
+        "payment_status": "pending",
+        "status_label": "Menunggu Pembayaran",
+        "is_paid": false,
+        "is_expired": false,
+        "is_final": false,
+        "can_cancel": true,
+        "txid": null,
+        "expires_at": "2026-12-04T08:00:00.000Z",
+        "expires_in_seconds": 3240,
+        "invoice_url": "https://pay.cryptomus.com/pay/...",
+        "create_at": "2026-12-04T07:00:00.000Z"
+      }
+    ]
   }
 }
 ```
 
+> **Catatan Frontend (`is_ready` & `pending_invoices`)**:
+> * Gunakan `data.setting.is_ready` untuk memastikan gateway aktif, kredensial tersedia, dan URL HTTPS callback telah terkonfigurasi sebelum mengaktifkan tombol deposit.
+> * Invoice dengan status `pending` atau `check` yang sudah melewati `expires_at` otomatis disaring keluar dari `pending_invoices` (kecuali yang sudah `process` / `confirm_check` di blockchain).
+
 ---
 
 ### 8.2 Buat Invoice Deposit Baru
-Membuat invoice deposit Cryptomus baru. Rate limit: **10 permintaan per 5 menit** per akun.
+Membuat invoice deposit Cryptomus baru dengan detail wallet tujuan dan QR Code untuk checkout langsung di aplikasi (`payment_mode: "in_app"`). Rate limit: **10 permintaan per 5 menit** per akun. Mendukung header/body **`Idempotency-Key`** untuk mencegah duplikasi invoice akibat *double-tap* atau *network retry*.
 
 * **Method**: `POST`
 * **URL**: `/api/mobile/v1/deposit`
@@ -1267,6 +1317,7 @@ Membuat invoice deposit Cryptomus baru. Rate limit: **10 permintaan per 5 menit*
   * `x-api-app: <api_app>`
   * `Authorization: Bearer <token>`
   * `Content-Type: application/json`
+  * `Idempotency-Key: <string 8-64 karakter [A-Za-z0-9_-]>` *(opsional, sangat disarankan untuk production)*
 
 #### Request Body
 ```json
@@ -1274,7 +1325,8 @@ Membuat invoice deposit Cryptomus baru. Rate limit: **10 permintaan per 5 menit*
   "amount": 25.00,
   "currency": "USD",
   "to_currency": "USDT",
-  "network": "tron"
+  "network": "tron",
+  "idempotency_key": "dep_req_01JEC9A7XYZ123"
 }
 ```
 
@@ -1283,14 +1335,18 @@ Membuat invoice deposit Cryptomus baru. Rate limit: **10 permintaan per 5 menit*
 | `amount` | number | Ya | Nominal deposit dalam USD (harus di antara `min_deposit` & `max_deposit`) |
 | `currency` | string | Tidak | Default `"USD"` (hanya mendukung `"USD"`) |
 | `to_currency` | string | Tidak | Kode mata uang kripto tujuan (Default: `"USDT"`) |
-| `network` | string | Tidak | Jaringan blockchain tujuan (Default: `"tron"`) |
+| `network` | string | Tidak | Jaringan blockchain tujuan. Jika dikosongkan/tidak dikirim, backend otomatis memilih jaringan default pertama dari `to_currency` pada `supported_coins` (misal `"btc"` untuk `BTC`, `"tron"` untuk `USDT`). |
+| `idempotency_key` | string | Tidak | Alternatif body untuk header `Idempotency-Key` (8–64 karakter `[A-Za-z0-9_-]`). Jika invoice dengan key yang sama masih pending & belum kedaluwarsa, backend mengembalikan invoice tersebut (`idempotent_replay: true`) tanpa membuat tagihan ganda. |
 
-`to_currency` dan `network` harus berupa pasangan yang tercantum pada `data.supported_coins` dari endpoint `GET /api/mobile/v1/deposit`. Contoh: `USDT` mendukung `tron`, `bsc`, `eth`, `polygon`, dan `ton`; `BTC` hanya mendukung `btc`. Nilai koin dan jaringan tidak peka huruf besar/kecil. Pasangan yang tidak didukung ditolak dengan HTTP `400` sebelum backend menghubungi Cryptomus.
+`to_currency` dan `network` (jika disertakan) harus berupa pasangan yang tercantum pada `data.supported_coins` dari endpoint `GET /api/mobile/v1/deposit`. Contoh: `USDT` mendukung `tron`, `bsc`, `eth`, `polygon`, dan `ton`; `BTC` hanya mendukung `btc`. Nilai koin dan jaringan tidak peka huruf besar/kecil. Pasangan yang tidak didukung ditolak dengan HTTP `400` sebelum backend menghubungi Cryptomus.
 
-#### Prasyarat Backend
+#### Prasyarat Backend (Production)
 
 - Pengaturan Cryptomus harus aktif (`is_active: true`) dan memiliki `merchant_id` serta `payment_key`.
-- Backend harus memiliki `APP_URL` atau `NEXT_PUBLIC_APP_URL` yang menunjuk ke origin HTTPS publik.
+- Backend harus memiliki origin HTTPS kanonik (tidak pernah mengambil dari header request client) dari salah satu sumber tepercaya berikut secara berurutan:
+  1. Environment variable `APP_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL`, `SITE_URL`, atau `NEXTAUTH_URL` (wajib `https://`).
+  2. Host platform Vercel `VERCEL_PROJECT_PRODUCTION_URL` atau `VERCEL_URL` (otomatis diprefiks `https://`).
+  3. Pengaturan `webhook_url` atau `return_url` berprotokol `https://` pada panel Admin > Cryptomus Setup (`cryptomus_setting`).
 - Migrasi database mobile yang menyediakan tabel rate limit harus sudah diterapkan. Jika penyimpanan rate limit tidak tersedia, request mutasi ditolak dengan HTTP `503`.
 
 #### Response Berhasil (200 OK)
@@ -1299,28 +1355,42 @@ Membuat invoice deposit Cryptomus baru. Rate limit: **10 permintaan per 5 menit*
   "success": true,
   "message": "Invoice deposit DEP-20261204-482910 berhasil dibuat!",
   "data": {
+    "id": 42,
     "order_id": "DEP-20261204-482910",
+    "payment_mode": "in_app",
     "amount": 25,
     "currency": "USD",
     "crypto_amount": 25.05,
     "crypto_currency": "USDT",
     "address": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
     "network": "tron",
+    "network_label": "Tron (TRC-20)",
+    "qr_payload": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
+    "qr_code": "data:image/png;base64,iVBORw0KGgo...",
     "payment_status": "pending",
-    "invoice_url": "https://pay.cryptomus.com/pay/...",
+    "status_label": "Menunggu Pembayaran",
+    "is_paid": false,
+    "is_expired": false,
+    "is_final": false,
+    "can_cancel": true,
+    "txid": null,
     "expires_at": "2026-12-04T08:00:00.000Z",
+    "expires_in_seconds": 3599,
+    "invoice_url": "https://pay.cryptomus.com/pay/...",
     "create_at": "2026-12-04T07:00:00.000Z"
   }
 }
 ```
+> **Catatan UI In-App**: Render `data.qr_code` (image Data URL) atau generate QR dari `data.qr_payload`, tampilkan `data.address`, `data.network_label`, `data.crypto_amount` + `data.crypto_currency`, serta countdown dari `data.expires_in_seconds`. **Jangan** buka `data.invoice_url` karena pembayaran dilakukan langsung di halaman aplikasi Anda (`invoice_url` hanya disimpan sebagai referensi internal/cadangan). Jika merupakan hasil retry `Idempotency-Key` yang masih aktif, root response juga menyertakan `"idempotent_replay": true`.
 
 #### Response Gagal
 
 | HTTP | Penyebab |
 |---|---|
-| `400` | Nominal/currency tidak valid, nominal di luar batas deposit, atau pasangan `to_currency` dan `network` tidak didukung. |
+| `400` | Nominal/currency tidak valid, `Idempotency-Key` tidak valid, nominal di luar batas deposit, atau pasangan `to_currency` dan `network` tidak didukung. |
 | `401` | `x-api-app` atau token Bearer tidak ada/tidak valid/kedaluwarsa. |
-| `404` | Pengguna atau transaksi deposit tidak ditemukan (berlaku untuk endpoint detail dan sync). |
+| `404` | Pengguna atau transaksi deposit tidak ditemukan (berlaku untuk endpoint detail, sync, dan cancel). |
+| `409` | `Idempotency-Key` sudah digunakan oleh invoice aktif dengan parameter berbeda, atau mencoba membatalkan transaksi yang sudah dibayar/sedang dikonfirmasi blockchain. |
 | `413` | Body JSON lebih besar dari batas 16 KiB. |
 | `415` | `Content-Type` bukan `application/json`. |
 | `429` | Rate limit endpoint tercapai; ikuti header `Retry-After`. |
@@ -1331,7 +1401,7 @@ Membuat invoice deposit Cryptomus baru. Rate limit: **10 permintaan per 5 menit*
 ---
 
 ### 8.3 Detail & Auto-Sync Status Deposit
-Mengambil detail invoice deposit milik pengguna. Jika status masih pending, server otomatis mengecek status terbaru ke Cryptomus (maks 20x/menit per invoice) dan langsung mengkreditkan saldo apabila sudah `paid`/`paid_over`.
+Mengambil detail invoice deposit milik pengguna untuk halaman invoice in-app. Jika status masih pending, server otomatis mengecek status terbaru ke Cryptomus (maks 20x/menit per invoice) dan langsung mengkreditkan saldo apabila sudah `paid`/`paid_over`. Jika batas auto-sync tercapai, server tetap mengembalikan `200 OK` dengan data terakhir di database (`"synced": false`).
 
 * **Method**: `GET`
 * **URL**: `/api/mobile/v1/deposit/{order_id}`
@@ -1346,27 +1416,38 @@ Mengambil detail invoice deposit milik pengguna. Jika status masih pending, serv
   "data": {
     "id": 42,
     "order_id": "DEP-20261204-482910",
+    "payment_mode": "in_app",
     "amount": 25,
     "currency": "USD",
     "crypto_amount": 25.05,
     "crypto_currency": "USDT",
-    "payment_status": "paid",
-    "txid": "0x9182abc...",
-    "invoice_url": "https://pay.cryptomus.com/pay/...",
     "address": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
     "network": "tron",
+    "network_label": "Tron (TRC-20)",
+    "qr_payload": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
+    "qr_code": "data:image/png;base64,iVBORw0KGgo...",
+    "payment_status": "paid",
+    "status_label": "Pembayaran Diterima",
+    "is_paid": true,
+    "is_expired": false,
+    "is_final": true,
+    "can_cancel": false,
+    "txid": "0x9182abc...",
     "expires_at": "2026-12-04T08:00:00.000Z",
+    "expires_in_seconds": 0,
+    "invoice_url": "https://pay.cryptomus.com/pay/...",
     "create_at": "2026-12-04T07:00:00.000Z",
     "update_at": "2026-12-04T07:05:12.000Z"
   },
-  "current_balance": 175.25
+  "current_balance": 175.25,
+  "synced": true
 }
 ```
 
 ---
 
 ### 8.4 Sinkronisasi Manual Status Deposit
-Memicu pengecekan status pembayaran langsung ke Cryptomus API (untuk tombol *Refresh / Cek Pembayaran* di aplikasi mobile). Rate limit: **20 permintaan per menit** per akun.
+Memicu pengecekan status pembayaran langsung ke Cryptomus API (untuk tombol *Refresh / Cek Pembayaran* di halaman deposit aplikasi). Rate limit: **20 permintaan per menit** per akun. Response menyertakan detail invoice in-app lengkap sehingga UI tidak perlu melakukan request tambahan setelah sinkronisasi.
 
 * **Method**: `POST`
 * **URL**: `/api/mobile/v1/deposit/sync`
@@ -1387,11 +1468,87 @@ Memicu pengecekan status pembayaran langsung ke Cryptomus API (untuk tombol *Ref
 {
   "success": true,
   "data": {
+    "id": 42,
     "order_id": "DEP-20261204-482910",
+    "payment_mode": "in_app",
+    "amount": 25,
+    "currency": "USD",
+    "crypto_amount": 25.05,
+    "crypto_currency": "USDT",
+    "address": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
+    "network": "tron",
+    "network_label": "Tron (TRC-20)",
+    "qr_payload": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
+    "qr_code": "data:image/png;base64,iVBORw0KGgo...",
     "payment_status": "paid",
+    "status_label": "Pembayaran Diterima",
+    "is_paid": true,
+    "is_expired": false,
+    "is_final": true,
+    "can_cancel": false,
     "txid": "0x9182abc...",
-    "balance": 175.25
+    "expires_at": "2026-12-04T08:00:00.000Z",
+    "expires_in_seconds": 0,
+    "invoice_url": "https://pay.cryptomus.com/pay/...",
+    "create_at": "2026-12-04T07:00:00.000Z",
+    "update_at": "2026-12-04T07:05:12.000Z",
+    "balance": 175.25,
+    "credited_now": true
   }
+}
+```
+
+---
+
+### 8.5 Batalkan Invoice Deposit
+Membatalkan invoice deposit yang belum dibayar (`payment_status` masih `"pending"` atau `"check"`, i.e. `can_cancel: true`) langsung dari halaman aplikasi, misalnya saat pengguna ingin mengganti koin atau jaringan pembayaran. Rate limit: **20 permintaan per 5 menit** per akun.
+
+* **Method**: `DELETE`
+* **URL**: `/api/mobile/v1/deposit/{order_id}`
+* **Header**:
+  * `x-api-app: <api_app>`
+  * `Authorization: Bearer <token>`
+
+#### Response Berhasil (200 OK)
+```json
+{
+  "success": true,
+  "message": "Invoice deposit DEP-20261204-482910 berhasil dibatalkan.",
+  "data": {
+    "id": 42,
+    "order_id": "DEP-20261204-482910",
+    "payment_mode": "in_app",
+    "amount": 25,
+    "currency": "USD",
+    "crypto_amount": 25.05,
+    "crypto_currency": "USDT",
+    "address": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
+    "network": "tron",
+    "network_label": "Tron (TRC-20)",
+    "qr_payload": "TAbCdEfGhIjKlMnOpQrStUvWxYz123456",
+    "qr_code": "data:image/png;base64,iVBORw0KGgo...",
+    "payment_status": "cancel",
+    "status_label": "Dibatalkan",
+    "is_paid": false,
+    "is_expired": false,
+    "is_final": true,
+    "can_cancel": false,
+    "txid": null,
+    "expires_at": "2026-12-04T08:00:00.000Z",
+    "expires_in_seconds": 0,
+    "invoice_url": "https://pay.cryptomus.com/pay/...",
+    "create_at": "2026-12-04T07:00:00.000Z",
+    "update_at": "2026-12-04T07:02:00.000Z"
+  }
+}
+```
+
+#### Response Gagal (409 Conflict)
+Dikembalikan apabila pembayaran sudah masuk (`paid`/`paid_over`) atau sedang dalam proses konfirmasi blockchain (`process`/`confirm_check`):
+```json
+{
+  "success": false,
+  "message": "Transaksi yang sudah dibayar atau sedang dikonfirmasi blockchain tidak dapat dibatalkan."
 }
 ```
 
@@ -1495,7 +1652,7 @@ Endpoint ini dipanggil otomatis oleh SDK Pusher mobile (*custom authorizer* / `a
 | `400` | Bad Request | Parameter tidak lengkap, format salah, jumlah di luar batas, saldo tidak cukup |
 | `401` | Unauthorized | Header `x-api-app` salah/hilang, atau token user tidak valid/kadaluarsa |
 | `404` | Not Found | Layanan, kategori, atau pengguna tidak ditemukan |
-| `409` | Conflict | Username atau email sudah terdaftar saat registrasi |
+| `409` | Conflict | Username atau email sudah terdaftar saat registrasi, atau `Idempotency-Key` deposit dipakai dengan parameter berbeda |
 | `413` | Payload Too Large | Body permintaan melebihi batas ukuran (16 KiB, atau 32 KiB untuk order & tiket) |
 | `415` | Unsupported Media Type | Header `Content-Type` bukan `application/json` |
 | `429` | Too Many Requests | Batas percobaan terlampaui; ikuti header `Retry-After` sebelum mencoba lagi |

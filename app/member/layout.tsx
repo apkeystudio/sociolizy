@@ -53,8 +53,8 @@ export default async function MemberLayout({
         {/* Google tag (gtag.js) */}
         <GoogleTag />
 
-        {/* Topbar: Server cluster & realtime balance */}
-        <MemberTopbar user={userData} />
+        {/* Topbar */}
+        <MemberTopbar />
 
         {/* Main Header: Brand & Navigation Menu */}
         <MemberHeader user={userData} />

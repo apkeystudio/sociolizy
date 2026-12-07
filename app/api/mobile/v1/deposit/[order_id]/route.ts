@@ -6,31 +6,18 @@ import { applyCryptomusDepositUpdate } from "@/lib/cryptomus-deposit-update";
 import { sendDepositSuccessEmail } from "@/lib/resend";
 import { pusherServer } from "@/lib/pusher";
 import {
+  BLOCKCHAIN_CONFIRMING_STATUSES,
+  buildMobileDepositInvoiceData,
+  CANCELABLE_DEPOSIT_STATUSES,
+  mergeDepositRawResponse,
+  PAID_DEPOSIT_STATUSES,
+  PENDING_DEPOSIT_STATUSES,
+} from "@/lib/mobile-deposit-validation";
+import {
   checkMobileRateLimits,
   rateLimitResponse,
   NO_STORE_HEADERS,
 } from "@/lib/mobile-security";
-
-const PENDING_STATUSES = new Set(["pending", "check", "process", "confirm_check"]);
-
-function parseRawDetails(raw: string | null): {
-  address: string | null;
-  network: string | null;
-  expires_at: string | null;
-} {
-  if (!raw) return { address: null, network: null, expires_at: null };
-  try {
-    const parsed = JSON.parse(raw);
-    const expiredAt = parsed?.expired_at ?? parsed?.result?.expired_at;
-    return {
-      address: typeof parsed?.address === "string" ? parsed.address : parsed?.result?.address || null,
-      network: typeof parsed?.network === "string" ? parsed.network : parsed?.result?.network || null,
-      expires_at: typeof expiredAt === "number" ? new Date(expiredAt * 1000).toISOString() : null,
-    };
-  } catch {
-    return { address: null, network: null, expires_at: null };
-  }
-}
 
 /**
  * GET /api/mobile/v1/deposit/[order_id]
@@ -77,9 +64,10 @@ export async function GET(
     }
 
     let currentBalance = user.balance;
+    let synced = false;
 
     // Auto-sync with Cryptomus if still in a pending state
-    if (PENDING_STATUSES.has(tx.payment_status.toLowerCase())) {
+    if (PENDING_DEPOSIT_STATUSES.has(tx.payment_status.toLowerCase())) {
       const pollLimit = await checkMobileRateLimits(request, [
         { scope: "mobile-deposit-detail-sync", subject: `${user.uuid}:${cleanOrderId}`, limit: 20, windowSeconds: 60 },
       ]);
@@ -94,16 +82,25 @@ export async function GET(
           });
 
           if (info.success && info.status) {
+            synced = true;
             const newStatus = info.status.toLowerCase();
-            if (newStatus !== tx.payment_status.toLowerCase()) {
+            const hasNewTxid = Boolean(info.txid && !tx.txid);
+            if (newStatus !== tx.payment_status.toLowerCase() || hasNewTxid) {
               try {
-                const depositFiatAmount = info.paymentAmountUsd || info.amount || Number(tx.amount);
+                const depositFiatAmount =
+                  info.paymentAmountUsd && info.paymentAmountUsd > 0
+                    ? info.paymentAmountUsd
+                    : info.amount && info.amount > 0
+                    ? info.amount
+                    : Number(tx.amount);
+                const mergedRaw = mergeDepositRawResponse(tx.raw_response, info.raw);
                 const result = await applyCryptomusDepositUpdate({
                   transactionId: tx.id,
                   status: newStatus,
                   txid: info.txid ? String(info.txid) : null,
-                  cryptoAmount: info.cryptoAmount ?? null,
-                  rawResponse: info.raw,
+                  cryptoAmount:
+                    info.cryptoAmount && info.cryptoAmount > 0 ? info.cryptoAmount : undefined,
+                  rawResponse: mergedRaw,
                   creditAmount: depositFiatAmount,
                 });
 
@@ -147,34 +144,15 @@ export async function GET(
             }
           }
         }
-      } else if (!pollLimit.unavailable) {
-        const res = rateLimitResponse(pollLimit);
-        if (res) return res;
       }
     }
-
-    const details = parseRawDetails(tx.raw_response);
 
     return NextResponse.json(
       {
         success: true,
-        data: {
-          id: tx.id,
-          order_id: tx.order_id,
-          amount: Number(tx.amount),
-          currency: tx.currency,
-          crypto_amount: tx.crypto_amount ? Number(tx.crypto_amount) : null,
-          crypto_currency: tx.crypto_currency,
-          payment_status: tx.payment_status,
-          txid: tx.txid,
-          invoice_url: tx.invoice_url,
-          address: details.address,
-          network: details.network,
-          expires_at: details.expires_at,
-          create_at: tx.create_at.toISOString(),
-          update_at: tx.update_at.toISOString(),
-        },
+        data: await buildMobileDepositInvoiceData(tx),
         current_balance: currentBalance,
+        synced,
       },
       { headers: NO_STORE_HEADERS }
     );
@@ -182,6 +160,124 @@ export async function GET(
     console.error("GET /api/mobile/v1/deposit/[order_id] error:", error);
     return NextResponse.json(
       { success: false, message: "Gagal memuat detail transaksi deposit." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * DELETE /api/mobile/v1/deposit/[order_id]
+ * Membatalkan invoice deposit yang masih belum dibayar (status pending/check) dari halaman aplikasi.
+ */
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ order_id: string }> }
+) {
+  await connection();
+
+  try {
+    const auth = await authenticateMobileUser(request);
+    if (!auth.valid) {
+      return auth.errorResponse!;
+    }
+
+    const { user } = auth;
+    if (!user) {
+      return NextResponse.json({ success: false, message: "Pengguna tidak ditemukan" }, { status: 404 });
+    }
+
+    const cancelLimit = await checkMobileRateLimits(request, [
+      { scope: "mobile-deposit-cancel", subject: user.uuid, limit: 20, windowSeconds: 300 },
+    ]);
+    const cancelLimitRes = rateLimitResponse(cancelLimit);
+    if (cancelLimitRes) return cancelLimitRes;
+
+    const { order_id } = await context.params;
+    const cleanOrderId = order_id?.trim();
+    if (!cleanOrderId || cleanOrderId.length > 64) {
+      return NextResponse.json(
+        { success: false, message: "order_id tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    const tx = await prisma.cryptomusTransaction.findFirst({
+      where: {
+        order_id: cleanOrderId,
+        user_id: user.id,
+      },
+    });
+
+    if (!tx) {
+      return NextResponse.json(
+        { success: false, message: "Transaksi deposit tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
+    const statusLower = tx.payment_status.toLowerCase();
+    if (PAID_DEPOSIT_STATUSES.has(statusLower) || BLOCKCHAIN_CONFIRMING_STATUSES.has(statusLower)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Transaksi yang sudah dibayar atau sedang dikonfirmasi blockchain tidak dapat dibatalkan.",
+        },
+        { status: 409 }
+      );
+    }
+
+    if (!CANCELABLE_DEPOSIT_STATUSES.has(statusLower)) {
+      return NextResponse.json(
+        {
+          success: true,
+          message: `Invoice deposit ${tx.order_id} sudah berada pada status akhir (${tx.payment_status}).`,
+          data: await buildMobileDepositInvoiceData(tx),
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const result = await applyCryptomusDepositUpdate({
+      transactionId: tx.id,
+      status: "cancel",
+    });
+
+    const updatedTx = result.transaction || tx;
+
+    try {
+      const payload = {
+        order_id: updatedTx.order_id,
+        status: updatedTx.payment_status,
+        payment_status: updatedTx.payment_status,
+        amount: Number(updatedTx.amount),
+        currency: updatedTx.currency,
+        txid: updatedTx.txid,
+        username: user.username,
+        new_balance: user.balance,
+      };
+
+      await Promise.allSettled([
+        pusherServer.trigger(`private-member-${user.uuid}`, "deposit-status-updated", payload),
+        pusherServer.trigger("private-admin-notifications", "deposit-status-updated", payload),
+        pusherServer.trigger("private-admin-deposits", "deposit-status-updated", payload),
+      ]);
+    } catch (pErr) {
+      console.warn("[Pusher] Mobile deposit cancel broadcast error:", pErr);
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: `Invoice deposit ${updatedTx.order_id} berhasil dibatalkan.`,
+        data: await buildMobileDepositInvoiceData(updatedTx),
+      },
+      { headers: NO_STORE_HEADERS }
+    );
+  } catch (error) {
+    console.error("DELETE /api/mobile/v1/deposit/[order_id] error:", error);
+    return NextResponse.json(
+      { success: false, message: "Gagal membatalkan invoice deposit." },
       { status: 500 }
     );
   }

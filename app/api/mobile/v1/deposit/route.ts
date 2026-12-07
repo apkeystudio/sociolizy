@@ -4,7 +4,17 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/app/generated/prisma/client";
 import { authenticateMobileUser } from "@/lib/mobile-auth";
 import { createCryptomusInvoice } from "@/lib/cryptomus";
-import { isSupportedDepositPair, SUPPORTED_DEPOSIT_COINS } from "@/lib/mobile-deposit-validation";
+import {
+  buildMobileDepositInvoiceData,
+  DEFAULT_INVOICE_LIFETIME_SECONDS,
+  DEPOSIT_NETWORK_LABELS,
+  EXPIRABLE_PENDING_STATUSES,
+  getDefaultNetworkForCoin,
+  isSupportedDepositPair,
+  parseDepositRawDetails,
+  resolveCryptomusCallbackUrls,
+  SUPPORTED_DEPOSIT_COINS,
+} from "@/lib/mobile-deposit-validation";
 import { pusherServer } from "@/lib/pusher";
 import { traceMobileApi, extractClientIp } from "@/lib/trace-logger";
 import {
@@ -20,28 +30,9 @@ function generateDepositOrderId(): string {
   return `DEP-${dateStr}-${rand}`;
 }
 
-function parseRawDetails(raw: string | null): {
-  address: string | null;
-  network: string | null;
-  expires_at: string | null;
-} {
-  if (!raw) return { address: null, network: null, expires_at: null };
-  try {
-    const parsed = JSON.parse(raw);
-    const expiredAt = parsed?.expired_at ?? parsed?.result?.expired_at;
-    return {
-      address: typeof parsed?.address === "string" ? parsed.address : parsed?.result?.address || null,
-      network: typeof parsed?.network === "string" ? parsed.network : parsed?.result?.network || null,
-      expires_at: typeof expiredAt === "number" ? new Date(expiredAt * 1000).toISOString() : null,
-    };
-  } catch {
-    return { address: null, network: null, expires_at: null };
-  }
-}
-
 /**
  * GET /api/mobile/v1/deposit
- * Mengambil konfigurasi deposit Cryptomus, daftar koin/jaringan, saldo user, dan invoice pending (24 jam terakhir).
+ * Mengambil konfigurasi deposit Cryptomus, daftar koin/jaringan, saldo user, dan invoice pending aktif (24 jam terakhir).
  */
 export async function GET(request: Request) {
   await connection();
@@ -61,6 +52,12 @@ export async function GET(request: Request) {
       orderBy: { id: "asc" },
     });
 
+    const resolvedUrls = resolveCryptomusCallbackUrls({
+      webhookUrl: setting?.webhook_url,
+      returnUrl: setting?.return_url,
+    });
+    const hasCredentials = Boolean(setting?.merchant_id && setting?.payment_key);
+
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const pendingInvoices = await prisma.cryptomusTransaction.findMany({
       where: {
@@ -69,7 +66,7 @@ export async function GET(request: Request) {
         create_at: { gte: oneDayAgo },
       },
       orderBy: { create_at: "desc" },
-      take: 10,
+      take: 15,
       select: {
         id: true,
         order_id: true,
@@ -78,11 +75,25 @@ export async function GET(request: Request) {
         crypto_amount: true,
         crypto_currency: true,
         payment_status: true,
+        txid: true,
         invoice_url: true,
         raw_response: true,
         create_at: true,
       },
     });
+
+    const nowMs = Date.now();
+    const mappedPending = await Promise.all(
+      pendingInvoices.map(async (inv) => {
+        const formatted = await buildMobileDepositInvoiceData(inv, nowMs);
+        return formatted;
+      })
+    );
+    const activePendingInvoices = mappedPending
+      .filter(
+        (inv) => !(EXPIRABLE_PENDING_STATUSES.has(inv.payment_status.toLowerCase()) && inv.is_expired)
+      )
+      .slice(0, 10);
 
     return NextResponse.json(
       {
@@ -93,33 +104,19 @@ export async function GET(request: Request) {
             balance: user.balance,
           },
           setting: {
-            min_deposit: Number(setting?.min_deposit || 5),
-            max_deposit: Number(setting?.max_deposit || 5000),
-            fee_percent: Number(setting?.fee_percent || 0),
+            min_deposit: setting?.min_deposit != null ? Number(setting.min_deposit) : 5,
+            max_deposit: setting?.max_deposit != null ? Number(setting.max_deposit) : 5000,
+            fee_percent: setting?.fee_percent != null ? Number(setting.fee_percent) : 0,
             currency: setting?.currency || "USD",
-            rate_usd: Number(setting?.rate_usd || 1),
+            rate_usd: setting?.rate_usd != null ? Number(setting.rate_usd) : 1,
             is_active: setting?.is_active ?? false,
             is_test_mode: setting?.is_test_mode ?? false,
-            has_credentials: Boolean(setting?.merchant_id && setting?.payment_key),
+            has_credentials: hasCredentials,
+            is_ready: Boolean(setting?.is_active && hasCredentials && resolvedUrls),
           },
           supported_coins: SUPPORTED_DEPOSIT_COINS,
-          pending_invoices: pendingInvoices.map((inv) => {
-            const details = parseRawDetails(inv.raw_response);
-            return {
-              id: inv.id,
-              order_id: inv.order_id,
-              amount: Number(inv.amount),
-              currency: inv.currency,
-              crypto_amount: inv.crypto_amount ? Number(inv.crypto_amount) : null,
-              crypto_currency: inv.crypto_currency,
-              payment_status: inv.payment_status,
-              invoice_url: inv.invoice_url,
-              address: details.address,
-              network: details.network,
-              expires_at: details.expires_at,
-              create_at: inv.create_at.toISOString(),
-            };
-          }),
+          network_labels: DEPOSIT_NETWORK_LABELS,
+          pending_invoices: activePendingInvoices,
         },
       },
       { headers: NO_STORE_HEADERS }
@@ -165,6 +162,7 @@ export async function POST(request: Request) {
       currency?: unknown;
       to_currency?: unknown;
       network?: unknown;
+      idempotency_key?: unknown;
     }>(request);
     if (!parsed.ok) {
       return NextResponse.json(
@@ -176,7 +174,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const { amount, currency = "USD", to_currency = "USDT", network = "tron" } = parsed.value;
+    const { amount, currency = "USD", to_currency = "USDT", network, idempotency_key } = parsed.value;
+
+    const rawIdempotencyKey =
+      request.headers.get("idempotency-key")?.trim() ||
+      (typeof idempotency_key === "string" ? idempotency_key.trim() : "");
+    if (rawIdempotencyKey && !/^[A-Za-z0-9_-]{8,64}$/.test(rawIdempotencyKey)) {
+      return NextResponse.json(
+        { success: false, message: "Idempotency-Key tidak valid (8-64 karakter alfanumerik, '-' atau '_')." },
+        { status: 400 }
+      );
+    }
+    const idempotencyKey = rawIdempotencyKey || null;
 
     const depositCurrency = typeof currency === "string" ? currency.trim().toUpperCase() : "";
     if (depositCurrency !== "USD") {
@@ -196,7 +205,9 @@ export async function POST(request: Request) {
     }
 
     const resolvedCryptoCurrency =
-      typeof to_currency === "string" ? to_currency.trim().toUpperCase() : "USDT";
+      typeof to_currency === "string" && to_currency.trim()
+        ? to_currency.trim().toUpperCase()
+        : "USDT";
     if (!/^[A-Z0-9]{2,10}$/.test(resolvedCryptoCurrency)) {
       return NextResponse.json(
         { success: false, message: "Kode mata uang kripto tidak valid." },
@@ -204,8 +215,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const resolvedNetwork = typeof network === "string" ? network.trim().toLowerCase() : "tron";
-    if (resolvedNetwork && !/^[a-z0-9_-]{2,20}$/.test(resolvedNetwork)) {
+    const defaultNetwork = getDefaultNetworkForCoin(resolvedCryptoCurrency) || "tron";
+    const resolvedNetwork =
+      typeof network === "string" && network.trim()
+        ? network.trim().toLowerCase()
+        : network === undefined || network === null || network === ""
+        ? defaultNetwork
+        : String(network).trim().toLowerCase();
+    if (!resolvedNetwork || !/^[a-z0-9_-]{2,20}$/.test(resolvedNetwork)) {
       return NextResponse.json(
         { success: false, message: "Jaringan kripto tidak valid." },
         { status: 400 }
@@ -237,8 +254,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const minDeposit = Number(setting.min_deposit || 5);
-    const maxDeposit = Number(setting.max_deposit || 5000);
+    const minDeposit = setting.min_deposit != null ? Number(setting.min_deposit) : 5;
+    const maxDeposit = setting.max_deposit != null ? Number(setting.max_deposit) : 5000;
 
     if (depositAmount < minDeposit) {
       return NextResponse.json(
@@ -254,35 +271,71 @@ export async function POST(request: Request) {
       );
     }
 
-    const appUrlEnv = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL;
-    let origin = "";
-    try {
-      if (appUrlEnv) {
-        const parsedUrl = new URL(appUrlEnv);
-        if (parsedUrl.protocol === "https:") {
-          origin = parsedUrl.origin;
+    if (idempotencyKey) {
+      const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+      const recentPending = await prisma.cryptomusTransaction.findMany({
+        where: {
+          user_id: user.id,
+          payment_status: { in: ["pending", "check", "process", "confirm_check"] },
+          create_at: { gte: twoHoursAgo },
+        },
+        orderBy: { create_at: "desc" },
+        take: 15,
+      });
+
+      const nowMs = Date.now();
+      for (const existingTx of recentPending) {
+        const existingDetails = parseDepositRawDetails(
+          existingTx.raw_response,
+          existingTx.create_at,
+          nowMs
+        );
+        if (existingDetails.idempotency_key === idempotencyKey && !existingDetails.is_expired) {
+          if (
+            Math.abs(Number(existingTx.amount) - depositAmount) > 0.001 ||
+            existingTx.crypto_currency !== resolvedCryptoCurrency ||
+            (existingDetails.network && existingDetails.network !== resolvedNetwork)
+          ) {
+            return NextResponse.json(
+              {
+                success: false,
+                message: "Idempotency-Key sudah digunakan untuk parameter deposit yang berbeda.",
+              },
+              { status: 409 }
+            );
+          }
+          return NextResponse.json(
+            {
+              success: true,
+              idempotent_replay: true,
+              message: `Invoice deposit ${existingTx.order_id} ditemukan.`,
+              data: await buildMobileDepositInvoiceData(existingTx, nowMs),
+            },
+            { headers: NO_STORE_HEADERS }
+          );
         }
       }
-    } catch {
-      origin = "";
     }
 
-    if (!origin) {
+    const orderId = generateDepositOrderId();
+    const callbackUrls = resolveCryptomusCallbackUrls({
+      webhookUrl: setting.webhook_url,
+      returnUrl: setting.return_url,
+      orderId,
+    });
+
+    if (!callbackUrls) {
       return NextResponse.json(
-        { success: false, message: "URL aplikasi HTTPS belum dikonfigurasi." },
+        {
+          success: false,
+          message:
+            "URL aplikasi HTTPS belum dikonfigurasi. Atur APP_URL/NEXT_PUBLIC_APP_URL atau Webhook URL HTTPS di pengaturan Cryptomus.",
+        },
         { status: 503 }
       );
     }
 
-    const configuredWebhook = setting.webhook_url?.trim();
-    const urlCallback = configuredWebhook?.startsWith("https://")
-      ? configuredWebhook
-      : configuredWebhook?.startsWith("/")
-      ? `${origin}${configuredWebhook}`
-      : `${origin}/api/payment/cryptomus/webhook`;
-
-    const orderId = generateDepositOrderId();
-    const urlReturn = `${origin}/member/history/deposit/${orderId}`;
+    const { urlCallback, urlReturn } = callbackUrls;
 
     const cryptomusResult = await createCryptomusInvoice({
       amount: depositAmount,
@@ -323,17 +376,24 @@ export async function POST(request: Request) {
     const finalNetwork = cryptomusResult.network || resolvedNetwork;
     const resolvedCryptoAmount = cryptomusResult.cryptoAmount || null;
     const finalCryptoCurrency = cryptomusResult.cryptoCurrency || resolvedCryptoCurrency;
+    const rawExpiredAt =
+      cryptomusResult.rawResponse?.result?.expired_at ??
+      cryptomusResult.rawResponse?.expired_at ??
+      Math.floor(Date.now() / 1000) + DEFAULT_INVOICE_LIFETIME_SECONDS;
 
     const completeRawResponse = {
       ...(typeof cryptomusResult.rawResponse === "object" && cryptomusResult.rawResponse !== null
         ? cryptomusResult.rawResponse
         : {}),
       address: resolvedAddress,
+      ...(cryptomusResult.addressQrCode ? { address_qr_code: cryptomusResult.addressQrCode } : {}),
       network: finalNetwork,
       payer_amount: resolvedCryptoAmount,
       payer_currency: finalCryptoCurrency,
       provider_invoice_url: cryptomusResult.invoiceUrl,
+      expired_at: rawExpiredAt,
       source: "mobile_v1",
+      ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
     };
 
     const transaction = await prisma.cryptomusTransaction.create({
@@ -384,25 +444,11 @@ export async function POST(request: Request) {
       latency_ms: Date.now() - startTime,
     });
 
-    const details = parseRawDetails(transaction.raw_response);
-
     return NextResponse.json(
       {
         success: true,
         message: `Invoice deposit ${orderId} berhasil dibuat!`,
-        data: {
-          order_id: orderId,
-          amount: depositAmount,
-          currency: transaction.currency,
-          crypto_amount: resolvedCryptoAmount ? Number(resolvedCryptoAmount) : null,
-          crypto_currency: finalCryptoCurrency,
-          address: resolvedAddress,
-          network: finalNetwork,
-          payment_status: transaction.payment_status,
-          invoice_url: transaction.invoice_url,
-          expires_at: details.expires_at,
-          create_at: transaction.create_at.toISOString(),
-        },
+        data: await buildMobileDepositInvoiceData(transaction),
       },
       { headers: NO_STORE_HEADERS }
     );

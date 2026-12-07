@@ -21,6 +21,7 @@ export interface CryptomusCreatePaymentResult {
   currency: string;
   status: string;
   address?: string | null;
+  addressQrCode?: string | null;
   network?: string | null;
   cryptoAmount?: string | number | null;
   cryptoCurrency?: string | null;
@@ -168,6 +169,7 @@ export async function createCryptomusInvoice({
 
   // Extract address and network if returned directly by Cryptomus
   const address = json.result?.address || null;
+  const addressQrCode = json.result?.address_qr_code || null;
   const returnedNetwork = json.result?.network || network || null;
   const payerAmount = json.result?.payer_amount || null;
   const payerCurrency = json.result?.payer_currency || to_currency || null;
@@ -180,6 +182,7 @@ export async function createCryptomusInvoice({
     currency: json.result.currency || currency.toUpperCase(),
     status: json.result.payment_status || "check",
     address,
+    addressQrCode,
     network: returnedNetwork,
     cryptoAmount: payerAmount,
     cryptoCurrency: payerCurrency,
@@ -236,12 +239,33 @@ export async function getCryptomusPaymentInfo({
 
     // payment_amount_usd: USD equivalent calculated by Cryptomus
     // amount: original invoice amount in invoice currency (USD)
-    // payment_amount: raw coin amount transferred on blockchain (e.g. 0.000105 BTC)
-    const fiatAmount = json.result.payment_amount_usd
+    // payment_amount: raw coin amount transferred on blockchain (0 while unpaid)
+    // payer_amount: expected coin amount to be paid by customer
+    const parsedPaymentUsd = json.result.payment_amount_usd
       ? parseFloat(json.result.payment_amount_usd)
-      : json.result.amount
+      : NaN;
+    const parsedInvoiceAmount = json.result.amount
       ? parseFloat(json.result.amount)
-      : undefined;
+      : NaN;
+    const fiatAmount =
+      Number.isFinite(parsedPaymentUsd) && parsedPaymentUsd > 0
+        ? parsedPaymentUsd
+        : Number.isFinite(parsedInvoiceAmount) && parsedInvoiceAmount > 0
+        ? parsedInvoiceAmount
+        : undefined;
+
+    const parsedPaidCrypto = json.result.payment_amount
+      ? parseFloat(json.result.payment_amount)
+      : NaN;
+    const parsedPayerCrypto = json.result.payer_amount
+      ? parseFloat(json.result.payer_amount)
+      : NaN;
+    const cryptoAmount =
+      Number.isFinite(parsedPaidCrypto) && parsedPaidCrypto > 0
+        ? parsedPaidCrypto
+        : Number.isFinite(parsedPayerCrypto) && parsedPayerCrypto > 0
+        ? parsedPayerCrypto
+        : undefined;
 
     return {
       success: true,
@@ -249,8 +273,9 @@ export async function getCryptomusPaymentInfo({
       isFinal: Boolean(json.result.is_final),
       txid: json.result.txid,
       amount: fiatAmount,
-      cryptoAmount: json.result.payment_amount ? parseFloat(json.result.payment_amount) : undefined,
-      paymentAmountUsd: json.result.payment_amount_usd ? parseFloat(json.result.payment_amount_usd) : undefined,
+      cryptoAmount,
+      paymentAmountUsd:
+        Number.isFinite(parsedPaymentUsd) && parsedPaymentUsd > 0 ? parsedPaymentUsd : undefined,
       raw: json.result,
     };
   } catch (err: any) {

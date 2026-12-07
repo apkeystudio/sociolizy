@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import {
-  Server,
   HelpCircle,
   Shield,
 } from "lucide-react";
@@ -16,31 +15,12 @@ export interface MemberUserData {
   level: string;
 }
 
-interface MemberTopbarProps {
-  user: MemberUserData;
-}
-
-export default function MemberTopbar({ user }: MemberTopbarProps) {
-  const activeRegion = user.server_area || "SG";
-
+export default function MemberTopbar() {
   return (
     <div className="bg-white border-b border-slate-200 text-xs text-slate-500 py-1.5 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
-        {/* Left Section: Server Cluster Status */}
+        {/* Left Section */}
         <div className="flex items-center gap-2.5 sm:gap-3 text-xs">
-          <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold text-[11px]">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="tracking-wide">Cluster Online</span>
-          </div>
-
-          <div className="hidden sm:flex items-center gap-1.5 text-slate-600 text-xs">
-            <Server className="w-3 h-3 text-emerald-600" />
-            <span className="text-slate-500">Node:</span>
-            <span className="font-mono font-bold text-slate-800">{activeRegion}</span>
-          </div>
-
-          <span className="hidden md:inline text-slate-300">•</span>
-
           <span className="hidden md:inline text-slate-500 font-medium text-xs truncate">
             ⚡ Automated SMM Transactions &amp; Multi-Server Sync
           </span>
