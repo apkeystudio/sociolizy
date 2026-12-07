@@ -18,13 +18,13 @@ export const metadata: Metadata = {
     "instant smm login",
   ],
   alternates: {
-    canonical: "https://sociolizy.com/auth/login",
+    canonical: "https://www.sociolizy.com/auth/login",
   },
   openGraph: {
     title: "SMM Panel : World's Best and Cheapest SMM Provider Services | Sociolizy SMM Panel",
     description:
       "Get the best and cheapest SMM Panel. The best reseller panel with global SMM services for all social media platforms.",
-    url: "https://sociolizy.com/auth/login",
+    url: "https://www.sociolizy.com/auth/login",
     siteName: "Sociolizy",
     images: [
       {
@@ -63,34 +63,34 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "WebPage",
-      "@id": "https://sociolizy.com/auth/login#webpage",
-      "url": "https://sociolizy.com/auth/login",
+      "@id": "https://www.sociolizy.com/auth/login#webpage",
+      "url": "https://www.sociolizy.com/auth/login",
       "name": "SMM Panel : World's Best and Cheapest SMM Provider Services | Sociolizy",
       "description":
         "Get the best and cheapest SMM Panel. The best reseller panel with global SMM services for all social media platforms.",
       "isPartOf": {
         "@type": "WebSite",
-        "@id": "https://sociolizy.com/#website",
-        "url": "https://sociolizy.com",
+        "@id": "https://www.sociolizy.com/#website",
+        "url": "https://www.sociolizy.com",
         "name": "Sociolizy",
       },
       "inLanguage": "en-US",
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://sociolizy.com/auth/login#breadcrumb",
+      "@id": "https://www.sociolizy.com/auth/login#breadcrumb",
       "itemListElement": [
         {
           "@type": "ListItem",
           "position": 1,
           "name": "Home",
-          "item": "https://sociolizy.com",
+          "item": "https://www.sociolizy.com",
         },
         {
           "@type": "ListItem",
           "position": 2,
           "name": "Sign In",
-          "item": "https://sociolizy.com/auth/login",
+          "item": "https://www.sociolizy.com/auth/login",
         },
       ],
     },

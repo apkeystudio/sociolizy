@@ -15,13 +15,13 @@ export const metadata: Metadata = {
     "reset smm panel password",
   ],
   alternates: {
-    canonical: "https://sociolizy.com/auth/forgot-password",
+    canonical: "https://www.sociolizy.com/auth/forgot-password",
   },
   openGraph: {
     title: "Forgot Password - Recover Your Sociolizy Account | Sociolizy",
     description:
       "Reset and recover access to your Sociolizy SMM panel account. Enter your username or email address to receive secure password recovery instructions via email.",
-    url: "https://sociolizy.com/auth/forgot-password",
+    url: "https://www.sociolizy.com/auth/forgot-password",
     siteName: "Sociolizy",
     images: [
       {
@@ -56,33 +56,33 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "WebPage",
-      "@id": "https://sociolizy.com/auth/forgot-password#webpage",
-      "url": "https://sociolizy.com/auth/forgot-password",
+      "@id": "https://www.sociolizy.com/auth/forgot-password#webpage",
+      "url": "https://www.sociolizy.com/auth/forgot-password",
       "name": "Forgot Password - Recover Your Sociolizy Account | Sociolizy",
       "description":
         "Reset and recover access to your Sociolizy SMM panel account.",
       "isPartOf": {
         "@type": "WebSite",
-        "@id": "https://sociolizy.com/#website",
-        "url": "https://sociolizy.com",
+        "@id": "https://www.sociolizy.com/#website",
+        "url": "https://www.sociolizy.com",
         "name": "Sociolizy",
       },
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://sociolizy.com/auth/forgot-password#breadcrumb",
+      "@id": "https://www.sociolizy.com/auth/forgot-password#breadcrumb",
       "itemListElement": [
         {
           "@type": "ListItem",
           "position": 1,
           "name": "Home",
-          "item": "https://sociolizy.com",
+          "item": "https://www.sociolizy.com",
         },
         {
           "@type": "ListItem",
           "position": 2,
           "name": "Forgot Password",
-          "item": "https://sociolizy.com/auth/forgot-password",
+          "item": "https://www.sociolizy.com/auth/forgot-password",
         },
       ],
     },

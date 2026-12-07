@@ -1,13 +1,15 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { getBaseUrl } from "@/lib/base-url";
+import { normalizeCanonicalBaseUrl } from "@/lib/seo-utils";
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   await connection();
-  const baseUrl = await getBaseUrl();
+  const baseUrl = normalizeCanonicalBaseUrl(await getBaseUrl());
 
   const publicAllowedRoutes = [
     "/",
+    "/feed.xml",
     "/llms.txt",
     "/llms-full.txt",
     "/services",
@@ -29,6 +31,17 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     "/member/",
     "/api/",
     "/auth/reset-password",
+    "/auth/login?*",
+    "/auth/register?*",
+    "/auth/forgot-password?*",
+    "/*?redirect=*",
+    "/_next/static/immutable/media/",
+    "/_next/static/media/",
+    "/*.woff2$",
+    "/*.woff$",
+    "/*.ttf$",
+    "/*.otf$",
+    "/*.eot$",
   ];
 
   const aiAgents = [
@@ -61,5 +74,6 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       ...aiRules,
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
+    host: baseUrl,
   };
 }

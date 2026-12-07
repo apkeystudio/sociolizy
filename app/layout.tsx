@@ -113,6 +113,7 @@ export default function RootLayout({
         {/* LLM & AI Search Indexer Discovery Links */}
         <link rel="alternate" type="text/markdown" href="/llms.txt" title="LLM Knowledge Index" />
         <link rel="llms-txt" href="/llms.txt" />
+        <link rel="alternate" type="application/rss+xml" title="Sociolizy Blog RSS Feed" href="/feed.xml" />
 
         {/* Google Fonts: Plus Jakarta Sans CDN (Regular 400 default) */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />

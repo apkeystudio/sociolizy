@@ -8,7 +8,30 @@ function getTargetUrl(path: string, request: NextRequest): URL {
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search, searchParams } = request.nextUrl;
+
+  // 0. Permanently de-index removed Merchant routes so Google drops them from its index
+  if (pathname === "/merchant" || pathname.startsWith("/merchant/")) {
+    return new NextResponse("Gone", {
+      status: 410,
+      headers: {
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "public, max-age=86400",
+      },
+    });
+  }
+
+  // Clean up legacy /auth/login?redirect=/merchant/... links from Search Console
+  if (pathname.startsWith("/auth/")) {
+    const redirectParam = searchParams.get("redirect")?.trim() || "";
+    if (redirectParam === "/merchant" || redirectParam.startsWith("/merchant/")) {
+      const cleanLoginUrl = getTargetUrl("/auth/login", request);
+      const res = NextResponse.redirect(cleanLoginUrl, 301);
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return res;
+    }
+  }
+
   const sessionCookie = request.cookies.get("user_session")?.value;
   let session = await verifySessionToken(sessionCookie);
   if (session) {
@@ -88,7 +111,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 4. ROUTE AUTH (/auth/login & /auth/register)
+  // 4. ROUTE AUTH (/auth/login, /auth/register, /auth/forgot-password)
   // Jika user sudah login, arahkan ke dashboard masing-masing agar tidak perlu login ulang
   if (pathname === "/auth/login" || pathname === "/auth/register") {
     if (session) {
@@ -97,7 +120,11 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (pathname.startsWith("/auth/") && search.length > 0) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  return response;
 }
 
 export const config = {
@@ -106,7 +133,10 @@ export const config = {
     "/member/:path*",
     "/api/admin/:path*",
     "/api/member/:path*",
+    "/merchant",
+    "/merchant/:path*",
     "/auth/login",
     "/auth/register",
+    "/auth/forgot-password",
   ],
 };

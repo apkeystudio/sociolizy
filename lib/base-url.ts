@@ -67,7 +67,7 @@ export async function getBaseUrl(): Promise<string> {
   }
 
   // 4. Default Fallback
-  return "https://sociolizy.com";
+  return "https://www.sociolizy.com";
 }
 
 /**
@@ -88,5 +88,5 @@ export function getStaticBaseUrl(): string {
     return envUrl.trim().replace(/\/$/, "");
   }
 
-  return "https://sociolizy.com";
+  return "https://www.sociolizy.com";
 }
