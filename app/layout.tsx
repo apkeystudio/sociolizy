@@ -89,6 +89,10 @@ const aiJsonLd = {
       "@id": "https://www.sociolizy.com/#organization",
       "name": "Sociolizy",
       "url": "https://www.sociolizy.com",
+      "sameAs": [
+        "https://www.instagram.com/sociolizysmm/",
+        "https://www.tiktok.com/@sociolizy"
+      ],
       "logo": {
         "@type": "ImageObject",
         "url": "https://www.sociolizy.com/logo/logo.png"

@@ -29,6 +29,21 @@ test("SEO helpers normalize sociolizy.com to www.sociolizy.com and deduplicate s
   assert.equal(seo.RESERVED_CUSTOM_PAGE_SLUGS.has("merchant"), true);
 });
 
+test("global Organization JSON-LD includes Sociolizy social profiles", () => {
+  const layout = readFileSync("app/layout.tsx", "utf8");
+  const jsonLdSource = layout.match(/const aiJsonLd = (\{[\s\S]*?\n\});/);
+
+  assert.ok(jsonLdSource, "global JSON-LD graph should be defined");
+
+  const jsonLd = JSON.parse(jsonLdSource[1]);
+  const organization = jsonLd["@graph"].find((item) => item["@type"] === "Organization");
+
+  assert.deepEqual(organization.sameAs, [
+    "https://www.instagram.com/sociolizysmm/",
+    "https://www.tiktok.com/@sociolizy",
+  ]);
+});
+
 test("proxy de-indexes /merchant/* with 410 Gone and cleans /auth/login?redirect=/merchant/*", () => {
   const proxy = readFileSync("proxy.ts", "utf8");
   assert.ok(proxy.includes('pathname.startsWith("/merchant/")'));
