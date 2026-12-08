@@ -170,6 +170,21 @@ model CryptomusSetting {
   @@map("cryptomus_setting")
 }
 
+model MobileDepositIdempotency {
+  id              Int      @id @default(autoincrement())
+  user_id         Int
+  idempotency_key String   @db.VarChar(64)
+  fingerprint     String   @db.VarChar(64)
+  order_id        String   @unique
+  status          String   @default("processing") @db.VarChar(20)
+  create_at       DateTime @default(now())
+  update_at       DateTime @updatedAt
+
+  @@unique([user_id, idempotency_key])
+  @@index([status, update_at])
+  @@map("mobile_deposit_idempotency")
+}
+
 model CryptomusTransaction {
   id              Int      @id @default(autoincrement())
   uuid            String   @unique @default(uuid())

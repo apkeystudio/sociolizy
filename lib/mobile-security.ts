@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { prisma } from "@/lib/prisma";
+import { getRateLimitSecret } from "@/lib/mobile-security-policy";
 
 export type RateLimitBucket = {
   scope: string;
@@ -22,21 +23,8 @@ const PASSWORD_MIN_CODE_POINTS = 15;
 const BCRYPT_MAX_BYTES = 72;
 export const PASSWORD_HASH_ROUNDS = 12;
 
-function getRateLimitSecret(): string {
-  const secret = process.env.RATE_LIMIT_SECRET || process.env.SESSION_SECRET;
-  if (!secret || Buffer.byteLength(secret, "utf8") < 32) {
-    if (process.env.NODE_ENV === "production") {
-      console.warn(
-        "[MobileSecurity] RATE_LIMIT_SECRET or SESSION_SECRET (>= 32 bytes) is not set. Using fallback key — please set SESSION_SECRET in .env for production!"
-      );
-    }
-    return "07008ac223a2147f9b04841d655d97f740214b5ecde994e42d1e5dcfde85ce03";
-  }
-  return secret;
-}
-
-function hashRateLimitKey(scope: string, subject: string): string {
-  return createHmac("sha256", getRateLimitSecret())
+function hashRateLimitKey(scope: string, subject: string, secret: string): string {
+  return createHmac("sha256", secret)
     .update(`${scope}\0${subject}`)
     .digest("hex");
 }
@@ -53,7 +41,9 @@ export async function consumeMobileRateLimit(
   }
 
   try {
-    const keyHash = hashRateLimitKey(bucket.scope, bucket.subject);
+    const secret = getRateLimitSecret();
+    if (!secret) return { allowed: false, unavailable: true };
+    const keyHash = hashRateLimitKey(bucket.scope, bucket.subject, secret);
     const result = await prisma.$transaction(async (tx) => {
       // A non-blocking transaction lock lets only one request at a time do bounded cleanup.
       const lock = await tx.$queryRaw<Array<{ locked: boolean }>>`

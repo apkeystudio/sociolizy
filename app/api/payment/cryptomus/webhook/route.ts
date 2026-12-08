@@ -4,6 +4,7 @@ import { pusherServer } from "@/lib/pusher";
 import { verifyCryptomusWebhookSignature } from "@/lib/cryptomus";
 import { sendDepositSuccessEmail } from "@/lib/resend";
 import { applyCryptomusDepositUpdate } from "@/lib/cryptomus-deposit-update";
+import { readBoundedJson } from "@/lib/mobile-security";
 
 const ACCEPTED_STATUSES = new Set([
   "check",
@@ -20,10 +21,14 @@ const ACCEPTED_STATUSES = new Set([
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return NextResponse.json({ success: false, message: "Invalid payload" }, { status: 400 });
+    const parsed = await readBoundedJson<Record<string, unknown>>(request, 32 * 1024);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { success: false, message: parsed.status === 413 ? "Payload too large" : "Invalid payload" },
+        { status: parsed.status }
+      );
     }
+    const body = parsed.value;
 
     const setting = await prisma.cryptomusSetting.findFirst({ orderBy: { id: "asc" } });
     if (!setting?.payment_key) {

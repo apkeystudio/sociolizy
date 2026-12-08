@@ -663,10 +663,12 @@ Menampilkan seluruh layanan yang dikelompokkan berdasarkan **Platform** (Instagr
 ### 5.2 Buat Pesanan Baru
 Membuat order layanan SMM. Sistem akan:
 1. Menghitung total biaya transaksi: `(amount / 1000) * rate_sale`
-2. Memvalidasi dan langsung **mengurangi saldo user**
-3. Meneruskan ke provider API upstream jika terhubung
-4. **Menyimpan otomatis ke server database MongoDB** sesuai cluster region yang dimiliki pengguna (`SG`, `US`, `EU`)
+2. Mereservasi saldo secara atomik dan menyimpan order berstatus `Pending` ke MongoDB sebelum efek samping provider
+3. Meneruskan ke provider API upstream jika terhubung; jika provider menolak dengan jelas, order dibatalkan dan saldo dikembalikan
+4. Memperbarui status dan ID provider pada order MongoDB sesuai cluster region pengguna (`SG`, `US`, `EU`)
 5. Mengirimkan notifikasi real-time via Pusher dan notifikasi email via Resend
+
+Jika koneksi provider terputus atau respons tidak dapat dipastikan, order tetap `Pending` dan saldo tetap direservasi sampai direkonsiliasi. Aplikasi tidak boleh mengulang pembuatan order hanya karena timeout.
 
 * **Method**: `POST`
 * **URL**: `/api/mobile/v1/order`
@@ -1336,7 +1338,7 @@ Membuat invoice deposit Cryptomus baru dengan detail wallet tujuan dan QR Code u
 | `currency` | string | Tidak | Default `"USD"` (hanya mendukung `"USD"`) |
 | `to_currency` | string | Tidak | Kode mata uang kripto tujuan (Default: `"USDT"`) |
 | `network` | string | Tidak | Jaringan blockchain tujuan. Jika dikosongkan/tidak dikirim, backend otomatis memilih jaringan default pertama dari `to_currency` pada `supported_coins` (misal `"btc"` untuk `BTC`, `"tron"` untuk `USDT`). |
-| `idempotency_key` | string | Tidak | Alternatif body untuk header `Idempotency-Key` (8–64 karakter `[A-Za-z0-9_-]`). Jika invoice dengan key yang sama masih pending & belum kedaluwarsa, backend mengembalikan invoice tersebut (`idempotent_replay: true`) tanpa membuat tagihan ganda. |
+| `idempotency_key` | string | Tidak | Alternatif body untuk header `Idempotency-Key` (8–64 karakter `[A-Za-z0-9_-]`). Backend menyimpan reservasi unik per akun/key sebelum menghubungi Cryptomus. Jika invoice yang sama sudah dibuat, backend mengembalikannya (`idempotent_replay: true`). Jika request pertama masih berjalan atau hasil provider perlu direkonsiliasi, retry menerima `409` dan `Retry-After`; request tidak membuat invoice baru. |
 
 `to_currency` dan `network` (jika disertakan) harus berupa pasangan yang tercantum pada `data.supported_coins` dari endpoint `GET /api/mobile/v1/deposit`. Contoh: `USDT` mendukung `tron`, `bsc`, `eth`, `polygon`, dan `ton`; `BTC` hanya mendukung `btc`. Nilai koin dan jaringan tidak peka huruf besar/kecil. Pasangan yang tidak didukung ditolak dengan HTTP `400` sebelum backend menghubungi Cryptomus.
 
@@ -1390,7 +1392,7 @@ Membuat invoice deposit Cryptomus baru dengan detail wallet tujuan dan QR Code u
 | `400` | Nominal/currency tidak valid, `Idempotency-Key` tidak valid, nominal di luar batas deposit, atau pasangan `to_currency` dan `network` tidak didukung. |
 | `401` | `x-api-app` atau token Bearer tidak ada/tidak valid/kedaluwarsa. |
 | `404` | Pengguna atau transaksi deposit tidak ditemukan (berlaku untuk endpoint detail, sync, dan cancel). |
-| `409` | `Idempotency-Key` sudah digunakan oleh invoice aktif dengan parameter berbeda, atau mencoba membatalkan transaksi yang sudah dibayar/sedang dikonfirmasi blockchain. |
+| `409` | `Idempotency-Key` dipakai dengan parameter berbeda, request masih diproses/reconciliation, atau mencoba membatalkan transaksi yang sudah dibayar/sedang dikonfirmasi blockchain. Ikuti `Retry-After` bila dikirim. |
 | `413` | Body JSON lebih besar dari batas 16 KiB. |
 | `415` | `Content-Type` bukan `application/json`. |
 | `429` | Rate limit endpoint tercapai; ikuti header `Retry-After`. |

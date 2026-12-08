@@ -336,6 +336,49 @@ export async function POST(request: Request) {
     }
 
     const { urlCallback, urlReturn } = callbackUrls;
+    const requestFingerprint = crypto
+      .createHash("sha256")
+      .update(JSON.stringify([depositAmount, depositCurrency, resolvedCryptoCurrency, resolvedNetwork]))
+      .digest("hex");
+
+    if (idempotencyKey) {
+      try {
+        await prisma.mobileDepositIdempotency.create({
+          data: {
+            user_id: user.id,
+            idempotency_key: idempotencyKey,
+            fingerprint: requestFingerprint,
+            order_id: orderId,
+          },
+        });
+      } catch (error) {
+        if ((error as { code?: string })?.code !== "P2002") throw error;
+        const existing = await prisma.mobileDepositIdempotency.findUnique({
+          where: { user_id_idempotency_key: { user_id: user.id, idempotency_key: idempotencyKey } },
+        });
+        if (!existing) throw error;
+        if (existing.fingerprint !== requestFingerprint) {
+          return NextResponse.json(
+            { success: false, message: "Idempotency-Key sudah digunakan untuk parameter deposit yang berbeda." },
+            { status: 409 }
+          );
+        }
+        const existingTx = await prisma.cryptomusTransaction.findFirst({
+          where: { order_id: existing.order_id, user_id: user.id },
+        });
+        if (existingTx) {
+          await prisma.mobileDepositIdempotency.update({ where: { id: existing.id }, data: { status: "completed" } });
+          return NextResponse.json(
+            { success: true, idempotent_replay: true, message: `Invoice deposit ${existingTx.order_id} ditemukan.`, data: await buildMobileDepositInvoiceData(existingTx) },
+            { headers: NO_STORE_HEADERS }
+          );
+        }
+        return NextResponse.json(
+          { success: false, message: "Permintaan invoice dengan key ini masih diproses. Coba lagi sebentar." },
+          { status: 409, headers: { "Retry-After": "2", ...NO_STORE_HEADERS } }
+        );
+      }
+    }
 
     const cryptomusResult = await createCryptomusInvoice({
       amount: depositAmount,
@@ -351,6 +394,12 @@ export async function POST(request: Request) {
     });
 
     if (!cryptomusResult.success || !cryptomusResult.invoiceUrl) {
+      if (idempotencyKey) {
+        await prisma.mobileDepositIdempotency.updateMany({
+          where: { user_id: user.id, idempotency_key: idempotencyKey, status: "processing" },
+          data: { status: "failed" },
+        });
+      }
       console.error("[Mobile Deposit] Cryptomus invoice creation error:", cryptomusResult.error);
       traceMobileApi({
         action: "MOBILE_DEPOSIT_CREATE",
@@ -396,7 +445,8 @@ export async function POST(request: Request) {
       ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
     };
 
-    const transaction = await prisma.cryptomusTransaction.create({
+    const transaction = await prisma.$transaction(async (db) => {
+      const created = await db.cryptomusTransaction.create({
       data: {
         order_id: orderId,
         user_id: user.id,
@@ -409,6 +459,14 @@ export async function POST(request: Request) {
         invoice_url: cryptomusResult.invoiceUrl,
         raw_response: JSON.stringify(completeRawResponse),
       },
+      });
+      if (idempotencyKey) {
+        await db.mobileDepositIdempotency.update({
+          where: { user_id_idempotency_key: { user_id: user.id, idempotency_key: idempotencyKey } },
+          data: { status: "completed" },
+        });
+      }
+      return created;
     });
 
     try {

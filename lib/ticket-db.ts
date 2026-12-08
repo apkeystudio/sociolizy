@@ -1,5 +1,6 @@
 import { Collection, ObjectId } from "mongodb";
 import { getMongoDb } from "@/lib/mongodb";
+import { buildTicketLookupFilter } from "@/lib/ticket-ownership";
 
 // ─────────────────────────────────────────────
 // Ticket document schema
@@ -121,7 +122,7 @@ export async function getTicketById(
 ): Promise<TicketDocument | null> {
   const col = await getTicketCollection(serverArea, userUuid);
   if (!col) return null;
-  return col.findOne({ ticket_id: ticketId });
+  return col.findOne(buildTicketLookupFilter(ticketId, userUuid));
 }
 
 export interface AdminTicketQuery {

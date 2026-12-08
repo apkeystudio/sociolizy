@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authenticateMobileUser } from "@/lib/mobile-auth";
 import { submitOrderToProvider } from "@/lib/provider-api";
-import { createOrderInMongo, getOrdersFromMongo } from "@/lib/mongodb";
+import { createOrderInMongo, getOrdersFromMongo, updateOrderInAllServers } from "@/lib/mongodb";
 import { sendOrderCreatedEmail } from "@/lib/resend";
 import { isServiceRefillEligible } from "@/lib/refill-helper";
 import {
@@ -224,6 +224,35 @@ export async function POST(request: Request) {
 
     const invoice = generateInvoice();
 
+    // Save order directly into MongoDB in user's assigned cluster region.
+    let newMongoOrder;
+    try {
+      newMongoOrder = await createOrderInMongo(
+        {
+          uuid_user: user.uuid,
+          uuid_api_provider: service.api_provider?.uuid || null,
+          service_id: service.service_id,
+          invoice,
+          order_id: null,
+          amount: orderQuantity,
+          price_api: priceApi,
+          price_sale: priceSale,
+          target: target.trim(),
+          remains: orderQuantity,
+          start: 0,
+          refill: isServiceRefillEligible(service),
+          status: "Pending",
+          callback_url: user.callback_url || null,
+        },
+        userRegion
+      );
+    } catch (mongoErr) {
+      await prisma.user.update({ where: { id: user.id }, data: { balance: { increment: priceSale } } });
+      console.error(`[CRITICAL] Order ${invoice} (user=${user.uuid}) failed before provider submission; reserved balance restored.`, mongoErr);
+      throw mongoErr;
+    }
+
+
     // 5. Submit to provider API if configured
     let providerOrderId: string | null = null;
     let orderStatus = "Pending";
@@ -238,7 +267,8 @@ export async function POST(request: Request) {
         customComments: typeof custom_comments === "string" ? custom_comments : undefined,
       });
 
-      if (!providerResult.success) {
+      if (!providerResult.success && !providerResult.uncertain) {
+        await updateOrderInAllServers(invoice, { status: "Canceled" }, userRegion);
         await prisma.user.update({
           where: { id: user.id },
           data: { balance: { increment: priceSale } },
@@ -254,38 +284,24 @@ export async function POST(request: Request) {
         );
       }
 
-      providerOrderId = providerResult.orderId ? String(providerResult.orderId) : null;
-      orderStatus = "Processing";
-    }
-
-    // Save order directly into MongoDB in user's assigned cluster region.
-    let newMongoOrder;
-    try {
-      newMongoOrder = await createOrderInMongo(
-        {
-          uuid_user: user.uuid,
-          uuid_api_provider: service.api_provider?.uuid || null,
-          service_id: service.service_id,
+      if (providerResult.success) {
+        providerOrderId = providerResult.orderId ? String(providerResult.orderId) : null;
+        orderStatus = "Processing";
+        const providerUpdateSaved = await updateOrderInAllServers(
           invoice,
-          order_id: providerOrderId,
-          amount: orderQuantity,
-          price_api: priceApi,
-          price_sale: priceSale,
-          target: target.trim(),
-          remains: orderQuantity,
-          start: 0,
-          refill: isServiceRefillEligible(service),
-          status: orderStatus,
-          callback_url: user.callback_url || null,
-        },
-        userRegion
-      );
-    } catch (mongoErr) {
-      console.error(
-        `[CRITICAL] Order ${invoice} (providerOrderId=${providerOrderId}, user=${user.uuid}, amount=${priceSale}) failed to save in MongoDB:`,
-        mongoErr
-      );
-      throw mongoErr;
+          { order_id: providerOrderId, status: orderStatus },
+          userRegion,
+        );
+        if (!providerUpdateSaved) {
+          console.error(`[CRITICAL] Provider accepted order ${invoice}, but Mongo status update failed; durable pending record retained for reconciliation.`);
+          newMongoOrder.status = "Pending";
+        } else {
+          newMongoOrder.order_id = providerOrderId;
+          newMongoOrder.status = orderStatus;
+        }
+      } else {
+        console.error(`[CRITICAL] Provider result for order ${invoice} is uncertain; durable pending record and reserved balance retained for reconciliation.`);
+      }
     }
 
     // 8. Pusher real-time notifications
@@ -341,7 +357,10 @@ export async function POST(request: Request) {
     // 10. Return detailed response
     return NextResponse.json({
       success: true,
-      message: `Pesanan berhasil dibuat di server cluster ${userRegion}!`,
+      message:
+        orderStatus === "Pending"
+          ? "Pesanan sudah tercatat dan menunggu konfirmasi provider."
+          : `Pesanan berhasil dibuat di server cluster ${userRegion}!`,
       data: {
         id: newMongoOrder.id,
         invoice: newMongoOrder.invoice,

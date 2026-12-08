@@ -6,6 +6,7 @@ import {
   createOrderInMongo,
   getOrderByIdForUser,
   getOrdersByIdsForUser,
+  updateOrderInAllServers,
 } from "@/lib/mongodb";
 import { traceSmmApi, extractClientIp } from "@/lib/trace-logger";
 import { isServiceRefillEligible } from "@/lib/refill-helper";
@@ -310,6 +311,40 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: "Not enough funds on balance" }, { status: 400 });
         }
 
+        // Persist a pending order before any provider side effect. A failed Mongo write
+        // is safe to refund because the provider has not been called yet.
+        const userRegion = freshUser?.server_area || user.server_area || "SG";
+        let newOrder;
+        try {
+          newOrder = await createOrderInMongo(
+            {
+              uuid_user: user.uuid,
+              uuid_api_provider: service.api_provider?.uuid || null,
+              service_id: service.service_id,
+              invoice,
+              order_id: null,
+              amount: orderQuantity,
+              price_api: priceApi,
+              price_sale: priceSale,
+              target: target.trim(),
+              remains: orderQuantity,
+              start: 0,
+              refill: isServiceRefillEligible(service),
+              status: "Pending",
+              callback_url: cleanCallbackUrl,
+              callback_status: cleanCallbackUrl ? "pending" : null,
+            },
+            userRegion
+          );
+        } catch (mongoError) {
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { balance: { increment: priceSale } },
+          });
+          console.error(`[CRITICAL] Order ${invoice} was not persisted before provider submission; reserved balance restored.`, mongoError);
+          throw mongoError;
+        }
+
         // Forward order to upstream API provider if configured
         let providerOrderId: string | null = null;
         let orderStatus = "Pending";
@@ -326,7 +361,8 @@ export async function POST(request: Request) {
             interval: params.interval ? parseInt(String(params.interval), 10) : undefined,
           });
 
-          if (!providerResult.success) {
+          if (!providerResult.success && !providerResult.uncertain) {
+            await updateOrderInAllServers(invoice, { status: "Canceled" }, userRegion);
             await prisma.user.update({
               where: { id: user.id },
               data: { balance: { increment: priceSale } },
@@ -339,34 +375,29 @@ export async function POST(request: Request) {
             );
           }
 
-          providerOrderId = providerResult.orderId ? String(providerResult.orderId) : null;
-          orderStatus = "Processing";
+          if (providerResult.success) {
+            providerOrderId = providerResult.orderId ? String(providerResult.orderId) : null;
+            orderStatus = "Processing";
+            const saved = await updateOrderInAllServers(
+              invoice,
+              { order_id: providerOrderId, status: orderStatus },
+              userRegion
+            );
+            if (!saved) {
+              console.error(`[CRITICAL] Provider accepted order ${invoice}, but Mongo status update failed; pending record retained for reconciliation.`);
+              orderStatus = "Pending";
+            } else {
+              newOrder.order_id = providerOrderId;
+              newOrder.status = orderStatus;
+            }
+          } else {
+            // Keep the debit and pending record until an operator can reconcile a
+            // timeout/malformed response with the provider. Never refund blindly.
+            console.error(`[CRITICAL] Provider result for order ${invoice} is uncertain; pending record and reserved balance retained for reconciliation.`);
+          }
         }
 
         const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-
-        // Store into user's designated region MongoDB cluster
-        const userRegion = freshUser?.server_area || user.server_area || "SG";
-        const newOrder = await createOrderInMongo(
-          {
-            uuid_user: user.uuid,
-            uuid_api_provider: service.api_provider?.uuid || null,
-            service_id: service.service_id,
-            invoice,
-            order_id: providerOrderId,
-            amount: orderQuantity,
-            price_api: priceApi,
-            price_sale: priceSale,
-            target: target.trim(),
-            remains: orderQuantity,
-            start: 0,
-            refill: isServiceRefillEligible(service),
-            status: orderStatus,
-            callback_url: cleanCallbackUrl,
-            callback_status: cleanCallbackUrl ? "pending" : null,
-          },
-          userRegion
-        );
 
         // Realtime Pusher notification dispatch
         try {

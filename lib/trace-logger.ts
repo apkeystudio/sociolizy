@@ -34,68 +34,9 @@ export interface TraceLogQueryOptions {
   endDate?: string;
 }
 
-const SENSITIVE_KEYS = new Set([
-  "password",
-  "pass",
-  "pin",
-  "token",
-  "accesstoken",
-  "refreshtoken",
-  "sessiontoken",
-  "secret",
-  "secretkey",
-  "apikey",
-  "api_key",
-  "key",
-  "authorization",
-  "cookie",
-  "credential",
-  "privatekey",
-]);
+import { sanitizePayload } from "@/lib/payload-sanitizer";
 
-/**
- * Sanitizes arbitrary data by masking sensitive fields (passwords, tokens, keys)
- */
-export function sanitizePayload(data: any, depth = 0): any {
-  if (depth > 5) return "[Deep Object]";
-  if (data === null || data === undefined) return data;
-
-  if (typeof data === "string") {
-    if (data.length > 5000) {
-      return data.slice(0, 5000) + "... [truncated]";
-    }
-    return data;
-  }
-
-  if (typeof data !== "object") {
-    return data;
-  }
-
-  if (Array.isArray(data)) {
-    if (data.length > 50) {
-      const slice = data.slice(0, 50).map((item) => sanitizePayload(item, depth + 1));
-      slice.push(`... [${data.length - 50} more items]`);
-      return slice;
-    }
-    return data.map((item) => sanitizePayload(item, depth + 1));
-  }
-
-  const sanitized: Record<string, any> = {};
-  for (const [key, value] of Object.entries(data)) {
-    const lowerKey = key.toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (SENSITIVE_KEYS.has(lowerKey)) {
-      if (typeof value === "string" && value.length > 8) {
-        sanitized[key] = `${value.slice(0, 4)}***${value.slice(-3)}`;
-      } else {
-        sanitized[key] = "******";
-      }
-    } else {
-      sanitized[key] = sanitizePayload(value, depth + 1);
-    }
-  }
-
-  return sanitized;
-}
+export { sanitizePayload } from "@/lib/payload-sanitizer";
 
 /**
  * Extracts real client IP address from standard and reverse proxy headers

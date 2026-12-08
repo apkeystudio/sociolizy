@@ -86,6 +86,31 @@ test("provider order submission sends the documented payload and parses the orde
   }
 });
 
+test("provider transport failure is uncertain and does not retry order creation", async () => {
+  const originalFetch = globalThis.fetch;
+  let attempts = 0;
+  globalThis.fetch = async () => {
+    attempts += 1;
+    throw new Error("connection reset");
+  };
+
+  try {
+    const result = await submitOrderToProvider({
+      url: "https://provider.test/api",
+      apiKey: "secret",
+      serviceId: 7,
+      target: "https://example.test/post",
+      quantity: 10,
+    });
+
+    assert.equal(attempts, 1);
+    assert.equal(result.success, false);
+    assert.equal(result.uncertain, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("blog search API opts out of static prerendering before reading query parameters", () => {
   const source = readFileSync("app/api/blog/route.ts", "utf8");
   assert.match(source, /import \{[^}]*connection[^}]*\} from ["']next\/server["'];/);

@@ -5,7 +5,7 @@
  * - action: 'add' (Order placement)
  * - action: 'status' (Order status check)
  * - action: 'balance' (Provider balance check)
- * - Automatic fallback between multipart/form-data and application/x-www-form-urlencoded
+ * - Transport failures for order creation are marked uncertain; they are never retried automatically.
  */
 
 export interface CreateOrderParams {
@@ -21,6 +21,8 @@ export interface CreateOrderParams {
 
 export interface ProviderOrderResult {
   success: boolean;
+  /** The provider may have accepted the request, but its response was not confirmed. */
+  uncertain?: boolean;
   orderId?: string | number;
   error?: string;
   rawResponse?: any;
@@ -76,30 +78,7 @@ export async function submitOrderToProvider(
     });
   } catch (err: any) {
     clearTimeout(timeoutId);
-    // Fallback to application/x-www-form-urlencoded if multipart was rejected by server
-    try {
-      const urlParams = new URLSearchParams();
-      urlParams.append("key", cleanKey);
-      urlParams.append("action", "add");
-      urlParams.append("service", String(serviceId));
-      urlParams.append("link", target.trim());
-      urlParams.append("quantity", String(quantity));
-
-      if (customComments) urlParams.append("comments", customComments);
-      if (runs !== undefined) urlParams.append("runs", String(runs));
-      if (interval !== undefined) urlParams.append("interval", String(interval));
-
-      response = await fetch(cleanUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          "User-Agent": "Master-SMM-Engine/1.0",
-        },
-        body: urlParams.toString(),
-      });
-    } catch (fallbackErr: any) {
-      errorMsg = err?.message || fallbackErr?.message || "Koneksi ke server provider terputus";
-    }
+    errorMsg = err?.message || "Koneksi ke server provider terputus";
   } finally {
     clearTimeout(timeoutId);
   }
@@ -107,6 +86,7 @@ export async function submitOrderToProvider(
   if (!response) {
     return {
       success: false,
+      uncertain: true,
       error: errorMsg || "Gagal menghubungi server provider.",
     };
   }
@@ -119,6 +99,7 @@ export async function submitOrderToProvider(
   } catch {
     return {
       success: false,
+      uncertain: true,
       error: `Respon provider bukan JSON valid (HTTP ${response.status}): ${text.substring(0, 150)}`,
       rawResponse: text,
     };
@@ -156,6 +137,7 @@ export async function submitOrderToProvider(
 
   return {
     success: false,
+    uncertain: true,
     error: json.message || json.msg || "Respon provider tidak mengandung order ID.",
     rawResponse: json,
   };
