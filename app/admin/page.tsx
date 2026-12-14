@@ -170,31 +170,72 @@ export interface ChartDataPoint {
 }
 
 /**
- * Calculates a smooth SVG cubic bezier path string from a set of coordinate points.
+ * Builds a smooth, non-overshooting cubic bezier path using Fritsch–Carlson
+ * monotone interpolation. Unlike a naive Catmull-Rom spline, the curve never
+ * dips below zero or overshoots between two data points.
  */
-function getBezierPath(points: Array<{ x: number; y: number }>) {
-  if (points.length === 0) return "";
-  if (points.length === 1) return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i === 0 ? 0 : i - 1];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[i + 2 < points.length ? i + 2 : i + 1];
-
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-
-    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+function getSmoothPath(points: Array<{ x: number; y: number }>) {
+  const n = points.length;
+  if (n === 0) return "";
+  if (n === 1) return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  if (n === 2) {
+    return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)} L ${points[1].x.toFixed(1)} ${points[1].y.toFixed(1)}`;
   }
-  return d;
+
+  const dx: number[] = [];
+  const slopes: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const deltaX = points[i + 1].x - points[i].x;
+    dx.push(deltaX);
+    slopes.push(deltaX === 0 ? 0 : (points[i + 1].y - points[i].y) / deltaX);
+  }
+
+  const tangents: number[] = new Array(n);
+  tangents[0] = slopes[0];
+  tangents[n - 1] = slopes[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (slopes[i - 1] * slopes[i] <= 0) {
+      tangents[i] = 0;
+    } else {
+      const w1 = 2 * dx[i] + dx[i - 1];
+      const w2 = dx[i] + 2 * dx[i - 1];
+      tangents[i] = (w1 + w2) / (w1 / slopes[i - 1] + w2 / slopes[i]);
+    }
+  }
+
+  let path = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const cp1x = points[i].x + dx[i] / 3;
+    const cp1y = points[i].y + (tangents[i] * dx[i]) / 3;
+    const cp2x = points[i + 1].x - dx[i] / 3;
+    const cp2y = points[i + 1].y - (tangents[i + 1] * dx[i]) / 3;
+    path += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${points[i + 1].x.toFixed(1)} ${points[i + 1].y.toFixed(1)}`;
+  }
+  return path;
+}
+
+/** Rounds a value up to a "nice" tick step: 1, 2, 2.5, 5 or 10 × 10^n. */
+function niceTickStep(value: number) {
+  if (!Number.isFinite(value) || value <= 0) return 1;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(value)));
+  const normalized = value / magnitude;
+  const nice =
+    normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10;
+  return nice * magnitude;
+}
+
+/** Compact axis label e.g. $1.2k, $25, 12 */
+function formatAxisValue(value: number, decimals: number, currency: boolean) {
+  const prefix = currency ? "$" : "";
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) return `${prefix}${(value / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}M`;
+  if (abs >= 1_000) return `${prefix}${(value / 1_000).toFixed(abs >= 10_000 ? 0 : 1)}k`;
+  return `${prefix}${value.toFixed(decimals)}`;
 }
 
 /**
  * Interactive Real-Time Multi-Transaction Chart:
- * Displays SMM orders and member deposits.
+ * Displays SMM orders and member deposits over the last 7 days.
  */
 function RealtimeTransactionChart({
   chartData,
@@ -210,6 +251,21 @@ function RealtimeTransactionChart({
   const [metricMode, setMetricMode] = useState<"volume" | "count">("volume");
   const [activeSeries, setActiveSeries] = useState<"all" | "orders" | "deposits">("all");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [chartWidth, setChartWidth] = useState(0);
+  const chartRef = useRef<HTMLDivElement | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+
+  // Keep the SVG coordinate system in real pixels so labels/strokes stay crisp
+  // and the chart always fills its container edge to edge.
+  useEffect(() => {
+    const el = chartRef.current;
+    if (!el) return;
+    const update = () => setChartWidth(Math.round(el.getBoundingClientRect().width));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const points: ChartDataPoint[] = useMemo(() => {
     if (chartData && chartData.length > 0) return chartData;
@@ -228,94 +284,110 @@ function RealtimeTransactionChart({
     });
   }, [chartData]);
 
-  // 7-day cumulative totals
-  const total7dOrdersVol = useMemo(() => points.reduce((a: number, b: ChartDataPoint) => a + b.ordersVolume, 0), [points]);
-  const total7dOrdersCount = useMemo(() => points.reduce((a: number, b: ChartDataPoint) => a + b.ordersCount, 0), [points]);
-  const total7dDepVol = useMemo(() => points.reduce((a: number, b: ChartDataPoint) => a + b.depositsVolume, 0), [points]);
-  const total7dDepCount = useMemo(() => points.reduce((a: number, b: ChartDataPoint) => a + b.depositsCount, 0), [points]);
-  // Today totals
+  const totals = useMemo(
+    () =>
+      points.reduce(
+        (acc, pt) => ({
+          ordersVolume: acc.ordersVolume + pt.ordersVolume,
+          ordersCount: acc.ordersCount + pt.ordersCount,
+          depositsVolume: acc.depositsVolume + pt.depositsVolume,
+          depositsCount: acc.depositsCount + pt.depositsCount,
+        }),
+        { ordersVolume: 0, ordersCount: 0, depositsVolume: 0, depositsCount: 0 }
+      ),
+    [points]
+  );
+
   const lastPoint = points[points.length - 1];
   const todayDepVol = lastPoint ? lastPoint.depositsVolume : 0;
   const todayDepCount = lastPoint ? lastPoint.depositsCount : 0;
-  // SVG Dimension Constants
-  const padL = 60;
-  const padR = 25;
-  const padT = 20;
-  const padB = 35;
-  const svgW = 760;
-  const svgH = 220;
-  const plotW = svgW - padL - padR; // 675
-  const plotH = svgH - padT - padB; // 165
 
-  // Scaling maximum calculation
-  const maxVal = useMemo(() => {
-    let max = 0;
-    for (const pt of points) {
-      if (metricMode === "volume") {
-        if (activeSeries === "all" || activeSeries === "orders") max = Math.max(max, pt.ordersVolume);
-        if (activeSeries === "all" || activeSeries === "deposits") max = Math.max(max, pt.depositsVolume);
-      } else {
-        if (activeSeries === "all" || activeSeries === "orders") max = Math.max(max, pt.ordersCount);
-        if (activeSeries === "all" || activeSeries === "deposits") max = Math.max(max, pt.depositsCount);
-      }
-    }
-    const safeBase = metricMode === "volume" ? 25 : 5;
-    return Math.max(max * 1.25, safeBase);
-  }, [points, metricMode, activeSeries]);
+  const hasData =
+    totals.ordersVolume + totals.depositsVolume + totals.ordersCount + totals.depositsCount > 0;
+
+  // Canvas geometry (width follows the container, height follows the width)
+  const width = chartWidth > 0 ? chartWidth : 720;
+  const isCompact = width < 520;
+  const svgH = Math.min(320, Math.max(220, Math.round(width * 0.3)));
+  const padL = isCompact ? 46 : 58;
+  const padR = isCompact ? 12 : 18;
+  const padT = 16;
+  const padB = isCompact ? 30 : 34;
+  const plotW = Math.max(width - padL - padR, 10);
+  const plotH = svgH - padT - padB;
+  const baselineY = padT + plotH;
 
   const numPoints = points.length;
 
-  const orderCoords = useMemo(() => {
-    return points.map((pt, i) => {
-      const x = padL + (i / (numPoints - 1 || 1)) * plotW;
-      const val = metricMode === "volume" ? pt.ordersVolume : pt.ordersCount;
-      const y = padT + plotH - (Math.max(0, val) / maxVal) * plotH;
-      return { x, y, val, pt };
-    });
-  }, [points, metricMode, maxVal, numPoints, padL, plotW, padT, plotH]);
+  const { axisMax, ticks } = useMemo(() => {
+    let max = 0;
+    for (const pt of points) {
+      if (metricMode === "volume") {
+        if (activeSeries !== "deposits") max = Math.max(max, pt.ordersVolume);
+        if (activeSeries !== "orders") max = Math.max(max, pt.depositsVolume);
+      } else {
+        if (activeSeries !== "deposits") max = Math.max(max, pt.ordersCount);
+        if (activeSeries !== "orders") max = Math.max(max, pt.depositsCount);
+      }
+    }
 
-  const depositCoords = useMemo(() => {
-    return points.map((pt, i) => {
-      const x = padL + (i / (numPoints - 1 || 1)) * plotW;
-      const val = metricMode === "volume" ? pt.depositsVolume : pt.depositsCount;
-      const y = padT + plotH - (Math.max(0, val) / maxVal) * plotH;
-      return { x, y, val, pt };
+    const tickCount = 5;
+    const fallbackMax = metricMode === "volume" ? 10 : 4;
+    const step = niceTickStep(Math.max(max * 1.1, fallbackMax) / tickCount);
+    const axisMax = step * tickCount;
+    const decimals = step % 1 === 0 ? 0 : step < 0.1 ? 2 : 1;
+    const ticks = Array.from({ length: tickCount + 1 }, (_, i) => {
+      const value = axisMax - step * i;
+      return {
+        value,
+        y: padT + (plotH / tickCount) * i,
+        label: formatAxisValue(value, decimals, metricMode === "volume"),
+      };
     });
-  }, [points, metricMode, maxVal, numPoints, padL, plotW, padT, plotH]);
 
-  const orderLine = useMemo(() => getBezierPath(orderCoords), [orderCoords]);
-  const depositLine = useMemo(() => getBezierPath(depositCoords), [depositCoords]);
+    return { axisMax, ticks };
+  }, [points, metricMode, activeSeries, padT, plotH]);
+
+  const { orderCoords, depositCoords } = useMemo(() => {
+    const toCoords = (getValue: (pt: ChartDataPoint) => number) =>
+      points.map((pt, i) => {
+        const x = padL + (i / Math.max(numPoints - 1, 1)) * plotW;
+        const value = Math.max(0, getValue(pt));
+        const y = baselineY - (value / axisMax) * plotH;
+        return { x, y, value, pt };
+      });
+
+    return {
+      orderCoords: toCoords((pt) => (metricMode === "volume" ? pt.ordersVolume : pt.ordersCount)),
+      depositCoords: toCoords((pt) => (metricMode === "volume" ? pt.depositsVolume : pt.depositsCount)),
+    };
+  }, [points, metricMode, axisMax, numPoints, padL, plotW, baselineY, plotH]);
+
+  const orderLine = useMemo(() => getSmoothPath(orderCoords), [orderCoords]);
+  const depositLine = useMemo(() => getSmoothPath(depositCoords), [depositCoords]);
 
   const orderArea = useMemo(() => {
     if (orderCoords.length === 0) return "";
-    return `${orderLine} L ${orderCoords[orderCoords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${orderCoords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
-  }, [orderLine, orderCoords, padT, plotH]);
+    return `${orderLine} L ${orderCoords[orderCoords.length - 1].x.toFixed(1)} ${baselineY.toFixed(1)} L ${orderCoords[0].x.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+  }, [orderLine, orderCoords, baselineY]);
 
   const depositArea = useMemo(() => {
     if (depositCoords.length === 0) return "";
-    return `${depositLine} L ${depositCoords[depositCoords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${depositCoords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
-  }, [depositLine, depositCoords, padT, plotH]);
+    return `${depositLine} L ${depositCoords[depositCoords.length - 1].x.toFixed(1)} ${baselineY.toFixed(1)} L ${depositCoords[0].x.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+  }, [depositLine, depositCoords, baselineY]);
 
-  const yTicks = [0, 0.33, 0.66, 1.0].map((pct) => {
-    const val = maxVal * pct;
-    const y = padT + plotH - pct * plotH;
-    const label = metricMode === "volume"
-      ? `$${val >= 1000 ? `${(val / 1000).toFixed(1)}k` : Math.round(val)}`
-      : `${val >= 1000 ? `${(val / 1000).toFixed(1)}k` : Math.round(val)}`;
-    return { y, label };
-  });
-
-  const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const scale = svgW / rect.width;
-    const svgX = mouseX * scale;
+  const handlePointerX = (clientX: number) => {
+    const svg = svgRef.current;
+    if (!svg || numPoints === 0) return;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width === 0) return;
+    const svgX = ((clientX - rect.left) / rect.width) * width;
 
     let closestIdx = 0;
     let minDist = Infinity;
     for (let i = 0; i < numPoints; i++) {
-      const ptX = padL + (i / (numPoints - 1 || 1)) * plotW;
-      const dist = Math.abs(svgX - ptX);
+      const pointX = padL + (i / Math.max(numPoints - 1, 1)) * plotW;
+      const dist = Math.abs(svgX - pointX);
       if (dist < minDist) {
         minDist = dist;
         closestIdx = i;
@@ -325,13 +397,21 @@ function RealtimeTransactionChart({
   };
 
   const hoveredPoint = hoveredIndex !== null ? points[hoveredIndex] : null;
+  const hoveredX =
+    hoveredIndex !== null ? padL + (hoveredIndex / Math.max(numPoints - 1, 1)) * plotW : null;
+  const columnWidth = plotW / Math.max(numPoints - 1, 1);
+  const tooltipWidth = isCompact ? 176 : 200;
+  const tooltipLeft =
+    hoveredX !== null
+      ? Math.min(Math.max(hoveredX, tooltipWidth / 2 + 2), Math.max(width - tooltipWidth / 2 - 2, tooltipWidth / 2 + 2))
+      : 0;
 
   return (
     <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs space-y-5">
       {/* 1. Header Toolbar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
             <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -412,261 +492,339 @@ function RealtimeTransactionChart({
         </div>
       </div>
 
-      {/* 2. Top Summary KPI Cards for the 3 Categories */}
+      {/* 2. Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {/* Metric 1: SMM Orders */}
-        <div
+        <button
+          type="button"
           onClick={() => setActiveSeries(activeSeries === "orders" ? "all" : "orders")}
-          className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
+          className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col ${
             activeSeries === "orders" || activeSeries === "all"
               ? "bg-emerald-50/40 border-emerald-200/80 hover:border-emerald-300"
               : "bg-slate-50/50 border-slate-200/60 opacity-60 hover:opacity-100"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
                 <ShoppingCart className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs font-bold text-slate-800">Pesanan SMM</span>
+              <span className="text-xs font-bold text-slate-800 truncate">Pesanan SMM</span>
             </div>
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-1.5 py-0.5 rounded">
-              Hari ini: +{todayOrdersCount}
+            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-1.5 py-0.5 rounded whitespace-nowrap">
+              +{todayOrdersCount} hari ini
             </span>
           </div>
 
-          <div className="mt-2.5 flex items-baseline justify-between">
-            <span className="text-lg font-black text-slate-900 font-mono tracking-tight">
+          <div className="mt-3">
+            <div className="text-lg font-black text-slate-900 font-mono tracking-tight truncate">
               {formatUSD(todayOmset)}
-            </span>
-            <span className="text-[11px] text-slate-500 font-medium">
-              7 Hari: <span className="font-bold text-emerald-700">{formatUSD(total7dOrdersVol)}</span> ({total7dOrdersCount})
+            </div>
+            <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mt-0.5">
+              Omset hari ini
+            </div>
+          </div>
+
+          <div className="mt-2.5 pt-2 border-t border-emerald-200/60 flex items-center justify-between gap-2 text-[11px]">
+            <span className="text-slate-500 font-medium">7 hari</span>
+            <span className="font-bold text-emerald-700 font-mono truncate">
+              {formatUSD(totals.ordersVolume)}
+              <span className="text-slate-400 font-medium"> · {totals.ordersCount} order</span>
             </span>
           </div>
-        </div>
+        </button>
 
         {/* Metric 2: Cryptomus Deposits */}
-        <div
+        <button
+          type="button"
           onClick={() => setActiveSeries(activeSeries === "deposits" ? "all" : "deposits")}
-          className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
+          className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col ${
             activeSeries === "deposits" || activeSeries === "all"
               ? "bg-sky-50/40 border-sky-200/80 hover:border-sky-300"
               : "bg-slate-50/50 border-slate-200/60 opacity-60 hover:opacity-100"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shrink-0">
                 <Wallet className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs font-bold text-slate-800">Deposit Cryptomus</span>
+              <span className="text-xs font-bold text-slate-800 truncate">Deposit Cryptomus</span>
             </div>
-            <span className="text-[10px] font-bold text-sky-700 bg-sky-100/70 px-1.5 py-0.5 rounded">
-              Hari ini: +{todayDepCount}
+            <span className="text-[10px] font-bold text-sky-700 bg-sky-100/70 px-1.5 py-0.5 rounded whitespace-nowrap">
+              +{todayDepCount} hari ini
             </span>
           </div>
 
-          <div className="mt-2.5 flex items-baseline justify-between">
-            <span className="text-lg font-black text-slate-900 font-mono tracking-tight">
+          <div className="mt-3">
+            <div className="text-lg font-black text-slate-900 font-mono tracking-tight truncate">
               {formatUSD(todayDepVol)}
-            </span>
-            <span className="text-[11px] text-slate-500 font-medium">
-              7 Hari: <span className="font-bold text-sky-700">{formatUSD(total7dDepVol)}</span> ({total7dDepCount})
+            </div>
+            <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mt-0.5">
+              Deposit hari ini
+            </div>
+          </div>
+
+          <div className="mt-2.5 pt-2 border-t border-sky-200/60 flex items-center justify-between gap-2 text-[11px]">
+            <span className="text-slate-500 font-medium">7 hari</span>
+            <span className="font-bold text-sky-700 font-mono truncate">
+              {formatUSD(totals.depositsVolume)}
+              <span className="text-slate-400 font-medium"> · {totals.depositsCount} deposit</span>
             </span>
           </div>
-        </div>
+        </button>
 
+        {/* Metric 3: Combined 7-day total */}
+        <button
+          type="button"
+          onClick={() => setActiveSeries("all")}
+          className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col ${
+            activeSeries === "all"
+              ? "bg-slate-50 border-slate-300/80 hover:border-slate-400"
+              : "bg-slate-50/50 border-slate-200/60 opacity-60 hover:opacity-100"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-slate-900 border border-slate-900 flex items-center justify-center text-white shrink-0">
+                <BarChart3 className="w-3.5 h-3.5" />
+              </div>
+              <span className="text-xs font-bold text-slate-800 truncate">Total 7 Hari</span>
+            </div>
+            <span className="text-[10px] font-bold text-slate-600 bg-slate-200/70 px-1.5 py-0.5 rounded whitespace-nowrap">
+              {totals.ordersCount + totals.depositsCount} transaksi
+            </span>
+          </div>
+
+          <div className="mt-3">
+            <div className="text-lg font-black text-slate-900 font-mono tracking-tight truncate">
+              {formatUSD(totals.ordersVolume + totals.depositsVolume)}
+            </div>
+            <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mt-0.5">
+              Omset pesanan + deposit
+            </div>
+          </div>
+
+          <div className="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px]">
+            <span className="text-slate-500 font-medium">Pesanan</span>
+            <span className="font-bold text-emerald-700 font-mono truncate">
+              {formatUSD(totals.ordersVolume)}
+            </span>
+          </div>
+        </button>
       </div>
 
       {/* 3. Interactive SVG Chart Canvas */}
-      <div className="relative bg-slate-50/60 border border-slate-200/70 rounded-2xl p-3 sm:p-4 overflow-hidden">
-        {/* Floating Tooltip Bubble */}
-        {hoveredPoint && (
-          <div className="absolute top-3 right-4 z-20 bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl rounded-2xl p-3 text-xs pointer-events-none animate-in fade-in duration-100 min-w-[200px]">
-            <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wide border-b border-slate-100 pb-1 mb-2">
-              {hoveredPoint.dayName}, {hoveredPoint.label} ({hoveredPoint.date})
-            </div>
-            <div className="space-y-1.5 font-medium">
-              <div className="flex items-center justify-between gap-3 text-slate-700">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  <span>Pesanan SMM:</span>
-                </span>
-                <span className="font-mono font-bold text-slate-900">
-                  {metricMode === "volume"
-                    ? formatUSD(hoveredPoint.ordersVolume)
-                    : `${hoveredPoint.ordersCount} order`}
-                </span>
-              </div>
+      <div className="relative bg-slate-50/60 border border-slate-200/70 rounded-2xl p-2 sm:p-3">
+        <div ref={chartRef} className="relative w-full">
+          <svg
+            ref={svgRef}
+            viewBox={`0 0 ${width} ${svgH}`}
+            width={width}
+            height={svgH}
+            role="img"
+            aria-label="Grafik transaksi pesanan dan deposit 7 hari terakhir"
+            className="block w-full cursor-crosshair select-none touch-pan-y"
+            onMouseMove={(e) => handlePointerX(e.clientX)}
+            onMouseLeave={() => setHoveredIndex(null)}
+            onTouchStart={(e) => handlePointerX(e.touches[0].clientX)}
+            onTouchMove={(e) => handlePointerX(e.touches[0].clientX)}
+            onTouchEnd={() => setHoveredIndex(null)}
+          >
+            <defs>
+              <linearGradient id="orderGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#10b981" stopOpacity="0.32" />
+                <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
+              </linearGradient>
 
-              <div className="flex items-center justify-between gap-3 text-slate-700">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-sky-500" />
-                  <span>Deposit:</span>
-                </span>
-                <span className="font-mono font-bold text-slate-900">
-                  {metricMode === "volume"
-                    ? formatUSD(hoveredPoint.depositsVolume)
-                    : `${hoveredPoint.depositsCount} dep`}
-                </span>
-              </div>
+              <linearGradient id="depositGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.26" />
+                <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.02" />
+              </linearGradient>
+            </defs>
 
-              <div className="border-t border-slate-100 pt-1.5 mt-1 flex items-center justify-between text-slate-900 font-bold">
-                <span>Total Gabungan:</span>
-                <span className="font-mono text-emerald-700">
-                  {metricMode === "volume"
-                    ? formatUSD(hoveredPoint.ordersVolume + hoveredPoint.depositsVolume)
-                    : `${hoveredPoint.ordersCount + hoveredPoint.depositsCount} total`}
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <svg
-          viewBox={`0 0 ${svgW} ${svgH}`}
-          className="w-full h-56 sm:h-64 cursor-crosshair overflow-visible"
-          onMouseMove={handleSvgMouseMove}
-          onMouseLeave={() => setHoveredIndex(null)}
-        >
-          <defs>
-            {/* Emerald Gradient for SMM Orders */}
-            <linearGradient id="orderGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
-            </linearGradient>
-
-            {/* Sky Gradient for Deposits */}
-            <linearGradient id="depositGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.30" />
-              <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.0" />
-            </linearGradient>
-
-          </defs>
-
-          {/* Grid lines and Y-axis text */}
-          {yTicks.map((tick, idx) => (
-            <g key={idx}>
-              <line
-                x1={padL}
-                y1={tick.y}
-                x2={svgW - padR}
-                y2={tick.y}
-                stroke="#e2e8f0"
-                strokeDasharray="4 4"
-                strokeWidth="1"
-              />
-              <text
-                x={padL - 10}
-                y={tick.y + 4}
-                textAnchor="end"
-                className="text-[10px] fill-slate-400 font-mono font-medium"
-              >
-                {tick.label}
-              </text>
-            </g>
-          ))}
-
-          {/* Area Fills */}
-          {(activeSeries === "all" || activeSeries === "deposits") && depositArea && (
-            <path d={depositArea} fill="url(#depositGrad)" className="transition-all duration-300" />
-          )}
-
-          {(activeSeries === "all" || activeSeries === "orders") && orderArea && (
-            <path d={orderArea} fill="url(#orderGrad)" className="transition-all duration-300" />
-          )}
-
-          {/* Line Strokes */}
-          {(activeSeries === "all" || activeSeries === "deposits") && depositLine && (
-            <path
-              d={depositLine}
-              fill="none"
-              stroke="#0ea5e9"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="transition-all duration-300"
-            />
-          )}
-
-          {(activeSeries === "all" || activeSeries === "orders") && orderLine && (
-            <path
-              d={orderLine}
-              fill="none"
-              stroke="#10b981"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="transition-all duration-300"
-            />
-          )}
-
-          {/* Hover guideline */}
-          {hoveredIndex !== null && (
-            <line
-              x1={padL + (hoveredIndex / (numPoints - 1 || 1)) * plotW}
-              y1={padT}
-              x2={padL + (hoveredIndex / (numPoints - 1 || 1)) * plotW}
-              y2={padT + plotH}
-              stroke="#64748b"
-              strokeWidth="1.5"
-              strokeDasharray="3 3"
-            />
-          )}
-
-          {/* Data Points */}
-          {points.map((_, i) => {
-            const isHovered = hoveredIndex === i;
-            const oPt = orderCoords[i];
-            const dPt = depositCoords[i];
-            return (
-              <g key={i}>
-                {(activeSeries === "all" || activeSeries === "deposits") && dPt && (
-                  <circle
-                    cx={dPt.x}
-                    cy={dPt.y}
-                    r={isHovered ? 5.5 : 3.5}
-                    fill="#0ea5e9"
-                    stroke="#ffffff"
-                    strokeWidth="2"
-                    className="transition-all duration-150"
-                  />
-                )}
-
-                {(activeSeries === "all" || activeSeries === "orders") && oPt && (
-                  <circle
-                    cx={oPt.x}
-                    cy={oPt.y}
-                    r={isHovered ? 5.5 : 3.5}
-                    fill="#10b981"
-                    stroke="#ffffff"
-                    strokeWidth="2"
-                    className="transition-all duration-150"
-                  />
-                )}
+            {/* Horizontal grid + Y-axis labels */}
+            {ticks.map((tick, idx) => (
+              <g key={idx}>
+                <line
+                  x1={padL}
+                  y1={tick.y}
+                  x2={width - padR}
+                  y2={tick.y}
+                  stroke="#e2e8f0"
+                  strokeWidth="1"
+                  strokeDasharray={idx === ticks.length - 1 ? undefined : "4 4"}
+                />
+                <text
+                  x={padL - 8}
+                  y={tick.y + 3.5}
+                  textAnchor="end"
+                  fontSize={isCompact ? 9 : 10}
+                  className="fill-slate-400 font-mono font-medium"
+                >
+                  {tick.label}
+                </text>
               </g>
-            );
-          })}
+            ))}
 
-          {/* X-axis Date Labels */}
-          {points.map((pt, i) => {
-            const x = padL + (i / (numPoints - 1 || 1)) * plotW;
-            const isHovered = hoveredIndex === i;
-            return (
-              <text
-                key={i}
-                x={x}
-                y={padT + plotH + 20}
-                textAnchor="middle"
-                className={`text-[10px] font-medium transition-colors ${
-                  isHovered ? "fill-emerald-700 font-bold" : "fill-slate-400"
-                }`}
-              >
-                {pt.label}
-              </text>
-            );
-          })}
-        </svg>
+            {/* Hover column highlight */}
+            {hoveredX !== null && (
+              <rect
+                x={hoveredX - columnWidth / 2}
+                y={padT}
+                width={columnWidth}
+                height={plotH}
+                rx={6}
+                fill="#cbd5e1"
+                opacity={0.25}
+              />
+            )}
+
+            {/* Area fills */}
+            {(activeSeries === "all" || activeSeries === "deposits") && depositArea && (
+              <path d={depositArea} fill="url(#depositGrad)" />
+            )}
+
+            {(activeSeries === "all" || activeSeries === "orders") && orderArea && (
+              <path d={orderArea} fill="url(#orderGrad)" />
+            )}
+
+            {/* Line strokes */}
+            {(activeSeries === "all" || activeSeries === "deposits") && depositLine && (
+              <>
+                <path
+                  d={depositLine}
+                  fill="none"
+                  stroke="#0ea5e9"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </>
+            )}
+
+            {(activeSeries === "all" || activeSeries === "orders") && orderLine && (
+              <path
+                d={orderLine}
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+
+            {/* Data points */}
+            {points.map((_, i) => {
+              const isHovered = hoveredIndex === i;
+              const oPt = orderCoords[i];
+              const dPt = depositCoords[i];
+              return (
+                <g key={i}>
+                  {(activeSeries === "all" || activeSeries === "deposits") && dPt && (
+                    <circle
+                      cx={dPt.x}
+                      cy={dPt.y}
+                      r={isHovered ? 5 : 2.5}
+                      fill="#0ea5e9"
+                      stroke="#ffffff"
+                      strokeWidth={isHovered ? 2.5 : 1.5}
+                    />
+                  )}
+
+                  {(activeSeries === "all" || activeSeries === "orders") && oPt && (
+                    <circle
+                      cx={oPt.x}
+                      cy={oPt.y}
+                      r={isHovered ? 5 : 2.5}
+                      fill="#10b981"
+                      stroke="#ffffff"
+                      strokeWidth={isHovered ? 2.5 : 1.5}
+                    />
+                  )}
+                </g>
+              );
+            })}
+
+            {/* X-axis labels */}
+            {points.map((pt, i) => {
+              const x = padL + (i / Math.max(numPoints - 1, 1)) * plotW;
+              const isHovered = hoveredIndex === i;
+              return (
+                <text
+                  key={i}
+                  x={x}
+                  y={baselineY + (isCompact ? 17 : 20)}
+                  textAnchor="middle"
+                  fontSize={isCompact ? 9 : 10}
+                  className={`transition-colors ${
+                    isHovered ? "fill-emerald-700 font-bold" : "fill-slate-400 font-medium"
+                  }`}
+                >
+                  {pt.label}
+                </text>
+              );
+            })}
+          </svg>
+
+          {/* Follow-cursor tooltip */}
+          {hoveredPoint && (
+            <div
+              className="absolute top-1 z-20 bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl rounded-2xl p-3 text-xs pointer-events-none"
+              style={{ left: tooltipLeft, width: tooltipWidth, transform: "translateX(-50%)" }}
+            >
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wide border-b border-slate-100 pb-1 mb-1.5">
+                {hoveredPoint.dayName}, {hoveredPoint.label}
+              </div>
+              <div className="space-y-1.5 font-medium">
+                <div className="flex items-center justify-between gap-3 text-slate-700">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span>Pesanan</span>
+                  </span>
+                  <span className="font-mono font-bold text-slate-900">
+                    {metricMode === "volume"
+                      ? formatUSD(hoveredPoint.ordersVolume)
+                      : `${hoveredPoint.ordersCount} order`}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 text-slate-700">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-sky-500" />
+                    <span>Deposit</span>
+                  </span>
+                  <span className="font-mono font-bold text-slate-900">
+                    {metricMode === "volume"
+                      ? formatUSD(hoveredPoint.depositsVolume)
+                      : `${hoveredPoint.depositsCount} deposit`}
+                  </span>
+                </div>
+
+                <div className="border-t border-slate-100 pt-1.5 mt-1 flex items-center justify-between gap-3 text-slate-900 font-bold">
+                  <span>Total</span>
+                  <span className="font-mono text-emerald-700">
+                    {metricMode === "volume"
+                      ? formatUSD(hoveredPoint.ordersVolume + hoveredPoint.depositsVolume)
+                      : `${hoveredPoint.ordersCount + hoveredPoint.depositsCount} transaksi`}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Empty state */}
+          {!hasData && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 pointer-events-none">
+              <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400 shadow-xs">
+                <BarChart3 className="w-4 h-4" />
+              </div>
+              <p className="text-[11px] font-semibold text-slate-500">
+                Belum ada transaksi pada 7 hari terakhir
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
