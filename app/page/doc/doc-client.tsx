@@ -6,45 +6,165 @@ import {
   ChevronUp,
   ChevronDown,
   X,
-  Copy,
-  Check,
-  Code2,
-  Terminal,
-  Key,
-  Layers,
-  ArrowRight,
-  RotateCcw,
-  Sparkles,
-  Radio,
-  Globe,
-  AlertCircle,
-  Loader2,
   ExternalLink,
+  RotateCcw,
+  Radio,
 } from "lucide-react";
-import { Topbar, Navbar, Footer } from "@/app/layouts";
+
+import SiteShell from "@/app/components/site/site-shell";
+import CopyButton from "@/app/components/landing/copy-button";
 
 interface CardState {
   collapsed: boolean;
   dismissed: boolean;
 }
 
+type CardId =
+  | "overview"
+  | "order"
+  | "status"
+  | "multipleStatus"
+  | "callback"
+  | "services"
+  | "balance";
+
+const INITIAL_CARDS: Record<CardId, CardState> = {
+  overview: { collapsed: false, dismissed: false },
+  order: { collapsed: false, dismissed: false },
+  status: { collapsed: false, dismissed: false },
+  multipleStatus: { collapsed: false, dismissed: false },
+  callback: { collapsed: false, dismissed: false },
+  services: { collapsed: false, dismissed: false },
+  balance: { collapsed: false, dismissed: false },
+};
+
+/* ------------------------------------------------------------------ parts */
+
+function DocCard({
+  id,
+  title,
+  state,
+  onToggle,
+  onDismiss,
+  children,
+}: {
+  id: CardId;
+  title: string;
+  state: CardState;
+  onToggle: (id: CardId) => void;
+  onDismiss: (id: CardId) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <section id={id} className="card">
+      <div className="card__head">
+        <h2 className="card__title">{title}</h2>
+        <div className="card__tools">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => onToggle(id)}
+            title={state.collapsed ? "Expand" : "Collapse"}
+            aria-expanded={!state.collapsed}
+            aria-label={state.collapsed ? "Expand section" : "Collapse section"}
+          >
+            {state.collapsed ? (
+              <ChevronDown className="ico" />
+            ) : (
+              <ChevronUp className="ico" />
+            )}
+          </button>
+          <button
+            type="button"
+            className="icon-btn icon-btn--danger"
+            onClick={() => onDismiss(id)}
+            title="Close"
+            aria-label="Hide section"
+          >
+            <X className="ico" />
+          </button>
+        </div>
+      </div>
+
+      {!state.collapsed && <div className="card__body">{children}</div>}
+    </section>
+  );
+}
+
+function ParamTable({ rows }: { rows: Array<[React.ReactNode, React.ReactNode]> }) {
+  return (
+    <div className="table-wrap">
+      <table className="dtable">
+        <thead>
+          <tr>
+            <th className="t-label">Parameter</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([key, value], index) => (
+            <tr key={index}>
+              <td className="t-key">{key}</td>
+              <td>{value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function SpecTable({ rows }: { rows: Array<[React.ReactNode, React.ReactNode]> }) {
+  return (
+    <div className="table-wrap">
+      <table className="dtable">
+        <tbody>
+          {rows.map(([label, value], index) => (
+            <tr key={index}>
+              <td className="t-label">{label}</td>
+              <td>{value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function CodeBlock({
+  label,
+  code,
+  tall = false,
+}: {
+  label: string;
+  code: string;
+  tall?: boolean;
+}) {
+  return (
+    <div className={tall ? "code code--tall" : "code"}>
+      <div className="code__label">
+        <b>{label}</b>
+        <span className="code__tools">
+          <CopyButton value={code} label="Copy JSON" />
+        </span>
+      </div>
+      <pre className="code__block">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------- page */
+
 export default function ApiDocumentationPage() {
   const [origin, setOrigin] = useState("https://sociolizy.com");
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [orderMode, setOrderMode] = useState<"Default" | "Custom Comments">("Default");
+  const [orderMode, setOrderMode] = useState<"Default" | "Custom Comments">(
+    "Default"
+  );
   const [userApiKey, setUserApiKey] = useState<string | null>(null);
   const [showKey, setShowKey] = useState(false);
-
-  // State for cards (collapse and dismiss)
-  const [cards, setCards] = useState<Record<string, CardState>>({
-    overview: { collapsed: false, dismissed: false },
-    order: { collapsed: false, dismissed: false },
-    status: { collapsed: false, dismissed: false },
-    multipleStatus: { collapsed: false, dismissed: false },
-    callback: { collapsed: false, dismissed: false },
-    services: { collapsed: false, dismissed: false },
-    balance: { collapsed: false, dismissed: false },
-  });
+  const [cards, setCards] = useState<Record<CardId, CardState>>(INITIAL_CARDS);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -62,41 +182,23 @@ export default function ApiDocumentationPage() {
       .catch(() => {});
   }, []);
 
-  const toggleCollapse = (id: string) => {
+  const toggleCollapse = (id: CardId) => {
     setCards((prev) => ({
       ...prev,
       [id]: { ...prev[id], collapsed: !prev[id].collapsed },
     }));
   };
 
-  const dismissCard = (id: string) => {
+  const dismissCard = (id: CardId) => {
     setCards((prev) => ({
       ...prev,
       [id]: { ...prev[id], dismissed: true },
     }));
   };
 
-  const resetAllCards = () => {
-    setCards({
-      overview: { collapsed: false, dismissed: false },
-      order: { collapsed: false, dismissed: false },
-      status: { collapsed: false, dismissed: false },
-      multipleStatus: { collapsed: false, dismissed: false },
-      callback: { collapsed: false, dismissed: false },
-      services: { collapsed: false, dismissed: false },
-      balance: { collapsed: false, dismissed: false },
-    });
-  };
+  const resetAllCards = () => setCards(INITIAL_CARDS);
 
   const hasDismissedCards = Object.values(cards).some((c) => c.dismissed);
-
-  const copyToClipboard = (text: string, id: string) => {
-    if (navigator?.clipboard) {
-      navigator.clipboard.writeText(text);
-      setCopiedKey(id);
-      setTimeout(() => setCopiedKey(null), 2000);
-    }
-  };
 
   const apiUrl = `${origin}/api/v1`;
 
@@ -179,948 +281,309 @@ export default function ApiDocumentationPage() {
   "currency": "USD"
 }`;
 
+  const activeOrderResponse =
+    orderMode === "Default" ? orderDefaultResponse : orderCustomResponse;
+
   return (
-    <div className="min-h-screen bg-white text-slate-800 flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
-      {/* Topbar Announcement */}
-      <Topbar />
-
-      {/* Main Navigation Header */}
-      <Navbar />
-
-      {/* Hero Header */}
-      <section className="relative z-10 border-b border-slate-200 bg-white py-14 lg:py-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold mb-5">
-            <Sparkles className="w-4 h-4 text-emerald-600" />
-            <span>Developer REST API v1</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            API Documentation
-          </h1>
-
-          <p className="mt-4 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Integrate directly with our automated social media marketing infrastructure. Connect your panel, bot, or CRM seamlessly with full support for orders, refills, automated callbacks, and balance queries.
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>API Status: Online (99.98% Uptime)</span>
-            </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 shadow-xs">
-              <span>Endpoint:</span>
-              <code className="text-emerald-600 font-mono font-semibold">{apiUrl}</code>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Main Documentation Container */}
-      <main className="relative z-10 flex-1 py-12 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto w-full">
-        {hasDismissedCards && (
-          <div className="mb-6 p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs text-emerald-900">
-            <span>Some documentation sections are currently hidden.</span>
-            <button
-              onClick={resetAllCards}
-              className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded transition cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset All Sections
-            </button>
-          </div>
-        )}
-
-        <div className="space-y-6">
-          {/* CARD 1: API Documentation Overview */}
-          {!cards.overview.dismissed && (
-            <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden text-slate-800 transition-all">
-              {/* Card Header */}
-              <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 bg-white">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                  API Documentation
-                </h2>
-                <div className="flex items-center gap-3 text-slate-400">
-                  <button
-                    onClick={() => toggleCollapse("overview")}
-                    title={cards.overview.collapsed ? "Expand" : "Collapse"}
-                    className="hover:text-slate-700 transition p-1"
-                  >
-                    {cards.overview.collapsed ? (
-                      <ChevronDown className="w-4 h-4" />
-                    ) : (
-                      <ChevronUp className="w-4 h-4" />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => dismissCard("overview")}
-                    title="Close"
-                    className="hover:text-red-500 transition p-1"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+    <SiteShell>
+      <div className="pg-body">
+        <div className="container flow">
+          {hasDismissedCards && (
+            <div className="panel panel--accent">
+              <div className="filters__row">
+                <span>Some documentation sections are currently hidden.</span>
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={resetAllCards}
+                >
+                  <RotateCcw className="ico ico--sm" aria-hidden="true" />
+                  <span>Reset All Sections</span>
+                </button>
               </div>
-
-              {/* Card Content */}
-              {!cards.overview.collapsed && (
-                <div className="p-5 sm:p-6">
-                  <p className="text-xs sm:text-sm text-slate-700 font-medium mb-4">
-                    Note: Please read the API intructions carefully. Its your solo responsability what you add by our API.
-                  </p>
-
-                  <div className="overflow-x-auto rounded border border-slate-200">
-                    <table className="w-full text-left text-xs sm:text-sm">
-                      <tbody className="divide-y divide-slate-200">
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="w-1/3 py-3 px-4 font-normal text-slate-800 bg-[#fbfbfb]">
-                            HTTP Method
-                          </td>
-                          <td className="py-3 px-4 font-semibold text-slate-900">
-                            POST
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="w-1/3 py-3 px-4 font-normal text-slate-800 bg-[#fbfbfb]">
-                            Response format
-                          </td>
-                          <td className="py-3 px-4 text-slate-900">
-                            Json
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="w-1/3 py-3 px-4 font-normal text-slate-800 bg-[#fbfbfb]">
-                            API URL
-                          </td>
-                          <td className="py-3 px-4">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-blue-600 hover:underline font-mono text-xs sm:text-sm break-all">
-                                {apiUrl}
-                              </span>
-                              <button
-                                onClick={() => copyToClipboard(apiUrl, "api-url")}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded transition shrink-0"
-                              >
-                                {copiedKey === "api-url" ? (
-                                  <>
-                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                    <span className="text-emerald-700">Copied</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="w-3.5 h-3.5" />
-                                    <span>Copy</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="w-1/3 py-3 px-4 font-normal text-slate-800 bg-[#fbfbfb]">
-                            API Key
-                          </td>
-                          <td className="py-3 px-4">
-                            {userApiKey ? (
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono text-xs sm:text-sm text-slate-900 bg-slate-100 px-2.5 py-1 rounded border border-slate-200">
-                                  {showKey
-                                    ? userApiKey
-                                    : `${userApiKey.slice(0, 8)}••••••••••••••••`}
-                                </span>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <button
-                                    onClick={() => setShowKey(!showKey)}
-                                    className="px-2 py-1 text-xs text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded transition font-medium"
-                                  >
-                                    {showKey ? "Hide" : "Show"}
-                                  </button>
-                                  <button
-                                    onClick={() => copyToClipboard(userApiKey, "api-key")}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded transition"
-                                  >
-                                    {copiedKey === "api-key" ? (
-                                      <>
-                                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                        <span className="text-emerald-700">Copied</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Copy className="w-3.5 h-3.5" />
-                                        <span>Copy</span>
-                                      </>
-                                    )}
-                                  </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-slate-500 italic text-xs sm:text-sm">
-                                  Your personal API key
-                                </span>
-                                <Link
-                                  href="/auth/login"
-                                  className="text-xs text-emerald-600 hover:text-emerald-800 font-semibold underline underline-offset-2 shrink-0"
-                                >
-                                  Sign In to view Key
-                                </Link>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
-          {/* CARD 2: Place new Order */}
-          {!cards.order.dismissed && (
-            <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden text-slate-800 transition-all">
-              {/* Card Header */}
-              <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 bg-white">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                  Place new Order
-                </h2>
-                <div className="flex items-center gap-3 text-slate-400">
-                  <button
-                    onClick={() => toggleCollapse("order")}
-                    title={cards.order.collapsed ? "Expand" : "Collapse"}
-                    className="hover:text-slate-700 transition p-1"
+          <div className="doc-list">
+            {/* CARD 1: API Documentation Overview */}
+            {!cards.overview.dismissed && (
+              <DocCard
+                id="overview"
+                title="API Documentation"
+                state={cards.overview}
+                onToggle={toggleCollapse}
+                onDismiss={dismissCard}
+              >
+                <p className="doc__note">
+                  Note: Please read the API intructions carefully. Its your solo
+                  responsability what you add by our API.
+                </p>
+
+                <SpecTable
+                  rows={[
+                    ["HTTP Method", <b key="m">POST</b>],
+                    ["Response format", "Json"],
+                    [
+                      "API URL",
+                      <div className="doc__field" key="url">
+                        <span className="doc__value">{apiUrl}</span>
+                        <CopyButton value={apiUrl} label="Copy" />
+                      </div>,
+                    ],
+                    [
+                      "API Key",
+                      userApiKey ? (
+                        <div className="doc__field" key="key">
+                          <span className="doc__value">
+                            {showKey
+                              ? userApiKey
+                              : `${userApiKey.slice(0, 8)}••••••••••••••••`}
+                          </span>
+                          <button
+                            type="button"
+                            className="chip"
+                            onClick={() => setShowKey(!showKey)}
+                          >
+                            <span>{showKey ? "Hide" : "Show"}</span>
+                          </button>
+                          <CopyButton value={userApiKey} label="Copy" />
+                        </div>
+                      ) : (
+                        <div className="doc__field" key="key">
+                          <span className="muted">Your personal API key</span>
+                          <Link href="/auth/login" className="link">
+                            Sign In to view Key
+                          </Link>
+                        </div>
+                      ),
+                    ],
+                  ]}
+                />
+              </DocCard>
+            )}
+
+            {/* CARD 2: Place new Order */}
+            {!cards.order.dismissed && (
+              <DocCard
+                id="order"
+                title="Place new Order"
+                state={cards.order}
+                onToggle={toggleCollapse}
+                onDismiss={dismissCard}
+              >
+                <div className="field">
+                  <label htmlFor="order-mode">Order type</label>
+                  <select
+                    id="order-mode"
+                    className="select"
+                    value={orderMode}
+                    onChange={(e) =>
+                      setOrderMode(
+                        e.target.value as "Default" | "Custom Comments"
+                      )
+                    }
                   >
-                    {cards.order.collapsed ? (
-                      <ChevronDown className="w-4 h-4" />
-                    ) : (
-                      <ChevronUp className="w-4 h-4" />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => dismissCard("order")}
-                    title="Close"
-                    className="hover:text-red-500 transition p-1"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                    <option value="Default">Default</option>
+                    <option value="Custom Comments">Custom Comments</option>
+                  </select>
                 </div>
-              </div>
 
-              {/* Card Content */}
-              {!cards.order.collapsed && (
-                <div className="p-5 sm:p-6 space-y-5">
-                  {/* Mode Selector Dropdown */}
-                  <div>
-                    <select
-                      value={orderMode}
-                      onChange={(e) => setOrderMode(e.target.value as "Default" | "Custom Comments")}
-                      className="w-full sm:w-80 px-3.5 py-2 text-sm text-slate-800 bg-white border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer"
-                    >
-                      <option value="Default">Default</option>
-                      <option value="Custom Comments">Custom Comments</option>
-                    </select>
-                  </div>
-
-                  {/* Parameters Table */}
-                  <div className="overflow-x-auto rounded border border-slate-200">
-                    <table className="w-full text-left text-xs sm:text-sm">
-                      <thead>
-                        <tr className="bg-[#fcfcfc] border-b border-slate-200 text-slate-500 font-medium">
-                          <th className="py-2.5 px-4 w-1/3">Parameter</th>
-                          <th className="py-2.5 px-4">Description</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            key
-                          </td>
-                          <td className="py-3 px-4 text-slate-700">
-                            Your API key
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            action
-                          </td>
-                          <td className="py-3 px-4 text-slate-700 font-mono">
-                            add
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            service
-                          </td>
-                          <td className="py-3 px-4 text-slate-700">
-                            Service ID
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            link
-                          </td>
-                          <td className="py-3 px-4 text-slate-700">
-                            Link to page
-                          </td>
-                        </tr>
-
-                        {orderMode === "Default" ? (
-                          <>
-                            <tr className="hover:bg-slate-50/70 transition">
-                              <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                                quantity
-                              </td>
-                              <td className="py-3 px-4 text-slate-700">
-                                Needed quantity
-                              </td>
-                            </tr>
-                            <tr className="hover:bg-slate-50/70 transition">
-                              <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                                runs (optional)
-                              </td>
-                              <td className="py-3 px-4 text-slate-700">
-                                Runs to deliver
-                              </td>
-                            </tr>
-                            <tr className="hover:bg-slate-50/70 transition">
-                              <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                                interval (optional)
-                              </td>
-                              <td className="py-3 px-4 text-slate-700">
-                                Interval in minutes
-                              </td>
-                            </tr>
-                          </>
-                        ) : (
-                          <tr className="hover:bg-slate-50/70 transition">
-                            <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                              comments
-                            </td>
-                            <td className="py-3 px-4 text-slate-700 font-mono text-xs">
+                <ParamTable
+                  rows={[
+                    ["key", "Your API key"],
+                    ["action", <span className="mono" key="a">add</span>],
+                    ["service", "Service ID"],
+                    ["link", "Link to page"],
+                    ...(orderMode === "Default"
+                      ? ([
+                          ["quantity", "Needed quantity"],
+                          ["runs (optional)", "Runs to deliver"],
+                          ["interval (optional)", "Interval in minutes"],
+                        ] as Array<[React.ReactNode, React.ReactNode]>)
+                      : ([
+                          [
+                            "comments",
+                            <span className="mono" key="c">
                               Comments list separated by \r\n or \n
-                            </td>
-                          </tr>
-                        )}
+                            </span>,
+                          ],
+                        ] as Array<[React.ReactNode, React.ReactNode]>)),
+                    [
+                      <span className="flag" key="cb">
+                        callback (optional)
+                      </span>,
+                      "Callback URL to receive instant order status updates",
+                    ],
+                  ]}
+                />
 
-                        <tr className="hover:bg-slate-50/70 transition bg-emerald-50/30">
-                          <td className="py-3 px-4 font-mono font-medium text-emerald-700">
-                            callback (optional)
-                          </td>
-                          <td className="py-3 px-4 text-slate-700">
-                            Callback URL to receive instant order status updates
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
+                <CodeBlock label="Example response:" code={activeOrderResponse} />
+              </DocCard>
+            )}
 
-                  {/* Example Response */}
-                  <div className="pt-2">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                        Example response:
-                      </h3>
-                      <button
-                        onClick={() =>
-                          copyToClipboard(
-                            orderMode === "Default" ? orderDefaultResponse : orderCustomResponse,
-                            "order-response"
-                          )
-                        }
-                        className="text-xs text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 font-medium"
-                      >
-                        {copiedKey === "order-response" ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-emerald-700">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>Copy JSON</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
+            {/* CARD 3: Status Order */}
+            {!cards.status.dismissed && (
+              <DocCard
+                id="status"
+                title="Status Order"
+                state={cards.status}
+                onToggle={toggleCollapse}
+                onDismiss={dismissCard}
+              >
+                <ParamTable
+                  rows={[
+                    ["key", "Your API key"],
+                    ["action", <span className="mono" key="a">status</span>],
+                    ["order", "Order ID"],
+                  ]}
+                />
 
-                    <pre className="bg-[#202938] text-slate-100 rounded-md p-4 text-xs sm:text-sm font-mono overflow-x-auto leading-relaxed border border-slate-700/60 shadow-inner">
-                      <code>{orderMode === "Default" ? orderDefaultResponse : orderCustomResponse}</code>
-                    </pre>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+                <CodeBlock label="Example response:" code={statusResponse} />
+              </DocCard>
+            )}
 
-          {/* CARD 3: Status Order */}
-          {!cards.status.dismissed && (
-            <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden text-slate-800 transition-all">
-              {/* Card Header */}
-              <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 bg-white">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                  Status Order
-                </h2>
-                <div className="flex items-center gap-3 text-slate-400">
-                  <button
-                    onClick={() => toggleCollapse("status")}
-                    title={cards.status.collapsed ? "Expand" : "Collapse"}
-                    className="hover:text-slate-700 transition p-1"
-                  >
-                    {cards.status.collapsed ? (
-                      <ChevronDown className="w-4 h-4" />
-                    ) : (
-                      <ChevronUp className="w-4 h-4" />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => dismissCard("status")}
-                    title="Close"
-                    className="hover:text-red-500 transition p-1"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+            {/* CARD 4: Multiple Status Order */}
+            {!cards.multipleStatus.dismissed && (
+              <DocCard
+                id="multipleStatus"
+                title="Multiple Status Order"
+                state={cards.multipleStatus}
+                onToggle={toggleCollapse}
+                onDismiss={dismissCard}
+              >
+                <ParamTable
+                  rows={[
+                    ["key", "Your API key"],
+                    ["action", <span className="mono" key="a">status</span>],
+                    ["orders", "Order IDs separated by comma (e.g. 1,2,3)"],
+                  ]}
+                />
 
-              {/* Card Content */}
-              {!cards.status.collapsed && (
-                <div className="p-5 sm:p-6 space-y-5">
-                  {/* Parameters Table */}
-                  <div className="overflow-x-auto rounded border border-slate-200">
-                    <table className="w-full text-left text-xs sm:text-sm">
-                      <thead>
-                        <tr className="bg-[#fcfcfc] border-b border-slate-200 text-slate-500 font-medium">
-                          <th className="py-2.5 px-4 w-1/3">Parameter</th>
-                          <th className="py-2.5 px-4">Description</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            key
-                          </td>
-                          <td className="py-3 px-4 text-slate-700">
-                            Your API key
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            action
-                          </td>
-                          <td className="py-3 px-4 text-slate-700 font-mono">
-                            status
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            order
-                          </td>
-                          <td className="py-3 px-4 text-slate-700">
-                            Order ID
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
+                <CodeBlock
+                  label="Example response:"
+                  code={multipleStatusResponse}
+                />
+              </DocCard>
+            )}
 
-                  {/* Example Response */}
-                  <div className="pt-2">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                        Example response:
-                      </h3>
-                      <button
-                        onClick={() => copyToClipboard(statusResponse, "status-response")}
-                        className="text-xs text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 font-medium"
-                      >
-                        {copiedKey === "status-response" ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-emerald-700">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>Copy JSON</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
+            {/* CARD: Order Callback */}
+            {!cards.callback.dismissed && (
+              <DocCard
+                id="callback"
+                title="Order Callback"
+                state={cards.callback}
+                onToggle={toggleCollapse}
+                onDismiss={dismissCard}
+              >
+                <SpecTable
+                  rows={[
+                    ["HTTP Method", <b key="m">POST</b>],
+                    [
+                      "Response format",
+                      <span className="mono" key="f">
+                        application/json
+                      </span>,
+                    ],
+                    [
+                      "Headers",
+                      <div className="flow flow--xs" key="h">
+                        <span className="mono">
+                          <span className="flag">User-Agent:</span>{" "}
+                          Master-SMM-Webhook-Engine/1.0
+                        </span>
+                        <span className="mono">
+                          <span className="flag">X-SMM-Event:</span>{" "}
+                          order.updated
+                        </span>
+                        <span className="mono">
+                          <span className="flag">X-SMM-Signature:</span>{" "}
+                          HMAC-SHA256 signature
+                        </span>
+                      </div>,
+                    ],
+                    [
+                      "Setup",
+                      <span key="s">
+                        Pass <span className="mono flag">callback</span>{" "}
+                        parameter in <span className="mono">action=add</span>, or
+                        configure your default Callback URL below.
+                      </span>,
+                    ],
+                  ]}
+                />
 
-                    <pre className="bg-[#202938] text-slate-100 rounded-md p-4 text-xs sm:text-sm font-mono overflow-x-auto leading-relaxed border border-slate-700/60 shadow-inner">
-                      <code>{statusResponse}</code>
-                    </pre>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+                <CodeBlock label="Example payload:" code={webhookPayloadExample} />
 
-          {/* CARD 4: Multiple Status Order */}
-          {!cards.multipleStatus.dismissed && (
-            <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden text-slate-800 transition-all">
-              {/* Card Header */}
-              <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 bg-white">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                  Multiple Status Order
-                </h2>
-                <div className="flex items-center gap-3 text-slate-400">
-                  <button
-                    onClick={() => toggleCollapse("multipleStatus")}
-                    title={cards.multipleStatus.collapsed ? "Expand" : "Collapse"}
-                    className="hover:text-slate-700 transition p-1"
-                  >
-                    {cards.multipleStatus.collapsed ? (
-                      <ChevronDown className="w-4 h-4" />
-                    ) : (
-                      <ChevronUp className="w-4 h-4" />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => dismissCard("multipleStatus")}
-                    title="Close"
-                    className="hover:text-red-500 transition p-1"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+                <CodeBlock
+                  label="Expected response (HTTP 200 OK):"
+                  code={webhookClientResponse}
+                />
 
-              {/* Card Content */}
-              {!cards.multipleStatus.collapsed && (
-                <div className="p-5 sm:p-6 space-y-5">
-                  {/* Parameters Table */}
-                  <div className="overflow-x-auto rounded border border-slate-200">
-                    <table className="w-full text-left text-xs sm:text-sm">
-                      <thead>
-                        <tr className="bg-[#fcfcfc] border-b border-slate-200 text-slate-500 font-medium">
-                          <th className="py-2.5 px-4 w-1/3">Parameter</th>
-                          <th className="py-2.5 px-4">Description</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            key
-                          </td>
-                          <td className="py-3 px-4 text-slate-700">
-                            Your API key
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            action
-                          </td>
-                          <td className="py-3 px-4 text-slate-700 font-mono">
-                            status
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            orders
-                          </td>
-                          <td className="py-3 px-4 text-slate-700">
-                            Order IDs separated by comma (e.g. 1,2,3)
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Example Response */}
-                  <div className="pt-2">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                        Example response:
-                      </h3>
-                      <button
-                        onClick={() => copyToClipboard(multipleStatusResponse, "mult-status-response")}
-                        className="text-xs text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 font-medium"
-                      >
-                        {copiedKey === "mult-status-response" ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-emerald-700">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>Copy JSON</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    <pre className="bg-[#202938] text-slate-100 rounded-md p-4 text-xs sm:text-sm font-mono overflow-x-auto leading-relaxed border border-slate-700/60 shadow-inner">
-                      <code>{multipleStatusResponse}</code>
-                    </pre>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* CARD: Order Callback */}
-          {!cards.callback.dismissed && (
-            <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden text-slate-800 transition-all">
-              {/* Card Header */}
-              <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 bg-white">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                  Order Callback
-                </h2>
-                <div className="flex items-center gap-3 text-slate-400">
-                  <button
-                    onClick={() => toggleCollapse("callback")}
-                    title={cards.callback.collapsed ? "Expand" : "Collapse"}
-                    className="hover:text-slate-700 transition p-1"
-                  >
-                    {cards.callback.collapsed ? (
-                      <ChevronDown className="w-4 h-4" />
-                    ) : (
-                      <ChevronUp className="w-4 h-4" />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => dismissCard("callback")}
-                    title="Close"
-                    className="hover:text-red-500 transition p-1"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Card Content */}
-              {!cards.callback.collapsed && (
-                <div className="p-5 sm:p-6 space-y-5">
-                  {/* Specifications Table */}
-                  <div className="overflow-x-auto rounded border border-slate-200">
-                    <table className="w-full text-left text-xs sm:text-sm">
-                      <tbody className="divide-y divide-slate-200">
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="w-1/3 py-3 px-4 font-normal text-slate-800 bg-[#fbfbfb]">
-                            HTTP Method
-                          </td>
-                          <td className="py-3 px-4 font-semibold text-slate-900">
-                            POST
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="w-1/3 py-3 px-4 font-normal text-slate-800 bg-[#fbfbfb]">
-                            Response format
-                          </td>
-                          <td className="py-3 px-4 font-mono text-slate-900">
-                            application/json
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="w-1/3 py-3 px-4 font-normal text-slate-800 bg-[#fbfbfb]">
-                            Headers
-                          </td>
-                          <td className="py-3 px-4 space-y-1">
-                            <div className="font-mono text-xs text-slate-800">
-                              <span className="text-emerald-600 font-semibold">User-Agent:</span> Master-SMM-Webhook-Engine/1.0
-                            </div>
-                            <div className="font-mono text-xs text-slate-800">
-                              <span className="text-emerald-600 font-semibold">X-SMM-Event:</span> order.updated
-                            </div>
-                            <div className="font-mono text-xs text-slate-800">
-                              <span className="text-emerald-600 font-semibold">X-SMM-Signature:</span> HMAC-SHA256 signature
-                            </div>
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="w-1/3 py-3 px-4 font-normal text-slate-800 bg-[#fbfbfb]">
-                            Setup
-                          </td>
-                          <td className="py-3 px-4 text-slate-700 space-y-1">
-                            <div>
-                              Pass <code className="text-emerald-600 font-mono font-semibold">callback</code> parameter in <code className="font-mono text-xs">action=add</code>, or configure your default Callback URL below.
-                            </div>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Webhook JSON Payload Example */}
-                  <div className="pt-2">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                        Example payload:
-                      </h3>
-                      <button
-                        onClick={() => copyToClipboard(webhookPayloadExample, "webhook-payload")}
-                        className="text-xs text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 font-medium"
-                      >
-                        {copiedKey === "webhook-payload" ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-emerald-700">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>Copy JSON</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    <pre className="bg-[#202938] text-slate-100 rounded-md p-4 text-xs sm:text-sm font-mono overflow-x-auto leading-relaxed border border-slate-700/60 shadow-inner">
-                      <code>{webhookPayloadExample}</code>
-                    </pre>
-                  </div>
-
-                  {/* Expected Response */}
-                  <div className="pt-2">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                        Expected response (HTTP 200 OK):
-                      </h3>
-                      <button
-                        onClick={() => copyToClipboard(webhookClientResponse, "webhook-response")}
-                        className="text-xs text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 font-medium"
-                      >
-                        {copiedKey === "webhook-response" ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-emerald-700">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>Copy JSON</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    <pre className="bg-[#202938] text-slate-100 rounded-md p-4 text-xs sm:text-sm font-mono overflow-x-auto leading-relaxed border border-slate-700/60 shadow-inner">
-                      <code>{webhookClientResponse}</code>
-                    </pre>
-                  </div>
-
-                  {/* Webhook Configuration Note */}
-                  <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                    <div>
-                      <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                        <Radio className="w-4 h-4 text-emerald-600" />
-                        <span>Webhook &amp; Callback Configuration</span>
-                      </div>
-                      <p className="text-slate-600 mt-0.5">
-                        Webhook callback URLs and connectivity test pings can be configured directly in your Member Account settings.
-                      </p>
-                    </div>
-                    <Link
-                      href="/member/account"
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-md transition shrink-0 cursor-pointer shadow-xs"
-                    >
+                <div className="panel panel--accent">
+                  <span className="panel__title">
+                    <Radio className="ico ico--sm" aria-hidden="true" />
+                    Webhook &amp; Callback Configuration
+                  </span>
+                  <p>
+                    Webhook callback URLs and connectivity test pings can be
+                    configured directly in your Member Account settings.
+                  </p>
+                  <div>
+                    <Link href="/member/account" className="btn btn--ink btn--sm">
                       <span>Manage in Account</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
+                      <ExternalLink className="ico ico--sm" aria-hidden="true" />
                     </Link>
                   </div>
                 </div>
-              )}
-            </div>
-          )}
+              </DocCard>
+            )}
 
-          {/* CARD 5: Services Lists */}
-          {!cards.services.dismissed && (
-            <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden text-slate-800 transition-all">
-              {/* Card Header */}
-              <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 bg-white">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                  Services Lists
-                </h2>
-                <div className="flex items-center gap-3 text-slate-400">
-                  <button
-                    onClick={() => toggleCollapse("services")}
-                    title={cards.services.collapsed ? "Expand" : "Collapse"}
-                    className="hover:text-slate-700 transition p-1"
-                  >
-                    {cards.services.collapsed ? (
-                      <ChevronDown className="w-4 h-4" />
-                    ) : (
-                      <ChevronUp className="w-4 h-4" />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => dismissCard("services")}
-                    title="Close"
-                    className="hover:text-red-500 transition p-1"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+            {/* CARD 5: Services Lists */}
+            {!cards.services.dismissed && (
+              <DocCard
+                id="services"
+                title="Services Lists"
+                state={cards.services}
+                onToggle={toggleCollapse}
+                onDismiss={dismissCard}
+              >
+                <ParamTable
+                  rows={[
+                    ["key", "Your API key"],
+                    ["action", <span className="mono" key="a">services</span>],
+                  ]}
+                />
 
-              {/* Card Content */}
-              {!cards.services.collapsed && (
-                <div className="p-5 sm:p-6 space-y-5">
-                  {/* Parameters Table */}
-                  <div className="overflow-x-auto rounded border border-slate-200">
-                    <table className="w-full text-left text-xs sm:text-sm">
-                      <thead>
-                        <tr className="bg-[#fcfcfc] border-b border-slate-200 text-slate-500 font-medium">
-                          <th className="py-2.5 px-4 w-1/3">Parameter</th>
-                          <th className="py-2.5 px-4">Description</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            key
-                          </td>
-                          <td className="py-3 px-4 text-slate-700">
-                            Your API key
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            action
-                          </td>
-                          <td className="py-3 px-4 text-slate-700 font-mono">
-                            services
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
+                <CodeBlock
+                  label="Example response:"
+                  code={servicesResponse}
+                  tall
+                />
+              </DocCard>
+            )}
 
-                  {/* Example Response */}
-                  <div className="pt-2">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                        Example response:
-                      </h3>
-                      <button
-                        onClick={() => copyToClipboard(servicesResponse, "services-response")}
-                        className="text-xs text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 font-medium"
-                      >
-                        {copiedKey === "services-response" ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-emerald-700">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>Copy JSON</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
+            {/* CARD 6: User Balance */}
+            {!cards.balance.dismissed && (
+              <DocCard
+                id="balance"
+                title="User Balance"
+                state={cards.balance}
+                onToggle={toggleCollapse}
+                onDismiss={dismissCard}
+              >
+                <ParamTable
+                  rows={[
+                    ["key", "Your API key"],
+                    ["action", <span className="mono" key="a">balance</span>],
+                  ]}
+                />
 
-                    <pre className="bg-[#202938] text-slate-100 rounded-md p-4 text-xs sm:text-sm font-mono overflow-x-auto leading-relaxed border border-slate-700/60 shadow-inner max-h-[380px]">
-                      <code>{servicesResponse}</code>
-                    </pre>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* CARD 6: User Balance */}
-          {!cards.balance.dismissed && (
-            <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden text-slate-800 transition-all">
-              {/* Card Header */}
-              <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 bg-white">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                  User Balance
-                </h2>
-                <div className="flex items-center gap-3 text-slate-400">
-                  <button
-                    onClick={() => toggleCollapse("balance")}
-                    title={cards.balance.collapsed ? "Expand" : "Collapse"}
-                    className="hover:text-slate-700 transition p-1"
-                  >
-                    {cards.balance.collapsed ? (
-                      <ChevronDown className="w-4 h-4" />
-                    ) : (
-                      <ChevronUp className="w-4 h-4" />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => dismissCard("balance")}
-                    title="Close"
-                    className="hover:text-red-500 transition p-1"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Card Content */}
-              {!cards.balance.collapsed && (
-                <div className="p-5 sm:p-6 space-y-5">
-                  {/* Parameters Table */}
-                  <div className="overflow-x-auto rounded border border-slate-200">
-                    <table className="w-full text-left text-xs sm:text-sm">
-                      <thead>
-                        <tr className="bg-[#fcfcfc] border-b border-slate-200 text-slate-500 font-medium">
-                          <th className="py-2.5 px-4 w-1/3">Parameter</th>
-                          <th className="py-2.5 px-4">Description</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            key
-                          </td>
-                          <td className="py-3 px-4 text-slate-700">
-                            Your API key
-                          </td>
-                        </tr>
-                        <tr className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                            action
-                          </td>
-                          <td className="py-3 px-4 text-slate-700 font-mono">
-                            balance
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Example Response */}
-                  <div className="pt-2">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                        Example response:
-                      </h3>
-                      <button
-                        onClick={() => copyToClipboard(balanceResponse, "balance-response")}
-                        className="text-xs text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 font-medium"
-                      >
-                        {copiedKey === "balance-response" ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-emerald-700">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>Copy JSON</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    <pre className="bg-[#202938] text-slate-100 rounded-md p-4 text-xs sm:text-sm font-mono overflow-x-auto leading-relaxed border border-slate-700/60 shadow-inner">
-                      <code>{balanceResponse}</code>
-                    </pre>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+                <CodeBlock label="Example response:" code={balanceResponse} />
+              </DocCard>
+            )}
+          </div>
         </div>
-      </main>
-
-      {/* Footer */}
-      <Footer />
-    </div>
+      </div>
+    </SiteShell>
   );
 }

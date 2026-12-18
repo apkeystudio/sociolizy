@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import { Check, Copy, Info, AlertTriangle, Lightbulb } from "lucide-react";
 
 interface MarkdownViewProps {
@@ -10,7 +9,9 @@ interface MarkdownViewProps {
 }
 
 /**
- * A robust, safe, dependency-free Markdown renderer tailored for Next.js App Router & Tailwind CSS.
+ * A robust, safe, dependency-free Markdown renderer tailored for Next.js App Router.
+ * Styling comes from the shared content-page layer (app/site-pages.css) so articles
+ * match the landing design language.
  */
 export default function MarkdownView({ content, className = "" }: MarkdownViewProps) {
   const [copiedCodeIndex, setCopiedCodeIndex] = React.useState<number | null>(null);
@@ -24,7 +25,6 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
   // Helper to parse inline markdown (bold, italic, code, link)
   const renderInline = (text: string): React.ReactNode[] => {
     const nodes: React.ReactNode[] = [];
-    let remaining = text;
     let keyIdx = 0;
 
     // Pattern for inline code, links, images, bold, italic, strikethrough
@@ -44,31 +44,28 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
       if (fullMatch.startsWith("`") && fullMatch.endsWith("`")) {
         // Inline code
         nodes.push(
-          <code
-            key={`code-${keyIdx++}`}
-            className="px-1.5 py-0.5 rounded-md bg-slate-100 text-emerald-800 text-xs sm:text-sm font-mono font-medium border border-slate-200"
-          >
+          <code key={`code-${keyIdx++}`} className="md-inline">
             {fullMatch.slice(1, -1)}
           </code>
         );
       } else if (fullMatch.startsWith("**") || fullMatch.startsWith("__")) {
         // Bold
         nodes.push(
-          <strong key={`b-${keyIdx++}`} className="font-bold text-slate-900">
+          <strong key={`b-${keyIdx++}`}>
             {fullMatch.slice(2, -2)}
           </strong>
         );
       } else if (fullMatch.startsWith("*") || fullMatch.startsWith("_")) {
         // Italic
         nodes.push(
-          <em key={`i-${keyIdx++}`} className="italic">
+          <em key={`i-${keyIdx++}`}>
             {fullMatch.slice(1, -1)}
           </em>
         );
       } else if (fullMatch.startsWith("~~")) {
         // Strikethrough
         nodes.push(
-          <del key={`del-${keyIdx++}`} className="line-through text-slate-400">
+          <del key={`del-${keyIdx++}`}>
             {fullMatch.slice(2, -2)}
           </del>
         );
@@ -83,7 +80,6 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
             href={linkUrl}
             target={isExternal ? "_blank" : undefined}
             rel={isExternal ? "noopener noreferrer" : undefined}
-            className="font-medium text-emerald-600 hover:text-emerald-700 underline decoration-emerald-300 underline-offset-2 transition-colors"
           >
             {linkText}
           </a>
@@ -132,31 +128,28 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
         const codeIdx = blockKey;
 
         blocks.push(
-          <div
-            key={`block-${blockKey++}`}
-            className="relative my-6 rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 text-slate-100 shadow-md group"
-          >
-            <div className="flex items-center justify-between px-4 py-2 bg-slate-950/70 border-b border-slate-800/80 text-xs text-slate-400">
-              <span className="font-mono uppercase tracking-wider text-[11px]">{lang}</span>
+          <div key={`block-${blockKey++}`} className="md-code">
+            <div className="md-code__bar">
+              <span>{lang}</span>
               <button
                 type="button"
                 onClick={() => handleCopyCode(rawCode, codeIdx)}
-                className="flex items-center gap-1.5 px-2 py-1 rounded hover:bg-slate-800 text-slate-300 transition-colors text-[11px]"
+                className="md-code__copy"
               >
                 {copiedCodeIndex === codeIdx ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-emerald-400 font-medium">Tersalin</span>
+                    <Check className="ico ico--sm" aria-hidden="true" />
+                    <span>Tersalin</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="ico ico--sm" aria-hidden="true" />
                     <span>Salin</span>
                   </>
                 )}
               </button>
             </div>
-            <pre className="p-4 overflow-x-auto text-xs sm:text-sm font-mono leading-relaxed">
+            <pre className="md-code__pre">
               <code>{rawCode}</code>
             </pre>
           </div>
@@ -177,41 +170,25 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
 
           if (level === 1) {
             blocks.push(
-              <h1
-                id={id}
-                key={`block-${blockKey++}`}
-                className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-8 mb-4 tracking-tight scroll-mt-20"
-              >
+              <h1 id={id} key={`block-${blockKey++}`}>
                 {renderInline(text)}
               </h1>
             );
           } else if (level === 2) {
             blocks.push(
-              <h2
-                id={id}
-                key={`block-${blockKey++}`}
-                className="text-xl sm:text-2xl font-bold text-slate-900 mt-7 mb-3 tracking-tight pb-2 border-b border-slate-100 scroll-mt-20"
-              >
+              <h2 id={id} key={`block-${blockKey++}`}>
                 {renderInline(text)}
               </h2>
             );
           } else if (level === 3) {
             blocks.push(
-              <h3
-                id={id}
-                key={`block-${blockKey++}`}
-                className="text-lg sm:text-xl font-bold text-slate-800 mt-6 mb-2.5 tracking-tight scroll-mt-20"
-              >
+              <h3 id={id} key={`block-${blockKey++}`}>
                 {renderInline(text)}
               </h3>
             );
           } else {
             blocks.push(
-              <h4
-                id={id}
-                key={`block-${blockKey++}`}
-                className="text-base sm:text-lg font-semibold text-slate-800 mt-5 mb-2 scroll-mt-20"
-              >
+              <h4 id={id} key={`block-${blockKey++}`}>
                 {renderInline(text)}
               </h4>
             );
@@ -237,31 +214,26 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
 
         if (isTip || isWarning || isNote) {
           const cleanQuote = fullQuote.replace(/^\[!(TIP|WARNING|CAUTION|NOTE|IMPORTANT)\]\s*/i, "");
-          const bgClass = isTip
-            ? "bg-emerald-50/90 border-emerald-500 text-emerald-900"
+          const panelClass = isTip
+            ? "panel panel--accent"
             : isWarning
-            ? "bg-amber-50/90 border-amber-500 text-amber-900"
-            : "bg-blue-50/90 border-blue-500 text-blue-900";
+            ? "panel panel--warn"
+            : "panel";
 
           const Icon = isTip ? Lightbulb : isWarning ? AlertTriangle : Info;
 
           blocks.push(
             <div
               key={`block-${blockKey++}`}
-              className={`my-5 p-4 rounded-2xl border-l-4 shadow-2xs ${bgClass} flex items-start gap-3`}
+              className={`md-callout ${panelClass}`}
             >
-              <Icon className="w-5 h-5 shrink-0 mt-0.5 opacity-80" />
-              <div className="text-sm leading-relaxed flex-1">
-                {renderInline(cleanQuote)}
-              </div>
+              <Icon className="ico ico--lg" aria-hidden="true" />
+              <div>{renderInline(cleanQuote)}</div>
             </div>
           );
         } else {
           blocks.push(
-            <blockquote
-              key={`block-${blockKey++}`}
-              className="my-5 pl-4 border-l-4 border-emerald-500 italic text-slate-700 bg-slate-50/70 py-2.5 pr-4 rounded-r-xl"
-            >
+            <blockquote key={`block-${blockKey++}`}>
               {renderInline(fullQuote)}
             </blockquote>
           );
@@ -277,14 +249,9 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
           i++;
         }
         blocks.push(
-          <ul
-            key={`block-${blockKey++}`}
-            className="my-4 space-y-2 list-disc list-outside pl-6 text-slate-700 leading-relaxed text-sm sm:text-base marker:text-emerald-500"
-          >
+          <ul key={`block-${blockKey++}`}>
             {listItems.map((item, idx) => (
-              <li key={idx} className="pl-1">
-                {renderInline(item)}
-              </li>
+              <li key={idx}>{renderInline(item)}</li>
             ))}
           </ul>
         );
@@ -299,14 +266,9 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
           i++;
         }
         blocks.push(
-          <ol
-            key={`block-${blockKey++}`}
-            className="my-4 space-y-2 list-decimal list-outside pl-6 text-slate-700 leading-relaxed text-sm sm:text-base marker:font-semibold marker:text-slate-800"
-          >
+          <ol key={`block-${blockKey++}`}>
             {listItems.map((item, idx) => (
-              <li key={idx} className="pl-1">
-                {renderInline(item)}
-              </li>
+              <li key={idx}>{renderInline(item)}</li>
             ))}
           </ol>
         );
@@ -319,20 +281,15 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
         const alt = imgMatch[1];
         const src = imgMatch[2];
         blocks.push(
-          <figure key={`block-${blockKey++}`} className="my-6">
-            <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-100 shadow-xs">
+          <figure key={`block-${blockKey++}`} className="md-figure">
+            <div className="md-figure__frame">
               <img
                 src={src}
                 alt={alt || "Blog image"}
-                className="w-full h-full object-cover"
                 loading="lazy"
               />
             </div>
-            {alt && (
-              <figcaption className="text-center text-xs text-slate-500 mt-2 italic">
-                {alt}
-              </figcaption>
-            )}
+            {alt && <figcaption className="md-figure__cap">{alt}</figcaption>}
           </figure>
         );
         i++;
@@ -358,24 +315,20 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
           const rows = tableLines.slice(2).map(parseRow);
 
           blocks.push(
-            <div key={`block-${blockKey++}`} className="my-6 overflow-x-auto rounded-2xl border border-slate-200 shadow-2xs">
-              <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                <thead className="bg-slate-100 text-slate-800 font-semibold border-b border-slate-200">
+            <div key={`block-${blockKey++}`} className="table-wrap">
+              <table className="dtable">
+                <thead>
                   <tr>
                     {headers.map((h, hIdx) => (
-                      <th key={hIdx} className="px-4 py-3">
-                        {renderInline(h)}
-                      </th>
+                      <th key={hIdx}>{renderInline(h)}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
+                <tbody>
                   {rows.map((r, rIdx) => (
-                    <tr key={rIdx} className={rIdx % 2 === 0 ? "bg-white" : "bg-slate-50/50"}>
+                    <tr key={rIdx}>
                       {r.map((cell, cIdx) => (
-                        <td key={cIdx} className="px-4 py-2.5">
-                          {renderInline(cell)}
-                        </td>
+                        <td key={cIdx}>{renderInline(cell)}</td>
                       ))}
                     </tr>
                   ))}
@@ -404,10 +357,7 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
       }
 
       blocks.push(
-        <p
-          key={`block-${blockKey++}`}
-          className="text-slate-700 leading-relaxed text-sm sm:text-base my-3.5"
-        >
+        <p key={`block-${blockKey++}`}>
           {renderInline(paragraphLines.join(" "))}
         </p>
       );
@@ -416,6 +366,5 @@ export default function MarkdownView({ content, className = "" }: MarkdownViewPr
     return blocks;
   };
 
-  return <div className={`blog-content ${className}`}>{renderBlocks()}</div>;
+  return <div className={`md ${className}`.trim()}>{renderBlocks()}</div>;
 }
-

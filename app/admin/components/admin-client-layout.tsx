@@ -20,40 +20,38 @@ export default function AdminClientLayout({
   return (
     <ToastProvider>
       <AdminRealtimeNotifier />
-      <div className="min-h-screen bg-white text-slate-900 antialiased font-sans flex flex-col selection:bg-emerald-500 selection:text-white">
-        {/* Sidebar Component */}
-        <React.Suspense
-          fallback={
-            <aside className="fixed top-0 bottom-0 left-0 z-50 w-72 bg-white border-r border-slate-100 hidden lg:block" />
-          }
-        >
-          <AdminSidebar
-            isOpen={sidebarOpen}
-            onClose={() => setSidebarOpen(false)}
-          />
-        </React.Suspense>
+      <div className="min-h-screen w-full bg-white text-slate-900 font-sans antialiased overflow-x-clip">
+        <div className="flex min-h-screen w-full">
+          {/* Sidebar Component */}
+          <React.Suspense fallback={null}>
+            <AdminSidebar
+              isOpen={sidebarOpen}
+              onClose={() => setSidebarOpen(false)}
+            />
+          </React.Suspense>
 
-        {/* Main Content Area (Offset by sidebar width on large screens) */}
-        <div className="lg:pl-72 flex flex-col min-h-screen bg-white transition-all duration-300">
-          {/* Header Component */}
-          <AdminHeader onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
+          {/* Main Content Area */}
+          <div className="flex-1 flex flex-col min-w-0">
+            {/* Header Component */}
+            <AdminHeader onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
 
-          {/* Dynamic Page Content */}
-          <main className="flex-1 p-4 sm:p-6 lg:p-8 bg-white">
-            <React.Suspense
-              fallback={
-                <div className="flex items-center justify-center p-12 text-slate-400 text-xs">
-                  <span className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin mr-2" />
-                  <span>Memuat halaman admin...</span>
-                </div>
-              }
-            >
-              {children}
-            </React.Suspense>
-          </main>
+            {/* Dynamic Page Content */}
+            <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-6" id="konten-admin">
+              <React.Suspense
+                fallback={
+                  <div className="space-y-4" role="status">
+                    <div className="h-8 w-48 rounded-xl bg-slate-100 animate-pulse" />
+                    <div className="h-32 w-full rounded-2xl bg-slate-100 animate-pulse" />
+                  </div>
+                }
+              >
+                {children}
+              </React.Suspense>
+            </main>
 
-          {/* Footer Component */}
-          <AdminFooter />
+            {/* Footer Component */}
+            <AdminFooter />
+          </div>
         </div>
       </div>
     </ToastProvider>

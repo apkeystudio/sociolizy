@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360">
+  <defs>
+    <filter id="cloud" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="3" seed="11" stitchTiles="stitch" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.36  0 0 0 0 0.30  0 0 0 0.55 0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.16" intercept="0"/></feComponentTransfer>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.92" numOctaves="2" seed="5" stitchTiles="stitch" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0.30  0 0 0 0 0.26  0 0 0 0 0.22  0 0 0 0.9 0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.10" intercept="0"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="360" height="360" filter="url(#cloud)"/>
+  <rect width="360" height="360" filter="url(#grain)"/>
+  <g fill="none" stroke="oklch(72% 0.02 70)" stroke-opacity="0.14" stroke-width="0.7" stroke-linecap="round">
+    <path d="M22 58c10-6 20-5 31 1"/>
+    <path d="M148 31c9 4 18 5 28 1"/>
+    <path d="M262 84c11-3 22-2 33 4"/>
+    <path d="M71 156c9-5 19-6 29-1"/>
+    <path d="M196 132c8 5 18 6 27 2"/>
+    <path d="M312 191c9-4 18-4 27 1"/>
+    <path d="M38 244c10 3 20 2 30-3"/>
+    <path d="M142 219c9-4 19-4 28 1"/>
+    <path d="M241 276c8 4 17 5 26 1"/>
+    <path d="M92 322c10-5 20-4 29 1"/>
+    <path d="M190 338c8-3 16-3 24 1"/>
+    <path d="M318 330c8 3 16 2 24-2"/>
+    <path d="M12 138c7 3 14 3 21 0"/>
+    <path d="M332 44c6-3 13-3 19 0"/>
+    <path d="M118 102c7-4 15-4 22 0"/>
+    <path d="M236 200c7 4 14 4 21 0"/>
+  </g>
+</svg>

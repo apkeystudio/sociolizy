@@ -205,97 +205,98 @@ export default function AdminSidebar({ isOpen, onClose }: SidebarProps) {
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs lg:hidden transition-opacity"
+          aria-hidden="true"
+          className="fixed inset-0 z-30 bg-slate-950/45 backdrop-blur-[2px] transition-opacity duration-200 lg:hidden"
         />
       )}
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-72 bg-white border-r border-slate-200/90 flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-          isOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
+        aria-label="Navigasi utama admin"
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col justify-between transform transition-transform duration-200 ease-out shrink-0 lg:sticky lg:top-0 lg:h-screen ${
+          isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
-        {/* Brand Logo Header */}
-        <div className="h-16 px-5 border-b border-slate-100 flex items-center bg-white shrink-0">
-          <Link href="/admin" className="flex items-center group py-1">
-            <Image
-              src="/logo/logo.png"
-              alt="sociolizy"
-              width={160}
-              height={58}
-              className="h-10 sm:h-11 w-auto object-contain transition-transform group-hover:scale-[1.02]"
-              priority
-            />
-          </Link>
-        </div>
-
-        {/* Navigation Menu */}
-        <div className="flex-1 overflow-y-auto px-4 py-5 space-y-6 scrollbar-thin scrollbar-thumb-slate-200 bg-white">
-          {MENU_SECTIONS.map((section, idx) => (
-            <div key={idx} className="space-y-1">
-              <h3 className="px-3 text-[10px] font-extrabold tracking-wider text-slate-400 uppercase mb-2">
-                {section.title}
-              </h3>
-              <div className="space-y-0.5">
-                {section.items.map((item) => {
-                  const active = isActive(item.href);
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => {
-                        if (window.innerWidth < 1024) onClose();
-                      }}
-                      className={`group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-150 ${
-                        active
-                          ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/25 font-semibold"
-                          : "text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/70"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Icon
-                          className={`w-5 h-5 shrink-0 transition-transform group-hover:scale-110 ${
-                            active
-                              ? "text-white"
-                              : "text-slate-400 group-hover:text-emerald-600"
-                          }`}
-                        />
-                        <span>{item.name}</span>
-                      </div>
-
-                      {active && (
-                        <ChevronRight className="w-3.5 h-3.5 text-white/90" />
-                      )}
-                    </Link>
-                  );
-                })}
+        <div className="flex flex-col flex-1 min-h-0 overflow-y-auto p-4">
+          {/* Brand Logo Header */}
+          <div className="flex items-center justify-between px-2 mb-6">
+            <Link href="/admin" className="flex items-center gap-3 group" aria-label="Sociolizy admin">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0f172a] to-[#020617] text-white flex items-center justify-center shadow-md shadow-slate-900/20 group-hover:scale-105 transition-transform">
+                <Image
+                  src="/favicon.ico"
+                  alt=""
+                  width={20}
+                  height={20}
+                  className="w-5 h-5"
+                  priority
+                />
               </div>
-            </div>
-          ))}
+              <div className="leading-tight">
+                <span className="font-bold text-[15px] tracking-tight text-slate-900 flex items-center gap-1.5">
+                  Sociolizy
+                  <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-900">
+                    Admin
+                  </span>
+                </span>
+                <p className="text-[11px] text-slate-500">Control Panel</p>
+              </div>
+            </Link>
+          </div>
+
+          {/* Navigation Menu */}
+          <nav className="space-y-5" aria-label="Menu admin">
+            {MENU_SECTIONS.map((section) => (
+              <div key={section.title}>
+                <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  {section.title}
+                </p>
+                <div className="space-y-1">
+                  {section.items.map((item) => {
+                    const active = isActive(item.href);
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => {
+                          if (window.innerWidth < 1024) onClose();
+                        }}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                          active
+                            ? "bg-[#09090b] text-white shadow-sm"
+                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        }`}
+                      >
+                        <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+                        <span className="truncate">{item.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
         </div>
 
         {/* Sidebar Footer User Info */}
-        <div className="p-4 border-t border-slate-100 bg-white shrink-0">
-          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-2xs flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-200/80 flex items-center justify-center font-bold text-emerald-800 text-xs shadow-inner">
+        <div className="p-4 border-t border-slate-100">
+          <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-[#09090b] text-white flex items-center justify-center text-xs font-bold shrink-0" aria-hidden="true">
                 SA
               </div>
-              <div className="overflow-hidden">
-                <p className="text-xs font-bold text-slate-800 truncate">
-                  Super Admin
-                </p>
-                <div className="flex items-center gap-1 text-[10px] text-emerald-600 font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Online</span>
-                </div>
+              <div className="min-w-0 leading-tight">
+                <p className="text-xs font-bold text-slate-900 truncate">Super Admin</p>
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-600 font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Online
+                </span>
               </div>
             </div>
-
             <LogoutButton
-              title="Keluar dari Panel Admin"
-              className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer flex items-center justify-center"
+              title="Keluar dari panel admin"
+              className="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
               iconClassName="w-4 h-4"
             />
           </div>

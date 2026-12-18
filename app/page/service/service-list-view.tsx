@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   Search,
   X,
-  Filter,
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
@@ -18,6 +17,7 @@ import {
   SlidersHorizontal,
   AlertCircle,
   ShieldCheck,
+  Filter,
 } from "lucide-react";
 
 export interface PublicServiceItem {
@@ -116,6 +116,18 @@ export default function ServiceListView({ initialServices }: ServiceListViewProp
     setCurrentPage(1);
   }, [search, selectedPlatform, selectedCategory, itemsPerPage, sortBy]);
 
+  // Close the detail modal with Escape
+  useEffect(() => {
+    if (!selectedService) return;
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedService(null);
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedService]);
+
   // Filter & Sort services
   const filteredServices = useMemo(() => {
     return services
@@ -201,7 +213,7 @@ export default function ServiceListView({ initialServices }: ServiceListViewProp
   }, [totalPages, currentPage]);
 
   // Refresh data handler
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
       const res = await fetch("/api/services");
@@ -214,241 +226,196 @@ export default function ServiceListView({ initialServices }: ServiceListViewProp
     } finally {
       setIsRefreshing(false);
     }
+  }, []);
+
+  const resetFilters = () => {
+    setSearch("");
+    setSelectedPlatform("all");
+    setSelectedCategory("all");
+    setSortBy("id_asc");
   };
 
-  // Platform Badge Helper
-  const getPlatformBadge = (platformName?: string) => {
-    const name = platformName?.toLowerCase() || "";
-    if (name.includes("instagram")) {
-      return "bg-pink-50 text-pink-700 border-pink-200";
-    }
-    if (name.includes("tiktok")) {
-      return "bg-slate-900 text-white border-slate-800";
-    }
-    if (name.includes("youtube")) {
-      return "bg-red-50 text-red-700 border-red-200";
-    }
-    if (name.includes("facebook")) {
-      return "bg-blue-50 text-blue-700 border-blue-200";
-    }
-    if (name.includes("twitter") || name.includes(" x")) {
-      return "bg-sky-50 text-sky-700 border-sky-200";
-    }
-    if (name.includes("telegram")) {
-      return "bg-sky-50 text-sky-700 border-sky-200";
-    }
-    if (name.includes("spotify")) {
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    }
-    return "bg-slate-100 text-slate-700 border-slate-200";
-  };
+  const hasActiveFilters =
+    Boolean(search) || selectedPlatform !== "all" || selectedCategory !== "all";
 
   return (
-    <div className="w-full space-y-6">
-      {/* Search & Filter Header Card */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
-        {/* Top Control Bar: Search input & Refresh */}
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-          {/* Search Box */}
-          <div className="relative flex-1">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-              <Search className="w-4 h-4" />
+    <div className="flow">
+      {/* Search & Filter Card */}
+      <div className="card">
+        <div className="card__body filters">
+          <div className="filters__row">
+            <div className="filters__search">
+              <Search className="ico" aria-hidden="true" />
+              <input
+                type="text"
+                className="input"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search services by name, ID, category, platform..."
+                aria-label="Search services by name, ID, category, platform..."
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="icon-btn filters__clear"
+                  onClick={() => setSearch("")}
+                  title="Clear search"
+                  aria-label="Clear search"
+                >
+                  <X className="ico ico--sm" aria-hidden="true" />
+                </button>
+              )}
             </div>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search services by name, ID, category, platform..."
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl text-sm bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all shadow-inner"
-            />
-            {search && (
+
+            <div className="filters__row">
+              {hasActiveFilters && (
+                <button type="button" className="chip" onClick={resetFilters}>
+                  <X className="ico ico--sm" aria-hidden="true" />
+                  <span>Reset Filters</span>
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => setSearch("")}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-                title="Clear search"
+                className="chip"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                title="Refresh services list"
               >
-                <X className="w-4 h-4" />
+                <RefreshCw
+                  className={isRefreshing ? "ico ico--sm is-spin" : "ico ico--sm"}
+                  aria-hidden="true"
+                />
+                <span>{isRefreshing ? "Loading..." : "Refresh"}</span>
               </button>
-            )}
+            </div>
           </div>
 
-          {/* Refresh & Reset Controls */}
-          <div className="flex items-center gap-2 self-end sm:self-auto">
-            {(search || selectedPlatform !== "all" || selectedCategory !== "all") && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch("");
-                  setSelectedPlatform("all");
-                  setSelectedCategory("all");
-                  setSortBy("id_asc");
-                }}
-                className="px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+          <div className="filters__grid">
+            <div className="field">
+              <label htmlFor="filter-platform">
+                <Globe className="ico ico--sm" aria-hidden="true" /> Platform
+              </label>
+              <select
+                id="filter-platform"
+                className="select"
+                value={selectedPlatform}
+                onChange={(e) => setSelectedPlatform(e.target.value)}
               >
-                <X className="w-3.5 h-3.5" />
-                <span>Reset Filters</span>
-              </button>
-            )}
+                <option value="all">All Platforms ({services.length})</option>
+                {platformList.map((plat) => (
+                  <option key={plat.name} value={plat.name}>
+                    {plat.name} ({plat.count})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              title="Refresh services list"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-emerald-600" : ""}`} />
-              <span>{isRefreshing ? "Loading..." : "Refresh"}</span>
-            </button>
-          </div>
-        </div>
+            <div className="field">
+              <label htmlFor="filter-category">
+                <Filter className="ico ico--sm" aria-hidden="true" /> Category
+              </label>
+              <select
+                id="filter-category"
+                className="select"
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+              >
+                <option value="all">All Categories ({categoryList.length})</option>
+                {categoryList.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.platformName ? `[${cat.platformName}] ` : ""}
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        {/* Filter Controls Row: Platform, Category, Sorting, Per Page */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
-          {/* Platform Filter Dropdown */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-              <Globe className="w-3 h-3 text-emerald-600" />
-              <span>Platform</span>
-            </label>
-            <select
-              value={selectedPlatform}
-              onChange={(e) => setSelectedPlatform(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors"
-            >
-              <option value="all">All Platforms ({services.length})</option>
-              {platformList.map((plat) => (
-                <option key={plat.name} value={plat.name}>
-                  {plat.name} ({plat.count})
-                </option>
-              ))}
-            </select>
-          </div>
+            <div className="field">
+              <label htmlFor="filter-sort">
+                <ArrowUpDown className="ico ico--sm" aria-hidden="true" /> Sort By
+              </label>
+              <select
+                id="filter-sort"
+                className="select"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="id_asc">Service ID (Low to High)</option>
+                <option value="id_desc">Service ID (High to Low)</option>
+                <option value="price_asc">Price (Low to High)</option>
+                <option value="price_desc">Price (High to Low)</option>
+                <option value="name_asc">Service Name (A - Z)</option>
+                <option value="name_desc">Service Name (Z - A)</option>
+                <option value="min_asc">Min Order (Low to High)</option>
+                <option value="max_desc">Max Order (High to Low)</option>
+              </select>
+            </div>
 
-          {/* Category Dropdown */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-              <Filter className="w-3 h-3 text-emerald-600" />
-              <span>Category</span>
-            </label>
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors"
-            >
-              <option value="all">All Categories ({categoryList.length})</option>
-              {categoryList.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.platformName ? `[${cat.platformName}] ` : ""}
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Sort By Dropdown */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-              <ArrowUpDown className="w-3 h-3 text-emerald-600" />
-              <span>Sort By</span>
-            </label>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors"
-            >
-              <option value="id_asc">Service ID (Low to High)</option>
-              <option value="id_desc">Service ID (High to Low)</option>
-              <option value="price_asc">Price (Low to High)</option>
-              <option value="price_desc">Price (High to Low)</option>
-              <option value="name_asc">Service Name (A - Z)</option>
-              <option value="name_desc">Service Name (Z - A)</option>
-              <option value="min_asc">Min Order (Low to High)</option>
-              <option value="max_desc">Max Order (High to Low)</option>
-            </select>
-          </div>
-
-          {/* Per Page Selector */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
-              <SlidersHorizontal className="w-3 h-3 text-emerald-600" />
-              <span>Per Page</span>
-            </label>
-            <select
-              value={itemsPerPage}
-              onChange={(e) => setItemsPerPage(Number(e.target.value))}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors"
-            >
-              <option value={10}>10 per page (Default)</option>
-              <option value={25}>25 per page</option>
-              <option value={50}>50 per page</option>
-              <option value={100}>100 per page</option>
-            </select>
+            <div className="field">
+              <label htmlFor="filter-per-page">
+                <SlidersHorizontal className="ico ico--sm" aria-hidden="true" /> Per Page
+              </label>
+              <select
+                id="filter-per-page"
+                className="select"
+                value={itemsPerPage}
+                onChange={(e) => setItemsPerPage(Number(e.target.value))}
+              >
+                <option value={10}>10 per page (Default)</option>
+                <option value={25}>25 per page</option>
+                <option value={50}>50 per page</option>
+                <option value={100}>100 per page</option>
+              </select>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Services Table Card */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden">
-        {/* Table Header Summary */}
-        <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50/70">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-900">Available Services</span>
-            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-mono font-semibold">
-              {totalItems} Services
-            </span>
+      <div className="card">
+        <div className="card__head">
+          <div className="filters__row">
+            <span className="card__title">Available Services</span>
+            <span className="badge badge--live">{totalItems} Services</span>
           </div>
           {totalItems > 0 && (
-            <div>
-              Showing <strong className="text-slate-900">{startItem}</strong> -{" "}
-              <strong className="text-slate-900">{endItem}</strong> of{" "}
-              <strong className="text-slate-900">{totalItems}</strong> services
-            </div>
+            <span className="muted nowrap">
+              Showing <b>{startItem}</b> - <b>{endItem}</b> of <b>{totalItems}</b> services
+            </span>
           )}
         </div>
 
-        {/* DataTable Container */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+        <div className="table-wrap">
+          <table className="dtable">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/90 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
-                <th className="py-3 px-4 w-20 text-center">ID</th>
-                <th className="py-3 px-4 min-w-[280px]">Service</th>
-                <th className="py-3 px-4 min-w-[140px]">Platform / Category</th>
-                <th className="py-3 px-4 w-32 text-right">Rate / 1K</th>
-                <th className="py-3 px-4 w-32 text-center">Min / Max</th>
-                <th className="py-3 px-4 w-28 text-center">Details</th>
-                <th className="py-3 px-4 w-28 text-center">Action</th>
+              <tr>
+                <th className="c">ID</th>
+                <th>Service</th>
+                <th>Platform / Category</th>
+                <th className="r">Rate / 1K</th>
+                <th className="c">Min / Max</th>
+                <th className="c">Details</th>
+                <th className="c">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
+            <tbody>
               {paginatedServices.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-slate-500">
-                    <div className="flex flex-col items-center justify-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400">
-                        <AlertCircle className="w-6 h-6" />
-                      </div>
-                      <div className="space-y-1">
-                        <p className="font-semibold text-slate-800 text-sm">No services found</p>
-                        <p className="text-xs text-slate-500">
-                          {search
-                            ? `No results matching "${search}". Try another keyword.`
-                            : "No services match the selected filter criteria."}
-                        </p>
-                      </div>
-                      {(search || selectedPlatform !== "all" || selectedCategory !== "all") && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSearch("");
-                            setSelectedPlatform("all");
-                            setSelectedCategory("all");
-                          }}
-                          className="mt-2 px-4 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-all cursor-pointer"
-                        >
-                          Reset All Filters
+                  <td colSpan={7}>
+                    <div className="empty">
+                      <span className="empty__mark">
+                        <AlertCircle className="ico ico--lg" aria-hidden="true" />
+                      </span>
+                      <strong>No services found</strong>
+                      <p>
+                        {search
+                          ? `No results matching "${search}". Try another keyword.`
+                          : "No services match the selected filter criteria."}
+                      </p>
+                      {hasActiveFilters && (
+                        <button type="button" className="chip" onClick={resetFilters}>
+                          <span>Reset All Filters</span>
                         </button>
                       )}
                     </div>
@@ -457,83 +424,56 @@ export default function ServiceListView({ initialServices }: ServiceListViewProp
               ) : (
                 paginatedServices.map((svc) => {
                   const platName = svc.category?.platform?.name || "Other";
-                  const badgeClass = getPlatformBadge(platName);
 
                   return (
-                    <tr
-                      key={svc.id}
-                      className="hover:bg-slate-50/80 transition-colors group"
-                    >
-                      {/* 1. ID */}
-                      <td className="py-3.5 px-4 text-center font-mono text-slate-500 text-xs font-semibold">
-                        <span className="px-2 py-1 rounded-lg bg-slate-100 border border-slate-200 group-hover:border-slate-300 transition-colors">
-                          #{svc.service_id || svc.id}
+                    <tr key={svc.id}>
+                      <td className="c">
+                        <span className="svc-id">#{svc.service_id || svc.id}</span>
+                      </td>
+
+                      <td>
+                        <span className="svc-name">{svc.service_name}</span>
+                        {svc.category?.name && (
+                          <span className="svc-cat">{svc.category.name}</span>
+                        )}
+                      </td>
+
+                      <td>
+                        <span className="badge">{platName}</span>
+                      </td>
+
+                      <td className="r">
+                        <span className="svc-rate">
+                          ${Number(svc.rate_sale).toFixed(4)}
+                          <small>per 1,000</small>
                         </span>
                       </td>
 
-                      {/* 2. Service Name */}
-                      <td className="py-3.5 px-4">
-                        <div className="space-y-1">
-                          <span className="font-medium text-slate-900 group-hover:text-emerald-700 transition-colors leading-relaxed block">
-                            {svc.service_name}
-                          </span>
-                          {svc.category?.name && (
-                            <span className="inline-block text-[11px] text-slate-500 font-normal">
-                              {svc.category.name}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 3. Platform & Category */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex flex-col gap-1 items-start">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${badgeClass}`}
-                          >
-                            {platName}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* 4. Price / 1K */}
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="font-mono font-bold text-emerald-600 text-sm">
-                          ${Number(svc.rate_sale).toFixed(4)}
-                        </div>
-                        <span className="text-[10px] text-slate-400 font-medium">per 1,000</span>
-                      </td>
-
-                      {/* 5. Min / Max */}
-                      <td className="py-3.5 px-4 text-center font-mono text-xs">
-                        <div className="text-slate-800 font-medium">
+                      <td className="c">
+                        <span className="svc-range">
                           {svc.min.toLocaleString()}
-                        </div>
-                        <div className="text-[11px] text-slate-400">
-                          up to {svc.max.toLocaleString()}
-                        </div>
+                          <small>up to {svc.max.toLocaleString()}</small>
+                        </span>
                       </td>
 
-                      {/* 6. Details Button */}
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="c">
                         <button
                           type="button"
+                          className="chip"
                           onClick={() => setSelectedService(svc)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:text-slate-900 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
                           title="View service details"
                         >
-                          <Info className="w-3.5 h-3.5 text-emerald-600" />
+                          <Info className="ico ico--sm" aria-hidden="true" />
                           <span>Details</span>
                         </button>
                       </td>
 
-                      {/* 7. Action Button */}
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="c">
                         <Link
                           href={`/member/order?service=${svc.id}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs shadow-emerald-600/20 transition-all active:scale-[0.98] cursor-pointer"
+                          className="row-link"
                         >
-                          <ShoppingCart className="w-3 h-3" />
+                          <ShoppingCart className="ico ico--sm" aria-hidden="true" />
                           <span>Order</span>
                         </Link>
                       </td>
@@ -545,45 +485,39 @@ export default function ServiceListView({ initialServices }: ServiceListViewProp
           </table>
         </div>
 
-        {/* Pagination Footer */}
         {totalItems > 0 && (
-          <div className="px-5 py-4 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-            {/* Left: Summary */}
-            <div className="text-slate-600 text-center sm:text-left">
-              Showing <span className="font-semibold text-slate-900">{startItem}</span> -{" "}
-              <span className="font-semibold text-slate-900">{endItem}</span> of{" "}
-              <span className="font-semibold text-slate-900">{totalItems}</span> services
-            </div>
+          <div className="card__foot">
+            <span>
+              Showing <b>{startItem}</b> - <b>{endItem}</b> of <b>{totalItems}</b> services
+            </span>
 
-            {/* Right: Page Navigation Buttons */}
-            <div className="flex items-center gap-1 flex-wrap justify-center">
-              {/* First Page */}
+            <nav className="pager" aria-label="Services pagination">
               <button
                 type="button"
+                className="pager__btn"
                 onClick={() => setCurrentPage(1)}
                 disabled={currentPage === 1}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
                 title="First Page"
+                aria-label="First Page"
               >
-                <ChevronsLeft className="w-4 h-4" />
+                <ChevronsLeft className="ico" aria-hidden="true" />
               </button>
 
-              {/* Prev Page */}
               <button
                 type="button"
+                className="pager__btn"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
                 title="Previous Page"
+                aria-label="Previous Page"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="ico" aria-hidden="true" />
               </button>
 
-              {/* Page Number Buttons */}
               {pageNumbers.map((pageNum, idx) => {
                 if (pageNum === "...") {
                   return (
-                    <span key={`ellipsis-${idx}`} className="px-2 text-slate-400 select-none">
+                    <span key={`ellipsis-${idx}`} className="pager__gap">
                       ...
                     </span>
                   );
@@ -594,143 +528,143 @@ export default function ServiceListView({ initialServices }: ServiceListViewProp
                   <button
                     key={pageNum}
                     type="button"
+                    className="pager__btn mono"
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => setCurrentPage(Number(pageNum))}
-                    className={`min-w-[32px] h-8 px-2.5 rounded-lg font-mono text-xs font-semibold transition-all cursor-pointer ${
-                      isActive
-                        ? "bg-emerald-600 text-white shadow-xs shadow-emerald-600/20"
-                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                    }`}
                   >
                     {pageNum}
                   </button>
                 );
               })}
 
-              {/* Next Page */}
               <button
                 type="button"
+                className="pager__btn"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
                 title="Next Page"
+                aria-label="Next Page"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="ico" aria-hidden="true" />
               </button>
 
-              {/* Last Page */}
               <button
                 type="button"
+                className="pager__btn"
                 onClick={() => setCurrentPage(totalPages)}
                 disabled={currentPage === totalPages}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
                 title="Last Page"
+                aria-label="Last Page"
               >
-                <ChevronsRight className="w-4 h-4" />
+                <ChevronsRight className="ico" aria-hidden="true" />
               </button>
-            </div>
+            </nav>
           </div>
         )}
       </div>
 
       {/* Service Detail Modal */}
       {selectedService && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="relative w-full max-w-xl rounded-2xl bg-white border border-slate-200 p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-mono text-slate-600">
+        <div
+          className="modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="service-detail-title"
+        >
+          <button
+            type="button"
+            className="modal__scrim"
+            aria-label="Close Modal"
+            tabIndex={-1}
+            onClick={() => setSelectedService(null)}
+          />
+          <div className="modal__panel">
+            <div className="modal__head">
+              <div className="flow flow--xs">
+                <div className="filters__row">
+                  <span className="svc-id">
                     ID: #{selectedService.service_id || selectedService.id}
                   </span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${getPlatformBadge(
-                      selectedService.category?.platform?.name
-                    )}`}
-                  >
+                  <span className="badge">
                     {selectedService.category?.platform?.name || "Platform"}
                   </span>
                 </div>
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                <h3 className="card__title" id="service-detail-title">
                   {selectedService.service_name}
                 </h3>
                 {selectedService.category?.name && (
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="muted">
                     Category: {selectedService.category.name}
                   </p>
                 )}
               </div>
+
               <button
                 type="button"
+                className="icon-btn"
                 onClick={() => setSelectedService(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                 title="Close Modal"
+                aria-label="Close Modal"
               >
-                <X className="w-5 h-5" />
+                <X className="ico" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Quick Specs Grid */}
-            <div className="grid grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-              <div>
-                <span className="text-[11px] text-slate-500 block mb-0.5">Rate / 1K</span>
-                <span className="text-emerald-600 font-bold font-mono text-sm">
-                  ${Number(selectedService.rate_sale).toFixed(4)}
+            <div className="modal__body">
+              <dl className="specs">
+                <div>
+                  <dt>Rate / 1K</dt>
+                  <dd>${Number(selectedService.rate_sale).toFixed(4)}</dd>
+                </div>
+                <div>
+                  <dt>Min Order</dt>
+                  <dd>{selectedService.min.toLocaleString()}</dd>
+                </div>
+                <div>
+                  <dt>Max Order</dt>
+                  <dd>{selectedService.max.toLocaleString()}</dd>
+                </div>
+              </dl>
+
+              <div className="flow flow--sm">
+                <span className="kicker kicker--icon">
+                  <Info className="ico ico--sm" aria-hidden="true" />
+                  Service Description &amp; Terms
                 </span>
+                <div className="panel">
+                  {selectedService.desc ? (
+                    <p className="doc__note">{selectedService.desc}</p>
+                  ) : (
+                    <p>
+                      No specific description provided. Orders are processed
+                      automatically according to SMM server standards.
+                    </p>
+                  )}
+                </div>
               </div>
-              <div>
-                <span className="text-[11px] text-slate-500 block mb-0.5">Min Order</span>
-                <span className="text-slate-900 font-bold font-mono">
-                  {selectedService.min.toLocaleString()}
-                </span>
-              </div>
-              <div>
-                <span className="text-[11px] text-slate-500 block mb-0.5">Max Order</span>
-                <span className="text-slate-900 font-bold font-mono">
-                  {selectedService.max.toLocaleString()}
+
+              <div className="panel panel--accent">
+                <span className="panel__title">
+                  <ShieldCheck className="ico ico--sm" aria-hidden="true" />
+                  24/7 automated server. Ensure the destination account/post is
+                  public while the order is in progress.
                 </span>
               </div>
             </div>
 
-            {/* Description Body */}
-            <div>
-              <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <Info className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Service Description & Terms</span>
-              </h4>
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed max-h-60 overflow-y-auto whitespace-pre-wrap font-sans">
-                {selectedService.desc ? (
-                  selectedService.desc
-                ) : (
-                  <p className="text-slate-400 italic">
-                    No specific description provided. Orders are processed automatically according to SMM server standards.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Quality & Safety Notes */}
-            <div className="flex items-center gap-2 text-[11px] text-emerald-800 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-              <span>
-                24/7 automated server. Ensure the destination account/post is public while the order is in progress.
-              </span>
-            </div>
-
-            {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+            <div className="modal__foot">
               <button
                 type="button"
+                className="chip"
                 onClick={() => setSelectedService(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 transition-colors cursor-pointer"
               >
-                Close
+                <span>Close</span>
               </button>
               <Link
                 href={`/member/order?service=${selectedService.id}`}
-                className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs shadow-emerald-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                className="row-link"
               >
-                <ShoppingCart className="w-3.5 h-3.5" />
+                <ShoppingCart className="ico ico--sm" aria-hidden="true" />
                 <span>Order Now</span>
               </Link>
             </div>

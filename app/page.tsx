@@ -1,39 +1,16 @@
 import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import posthog from 'posthog-js'
 
-posthog.init(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN!, {
-    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-    defaults: '2026-08-30'
-})
-import {
-  ArrowRight,
-  ShieldCheck,
-  CheckCircle2,
-  Lock,
-  Zap,
-  Sparkles,
-  Wallet,
-  Tag,
-  BadgePercent,
-  Headphones,
-  RefreshCw,
-  Server,
-  CreditCard,
-  UserPlus,
-  ShoppingBag,
-  TrendingUp,
-  BarChart3,
-  Clock,
-  Star,
-  Award,
-  Layers,
-  ChevronRight,
-} from "lucide-react";
-import { Topbar, Navbar, Footer } from "@/app/layouts";
 import gscConfig from "@/app/data/gsc.json";
 import GoogleTag from "@/app/components/google-tag";
+import SlabNav from "@/app/components/landing/slab-nav";
+import FeatureStack from "@/app/components/landing/feature-stack";
+import PricingTable from "@/app/components/landing/pricing-table";
+import CopyButton from "@/app/components/landing/copy-button";
+import SlotScript from "@/app/components/landing/slot-script";
+import SiteFooter from "@/app/components/site/site-footer";
+import "./site.css";
 
 export const metadata: Metadata = {
   title: {
@@ -73,6 +50,36 @@ export const metadata: Metadata = {
   },
 };
 
+const CATALOG_PLATFORMS = [
+  "Instagram",
+  "TikTok",
+  "YouTube",
+  "Facebook",
+  "X",
+  "Telegram",
+  "Spotify",
+];
+
+const HERO_FACTS = [
+  { label: "Platforms in catalog", value: "7" },
+  { label: "Dispatch to provider", value: "< 1s" },
+  { label: "API round trip", value: "0.15s" },
+  { label: "Order input", value: "Public link" },
+];
+
+const CURL_SAMPLE = [
+  'curl -X POST https://www.sociolizy.com/api/v1 \\',
+  '  -d key="YOUR_API_KEY" \\',
+  '  -d action="add" \\',
+  '  -d service="1001" \\',
+  '  -d link="https://instagram.com/example.studio" \\',
+  '  -d quantity="1000"',
+].join("\n");
+
+const RESPONSE_SAMPLE = ['{', '  "status": "success",', '  "order": 4821', "}"].join(
+  "\n"
+);
+
 const homeFaqs = [
   {
     question: "What is Sociolizy?",
@@ -109,430 +116,296 @@ const faqJsonLd = {
   })),
 };
 
+const STAMP = `/* Hallmark · shape: Feature Stack · genre: modern-minimal · theme: Coral (deal 1/3, seed buat-dan-admin-dashboard-549d·f81ec06d·2026-12-18·r0) · job: sign up · draw: d5f028
+ * hero: Banner · nav: slab · footer: statement · imagery: product sample in four slots, built in CSS (hero, work-1, work-2, work-3) · signature: the order ledger as a cotton sheet on the felt desk, its one settled status pressed in coral
+ * axes: light/grotesk-sans/warm · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · hero-review: subagent · fix · 5 findings · 5 resolved */
+/* Hallmark · ui-pass: kicker rhythm, hero proof row, catalog strip, copyable code, sheet close band */`;
+
 export default function HomePage() {
-  const platforms = [
-    { name: "Instagram", color: "text-pink-600 bg-pink-50 border-pink-200" },
-    { name: "TikTok", color: "text-slate-900 bg-slate-100 border-slate-300" },
-    { name: "YouTube", color: "text-red-600 bg-red-50 border-red-200" },
-    { name: "Facebook", color: "text-blue-600 bg-blue-50 border-blue-200" },
-    { name: "Twitter / X", color: "text-sky-600 bg-sky-50 border-sky-200" },
-    { name: "Telegram", color: "text-sky-600 bg-sky-50 border-sky-200" },
-    { name: "Spotify", color: "text-emerald-600 bg-emerald-50 border-emerald-200" },
-  ];
-
-  const statHighlights = [
-    { value: "1.8M+", label: "Completed Orders", sublabel: "Automated 24/7 delivery" },
-    { value: "$0.001", label: "Starting Price", sublabel: "Cheapest wholesale rates" },
-    { value: "99.98%", label: "Uptime SLA", sublabel: "High-speed server cluster" },
-    { value: "0.15s", label: "API Response", sublabel: "Zero-latency order dispatch" },
-  ];
-
-  const whyChooseUs = [
-    {
-      icon: Sparkles,
-      title: "Great Quality",
-      desc: "Every order is processed through verified high-retention servers to ensure satisfaction and lasting engagement.",
-    },
-    {
-      icon: Wallet,
-      title: "Multiple Payment Gateways",
-      desc: "Enjoy seamless automated top-ups with instant balance credit via Cryptomus, Crypto, E-Wallets, and Bank Transfer.",
-    },
-    {
-      icon: Tag,
-      title: "Shockingly Low Rates",
-      desc: "Direct wholesale provider connections allow us to deliver unbeatable rates starting as low as $0.001 per 1,000 units.",
-    },
-    {
-      icon: BadgePercent,
-      title: "Unbelievable Scale & Discounts",
-      desc: "Volume pricing tiers specifically designed for agencies and resellers seeking to maximize profit margins effortlessly.",
-    },
-  ];
-
-  const whatWeOffer = [
-    {
-      icon: TrendingUp,
-      title: "Built For Resellers",
-      desc: "Scale your agency effortlessly. Connect your own panel via our high-speed REST API and resell thousands of services.",
-    },
-    {
-      icon: Headphones,
-      title: "24/7 Dedicated Support",
-      desc: "Round-the-clock technical operations team standing by via live ticket system and instant messaging channels.",
-    },
-    {
-      icon: CheckCircle2,
-      title: "High Quality Services",
-      desc: "Automated algorithms monitor service stability and drop rates continuously to deliver the highest quality possible.",
-    },
-    {
-      icon: RefreshCw,
-      title: "Daily Catalog Updates",
-      desc: "Our server lists are refreshed around the clock to ensure you always have access to active and working services.",
-    },
-    {
-      icon: Server,
-      title: "High Performance API",
-      desc: "Standardized SmartPanel-compatible REST API endpoints with instant webhooks so you never need periodic cronjobs.",
-    },
-    {
-      icon: CreditCard,
-      title: "Secure Payments",
-      desc: "Enterprise-grade SSL 256-bit encryption protects all your deposits and confidential transactions at all times.",
-    },
-  ];
-
-  const howItWorks = [
-    {
-      step: "01",
-      icon: UserPlus,
-      title: "Register & Log In",
-      desc: "Create your free account in under 30 seconds with zero subscription fees or membership charges.",
-    },
-    {
-      step: "02",
-      icon: Wallet,
-      title: "Add Funds",
-      desc: "Select your preferred payment gateway and deposit funds with instant automatic balance activation.",
-    },
-    {
-      step: "03",
-      icon: ShoppingBag,
-      title: "Select a Service",
-      desc: "Browse through thousands of social media growth services, paste your public link, and enter your quantity.",
-    },
-    {
-      step: "04",
-      icon: Zap,
-      title: "Watch Results Grow",
-      desc: "Our automated dispatch cluster starts fulfilling your order immediately. Sit back and track progress live.",
-    },
-  ];
-
   return (
-    <div className="min-h-screen bg-white text-slate-800 flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
-      {/* Tracking & Verification */}
+    <div className="site">
+      <style dangerouslySetInnerHTML={{ __html: STAMP }} />
       <GoogleTag />
+      <SlotScript />
 
-      {/* Navigation Bars */}
-      <Topbar />
-      <Navbar />
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
 
-      <main className="flex-1 w-full">
-        {/* ========================================================================= */}
-        {/* HERO SECTION - Spacious, Bold & Well-Proportioned */}
-        {/* ========================================================================= */}
-        <section className="relative pt-20 pb-24 lg:pt-28 lg:pb-32 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
-          {/* Decorative Subtle Background Radial */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-emerald-500/5 blur-[120px] rounded-full pointer-events-none -z-10" />
+      <SlabNav />
 
-          {/* Announcement Tag */}
-          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-800 text-xs sm:text-sm font-bold uppercase tracking-wider mb-8 shadow-xs">
-            <Sparkles className="w-4 h-4 text-emerald-600 animate-pulse" />
-            <span>The #1 Social Media Growth Infrastructure</span>
-          </div>
-
-          {/* Main Hero Headline */}
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black text-slate-900 tracking-tight leading-[1.12] max-w-5xl mx-auto mb-8">
-            Sociolizy SMM Panel for{" "}
-            <span className="bg-gradient-to-r from-emerald-600 via-emerald-500 to-green-500 bg-clip-text text-transparent">
-              Agencies and Resellers
-            </span>
-          </h1>
-
-          {/* Hero Subtitle */}
-          <p className="text-base sm:text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed mb-10 font-normal">
-            Browse social media services for Instagram, TikTok, YouTube, Facebook, Telegram, X, and Spotify. Sociolizy helps agencies and resellers manage orders from one dashboard or through the API.
-          </p>
-
-          {/* Main Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
-            <Link
-              href="/auth/register"
-              className="w-full sm:w-auto px-9 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 font-extrabold text-base text-white shadow-xl shadow-emerald-600/25 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2.5 cursor-pointer"
-            >
-              <span>Get Started Now</span>
-              <ArrowRight className="w-5 h-5" />
-            </Link>
-            <Link
-              href="/services"
-              className="w-full sm:w-auto px-9 py-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 font-bold text-base text-slate-700 hover:text-slate-900 shadow-xs hover:bg-slate-50 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>View Service Catalog</span>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
-            </Link>
-          </div>
-
-          {/* Platform Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-4xl mx-auto">
-            {platforms.map((p) => (
-              <span
-                key={p.name}
-                className={`px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold shadow-2xs transition-transform hover:scale-105 ${p.color}`}
-              >
-                {p.name}
-              </span>
-            ))}
-          </div>
-        </section>
-
-        {/* ========================================================================= */}
-        {/* STATS HIGHLIGHTS BAR - Professional Scale */}
-        {/* ========================================================================= */}
-        <section className="border-y border-slate-200/80 bg-slate-50/80 py-12 lg:py-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-              {statHighlights.map((stat, idx) => (
-                <div
-                  key={idx}
-                  className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/80 shadow-xs text-center flex flex-col justify-center items-center"
-                >
-                  <div className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 font-mono tracking-tight mb-2">
-                    {stat.value}
+      <main id="main">
+        {/* Hero: the ledger on the felt desk */}
+        <section className="hero" aria-labelledby="hero-title">
+          <div className="container hero__grid">
+            <div className="hero__text">
+              <p className="kicker">SMM panel for agencies and resellers</p>
+              <h1 id="hero-title">
+                Sell social growth from <em>one desk.</em>
+              </h1>
+              <p className="lead">
+                Order from one balance, by dashboard or API, and keep every
+                client order on the same ledger.
+              </p>
+              <div className="hero__actions">
+                <Link href="/auth/register" className="btn btn--ink">
+                  Create free account
+                </Link>
+                <Link href="/services" className="link">
+                  See the service catalog
+                </Link>
+              </div>
+              <dl className="proof">
+                {HERO_FACTS.map((fact) => (
+                  <div key={fact.label}>
+                    <dt>{fact.label}</dt>
+                    <dd>{fact.value}</dd>
                   </div>
-                  <div className="text-sm sm:text-base font-bold text-slate-800 mb-1">
-                    {stat.label}
+                ))}
+              </dl>
+            </div>
+
+            <figure
+              className="hero__slot"
+              data-slot="hero"
+              data-alt="Panel order ledger: sample orders with one completed status pressed in coral"
+            >
+              <figcaption className="visually-hidden">
+                Sample Sociolizy panel ledger: five orders, a $24.80 balance and
+                a new order action.
+              </figcaption>
+              <div className="sheet sheet--ledger" aria-hidden="true">
+                <div className="ui">
+                  <div className="ui__bar">
+                    <span className="ui__mark">Sociolizy</span>
+                    <span className="groove ui__tabs">
+                      <span className="is-on">Orders</span>
+                      <span>Deposits</span>
+                    </span>
+                    <span className="ui__bal">
+                      <small>Balance</small>
+                      <b className="fig">$24.80</b>
+                    </span>
                   </div>
-                  <div className="text-xs sm:text-sm text-slate-500 font-normal">
-                    {stat.sublabel}
+
+                  <div className="ledger">
+                    <div className="ledger__head">
+                      <span>Order</span>
+                      <span>Service</span>
+                      <span>Qty</span>
+                      <span>Status</span>
+                    </div>
+                    <div className="ledger__row">
+                      <span className="fig">#S-2481</span>
+                      <span>Instagram · Followers</span>
+                      <span className="fig r">2,500</span>
+                      <span>
+                        <em className="pressed">Completed</em>
+                      </span>
+                    </div>
+                    <div className="ledger__row">
+                      <span className="fig">#S-2480</span>
+                      <span>TikTok · Likes</span>
+                      <span className="fig r">1,000</span>
+                      <span>
+                        <em className="status">Processing</em>
+                      </span>
+                    </div>
+                    <div className="ledger__row">
+                      <span className="fig">#S-2479</span>
+                      <span>YouTube · Views</span>
+                      <span className="fig r">5,000</span>
+                      <span>
+                        <em className="status">Pending</em>
+                      </span>
+                    </div>
+                    <div className="ledger__row">
+                      <span className="fig">#S-2478</span>
+                      <span>Spotify · Plays</span>
+                      <span className="fig r">4,000</span>
+                      <span>
+                        <em className="status status--plain">Queued</em>
+                      </span>
+                    </div>
+                    <div className="ledger__row">
+                      <span className="fig">#S-2477</span>
+                      <span>Facebook · Page Likes</span>
+                      <span className="fig r">1,500</span>
+                      <span>
+                        <em className="status">Processing</em>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="ui__foot">
+                    <span className="ui__client">
+                      Agency workspace · 24/7 dispatch
+                    </span>
+                    <span className="ui__btn">New order</span>
                   </div>
                 </div>
+              </div>
+            </figure>
+          </div>
+        </section>
+
+        {/* Catalog strip: which platforms the panel covers */}
+        <section className="plats" aria-labelledby="plats-title">
+          <div className="container plats__in">
+            <h2 id="plats-title" className="plats__label">
+              Catalog covers
+            </h2>
+            <ul className="plats__list">
+              {CATALOG_PLATFORMS.map((platform) => (
+                <li key={platform}>{platform}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* The panel in three screens */}
+        <FeatureStack />
+
+        {/* Integration: the same catalog over the API */}
+        <section className="api" aria-labelledby="api-title">
+          <div className="container api__grid">
+            <div className="api__text">
+              <p className="kicker kicker--board">API</p>
+              <h2 id="api-title">Wire the same catalog into your panel.</h2>
+              <p className="lead">
+                One REST endpoint accepts the order, checks its status, and
+                returns your balance, so your own storefront can run on the same
+                stock.
+              </p>
+              <dl className="facts">
+                <div>
+                  <dt>Endpoint</dt>
+                  <dd className="fig">POST /api/v1</dd>
+                </div>
+                <div>
+                  <dt>Actions</dt>
+                  <dd>add, status, balance, services</dd>
+                </div>
+                <div>
+                  <dt>Response</dt>
+                  <dd>0.15s average round trip</dd>
+                </div>
+              </dl>
+              <Link href="/documentasi" className="link link--board">
+                Read the API documentation
+              </Link>
+            </div>
+
+            <figure className="api__code">
+              <figcaption className="code__label">
+                <b>Place an order</b>
+                <span className="code__tools">
+                  <span className="fig">curl</span>
+                  <CopyButton value={CURL_SAMPLE} label="Copy" />
+                </span>
+              </figcaption>
+              <pre className="code__block">
+                <code>{CURL_SAMPLE}</code>
+              </pre>
+              <div className="code__label">
+                <b>Response</b>
+                <span className="code__tools">
+                  <span className="fig">200 OK</span>
+                  <CopyButton value={RESPONSE_SAMPLE} label="Copy" />
+                </span>
+              </div>
+              <pre className="code__block">
+                <code>{RESPONSE_SAMPLE}</code>
+              </pre>
+            </figure>
+          </div>
+        </section>
+
+        {/* Pricing: platform switch over a rate table */}
+        <section className="pricing" id="pricing" aria-labelledby="pricing-title">
+          <div className="container">
+            <div className="pricing__head">
+              <div className="pricing__title">
+                <p className="kicker">Rates</p>
+                <h2 id="pricing-title">Rates per thousand, on the table.</h2>
+              </div>
+              <div className="pricing__meta">
+                <p className="lead">
+                  Switch platform to compare the common charges resellers order
+                  most.
+                </p>
+              </div>
+            </div>
+
+            <PricingTable />
+
+            <div className="pricing__note">
+              <p>Sample rows. Live rates show after sign-in.</p>
+              <Link href="/services" className="link">
+                See live catalog
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Questions as rows */}
+        <section className="faq" aria-labelledby="faq-title">
+          <div className="container faq__grid">
+            <div className="faq__head">
+              <p className="kicker">Questions</p>
+              <h2 id="faq-title">Questions, answered straight.</h2>
+            </div>
+
+            <div className="faq__list">
+              {homeFaqs.map((faq) => (
+                <details key={faq.question} className="faq__row">
+                  <summary>
+                    <h3>{faq.question}</h3>
+                    <span className="faq__mark" aria-hidden="true">
+                      +
+                    </span>
+                  </summary>
+                  <div className="faq__body">
+                    <p>{faq.answer}</p>
+                  </div>
+                </details>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ========================================================================= */}
-        {/* WHY CHOOSE US? - Big Proportional Cards */}
-        {/* ========================================================================= */}
-        <section className="py-20 lg:py-28 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center max-w-3xl mx-auto mb-16">
-              <span className="text-xs uppercase tracking-widest font-extrabold text-emerald-600 mb-3 block">
-                WHY CHOOSE US?
-              </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-                Dominate Social Media With High-Speed Infrastructure
-              </h2>
-              <p className="mt-4 text-base sm:text-lg text-slate-600">
-                Designed from the ground up for individual marketers, fast-growing brands, and enterprise resellers.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
-              {whyChooseUs.map((item, idx) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={idx}
-                    className="p-8 rounded-3xl bg-white border border-slate-200 shadow-xs hover:shadow-xl hover:border-emerald-300 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group"
-                  >
-                    <div>
-                      <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center mb-6 shadow-2xs group-hover:scale-110 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300">
-                        <Icon className="w-7 h-7" />
-                      </div>
-                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 mb-3">
-                        {item.title}
-                      </h3>
-                      <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">
-                        {item.desc}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================================= */}
-        {/* WHO WE ARE - Rich Center Section */}
-        {/* ========================================================================= */}
-        <section className="py-20 lg:py-24 border-t border-slate-200/70 bg-slate-50/60">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <span className="text-xs uppercase tracking-widest font-extrabold text-emerald-600 mb-3 block">
-              WHO WE ARE
-            </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight mb-6">
-              Empowering Creators &amp; Brands Globally
-            </h2>
-            <div className="space-y-5 text-base sm:text-lg text-slate-600 leading-relaxed max-w-3xl mx-auto">
-              <p>
-                Our server dispatch engine is active 24 hours a day, 7 days a week, 365 days a year to fulfill orders continuously with zero human delays.
-              </p>
-              <p>
-                Whether you need a one-time boost for a single campaign or thousands of automated orders placed daily via our API, we provide the lowest rates and highest reliability in the market.
-              </p>
-            </div>
-
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-sm font-semibold text-slate-700">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                <span>Instant Automatic Dispatch</span>
+        {/* Close band: the hero's action again, on a fresh sheet */}
+        <section className="close" aria-labelledby="close-title">
+          <div className="container">
+            <div className="close__in">
+              <div className="close__text">
+                <h2 id="close-title">Open the desk, place the first order.</h2>
+                <p>
+                  Create a free account and keep every client order on one
+                  ledger.
+                </p>
               </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                <span>Refill &amp; Drop Protection</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                <span>Zero Password Required</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================================= */}
-        {/* WHAT WE OFFER! - Spacious 3-Column Grid */}
-        {/* ========================================================================= */}
-        <section className="py-20 lg:py-28 bg-white border-t border-slate-200/70">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center max-w-3xl mx-auto mb-16">
-              <span className="text-xs uppercase tracking-widest font-extrabold text-emerald-600 mb-3 block">
-                WHAT WE OFFER!
-              </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-                Everything You Need to Scale Social Media
-              </h2>
-              <p className="mt-4 text-base sm:text-lg text-slate-600">
-                End-to-end tooling built to make digital marketing management straightforward, reliable, and profitable.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-              {whatWeOffer.map((item, idx) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={idx}
-                    className="p-8 rounded-3xl bg-white border border-slate-200 shadow-xs hover:shadow-xl hover:border-emerald-300 hover:-translate-y-1 transition-all duration-300 group"
-                  >
-                    <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center mb-6 shadow-2xs group-hover:scale-110 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300">
-                      <Icon className="w-7 h-7" />
-                    </div>
-                    <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 mb-3">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">
-                      {item.desc}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================================= */}
-        {/* HOW IT WORKS? - 4 Simple Steps */}
-        {/* ========================================================================= */}
-        <section className="py-20 lg:py-28 bg-slate-50/70 border-t border-slate-200/70">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center max-w-3xl mx-auto mb-16">
-              <span className="text-xs uppercase tracking-widest font-extrabold text-emerald-600 mb-3 block">
-                HOW IT WORKS?
-              </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-                Simple 4-Step Process to Get Started
-              </h2>
-              <p className="mt-4 text-base sm:text-lg text-slate-600">
-                Follow these four easy steps to place and automate your orders in minutes.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
-              {howItWorks.map((item, idx) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={idx}
-                    className="p-8 rounded-3xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between hover:shadow-lg hover:border-emerald-300 transition-all duration-300"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-6">
-                        <span className="w-12 h-12 rounded-2xl bg-emerald-600 text-white font-mono font-extrabold text-lg flex items-center justify-center shadow-md shadow-emerald-600/20">
-                          {item.step}
-                        </span>
-                        <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400">
-                          <Icon className="w-5 h-5" />
-                        </div>
-                      </div>
-                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 mb-2.5">
-                        {item.title}
-                      </h3>
-                      <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">
-                        {item.desc}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================================= */}
-        {/* PRIVACY & TRUST NOTICE - Prominent Card */}
-        {/* ========================================================================= */}
-        <section className="py-20 lg:py-24 bg-white border-t border-slate-200/70">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="p-8 sm:p-12 lg:p-14 rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-slate-50 border-2 border-emerald-300 text-center flex flex-col items-center shadow-lg shadow-emerald-600/5">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-700 flex items-center justify-center mb-6 shadow-xs">
-                <ShieldCheck className="w-8 h-8" />
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mb-4">
-                100% Privacy &amp; Data Security Guarantee
-              </h3>
-              <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed max-w-2xl mb-8">
-                All order details and account parameters are kept strictly confidential. We never ask for passwords and will never share your order details with third parties.
-              </p>
-              <div className="flex flex-col sm:flex-row items-center gap-4">
-                <Link
-                  href="/auth/register"
-                  className="px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-extrabold text-sm text-white shadow-md shadow-emerald-600/20 active:scale-[0.98] transition-all cursor-pointer"
-                >
-                  Create Free Account
+              <div className="close__actions">
+                <Link href="/auth/register" className="btn btn--ink">
+                  Create free account
                 </Link>
-                <Link
-                  href="/documentasi"
-                  className="px-8 py-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 font-bold text-sm text-slate-700 transition-all cursor-pointer"
-                >
-                  Read API Documentation
+                <Link href="/documentasi" className="link">
+                  Read the API documentation
                 </Link>
               </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-20 lg:py-24 bg-slate-50/70 border-t border-slate-200/70">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight text-center mb-10">
-              Frequently Asked Questions
-            </h2>
-            <div className="space-y-4">
-              {homeFaqs.map(({ question, answer }) => (
-                <article
-                  key={question}
-                  className="rounded-2xl bg-white border border-slate-200 p-6"
-                >
-                  <h3 className="text-lg font-bold text-slate-900">{question}</h3>
-                  <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-600">
-                    {answer}
-                  </p>
-                </article>
-              ))}
             </div>
           </div>
         </section>
       </main>
 
+      {/* Statement footer */}
+      <SiteFooter />
+
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-
-      <Footer />
     </div>
   );
 }

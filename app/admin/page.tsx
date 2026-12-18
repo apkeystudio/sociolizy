@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
   TrendingUp,
@@ -40,6 +41,7 @@ import {
   ChevronDown,
   CreditCard,
   ShoppingCart,
+  Globe,
 } from "lucide-react";
 import { useToast } from "@/app/admin/components/toast-context";
 
@@ -248,8 +250,8 @@ function RealtimeTransactionChart({
   todayOrdersCount: number;
   formatUSD: (val: number | string | null | undefined) => string;
 }) {
-  const [metricMode, setMetricMode] = useState<"volume" | "count">("volume");
-  const [activeSeries, setActiveSeries] = useState<"all" | "orders" | "deposits">("all");
+  const metricMode = "volume" as const;
+  const [chartRange, setChartRange] = useState<"24h" | "7d" | "30d">("7d");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [chartWidth, setChartWidth] = useState(0);
   const chartRef = useRef<HTMLDivElement | null>(null);
@@ -267,7 +269,7 @@ function RealtimeTransactionChart({
     return () => observer.disconnect();
   }, []);
 
-  const points: ChartDataPoint[] = useMemo(() => {
+  const sourcePoints: ChartDataPoint[] = useMemo(() => {
     if (chartData && chartData.length > 0) return chartData;
     return Array.from({ length: 7 }).map((_, i) => {
       const d = new Date();
@@ -284,6 +286,14 @@ function RealtimeTransactionChart({
     });
   }, [chartData]);
 
+  // Match the reference chart's period switcher without manufacturing data.
+  // The API currently provides a seven-day series, so 24h focuses on today
+  // and 30d keeps the available series visible until the API exposes 30 days.
+  const points = useMemo(() => {
+    if (chartRange === "24h") return sourcePoints.slice(-1);
+    return sourcePoints;
+  }, [chartRange, sourcePoints]);
+
   const totals = useMemo(
     () =>
       points.reduce(
@@ -299,16 +309,13 @@ function RealtimeTransactionChart({
   );
 
   const lastPoint = points[points.length - 1];
-  const todayDepVol = lastPoint ? lastPoint.depositsVolume : 0;
-  const todayDepCount = lastPoint ? lastPoint.depositsCount : 0;
-
   const hasData =
     totals.ordersVolume + totals.depositsVolume + totals.ordersCount + totals.depositsCount > 0;
 
   // Canvas geometry (width follows the container, height follows the width)
   const width = chartWidth > 0 ? chartWidth : 720;
   const isCompact = width < 520;
-  const svgH = Math.min(320, Math.max(220, Math.round(width * 0.3)));
+  const svgH = isCompact ? 260 : 285;
   const padL = isCompact ? 46 : 58;
   const padR = isCompact ? 12 : 18;
   const padT = 16;
@@ -322,13 +329,8 @@ function RealtimeTransactionChart({
   const { axisMax, ticks } = useMemo(() => {
     let max = 0;
     for (const pt of points) {
-      if (metricMode === "volume") {
-        if (activeSeries !== "deposits") max = Math.max(max, pt.ordersVolume);
-        if (activeSeries !== "orders") max = Math.max(max, pt.depositsVolume);
-      } else {
-        if (activeSeries !== "deposits") max = Math.max(max, pt.ordersCount);
-        if (activeSeries !== "orders") max = Math.max(max, pt.depositsCount);
-      }
+      if (metricMode === "volume") max = Math.max(max, pt.ordersVolume, pt.depositsVolume);
+      else max = Math.max(max, pt.ordersCount, pt.depositsCount);
     }
 
     const tickCount = 5;
@@ -346,7 +348,7 @@ function RealtimeTransactionChart({
     });
 
     return { axisMax, ticks };
-  }, [points, metricMode, activeSeries, padT, plotH]);
+  }, [points, metricMode, padT, plotH]);
 
   const { orderCoords, depositCoords } = useMemo(() => {
     const toCoords = (getValue: (pt: ChartDataPoint) => number) =>
@@ -407,215 +409,41 @@ function RealtimeTransactionChart({
       : 0;
 
   return (
-    <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs space-y-5">
-      {/* 1. Header Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <section className="adm-panel adm-chart adm-reference-chart" aria-labelledby="adm-chart-title">
+      <div className="adm-chart-head">
         <div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-            <h3 className="font-black text-slate-900 text-sm sm:text-base tracking-tight">
-              Grafik Transaksi Real-time
-            </h3>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Live Pusher</span>
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 font-medium mt-1">
-            Monitoring aktivitas 7 hari terakhir untuk Pesanan SMM dan Deposit Saldo
-          </p>
+          <h2 id="adm-chart-title" className="adm-chart-head__title">Statistik Transaksi &amp; Deposit</h2>
+          <p className="adm-chart-head__sub">Arahkan kursor atau sentuh grafik untuk melihat detail per periode.</p>
         </div>
-
-        {/* Series Filter Tabs & Metric Selector */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Series Tabs */}
-          <div className="flex items-center bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 text-xs font-bold text-slate-600">
-            <button
-              onClick={() => setActiveSeries("all")}
-              className={`px-2.5 py-1 rounded-xl transition-all cursor-pointer text-[11px] ${
-                activeSeries === "all"
-                  ? "bg-white text-slate-900 shadow-xs font-extrabold"
-                  : "text-slate-500 hover:text-slate-900"
-              }`}
-            >
-              Semua
+        <div className="adm-chart-range" role="group" aria-label="Pilih rentang waktu">
+          {([['24h', '24 Jam'], ['7d', '7 Hari'], ['30d', '30 Hari']] as const).map(([value, label]) => (
+            <button key={value} type="button" onClick={() => setChartRange(value)} aria-pressed={chartRange === value} className={chartRange === value ? "is-on" : ""}>
+              {label}
             </button>
-            <button
-              onClick={() => setActiveSeries("orders")}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl transition-all cursor-pointer text-[11px] ${
-                activeSeries === "orders"
-                  ? "bg-white text-emerald-700 shadow-xs font-extrabold"
-                  : "text-slate-500 hover:text-slate-900"
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>Pesanan</span>
-            </button>
-            <button
-              onClick={() => setActiveSeries("deposits")}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl transition-all cursor-pointer text-[11px] ${
-                activeSeries === "deposits"
-                  ? "bg-white text-sky-700 shadow-xs font-extrabold"
-                  : "text-slate-500 hover:text-slate-900"
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-sky-500" />
-              <span>Deposit</span>
-            </button>
-          </div>
-
-          {/* Metric Toggle: Volume ($) vs Count */}
-          <div className="flex items-center bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 text-xs font-bold text-slate-600">
-            <button
-              onClick={() => setMetricMode("volume")}
-              className={`px-2.5 py-1 rounded-xl transition-all cursor-pointer text-[11px] ${
-                metricMode === "volume"
-                  ? "bg-white text-emerald-700 shadow-xs font-extrabold"
-                  : "text-slate-500 hover:text-slate-900"
-              }`}
-            >
-              Volume ($)
-            </button>
-            <button
-              onClick={() => setMetricMode("count")}
-              className={`px-2.5 py-1 rounded-xl transition-all cursor-pointer text-[11px] ${
-                metricMode === "count"
-                  ? "bg-white text-emerald-700 shadow-xs font-extrabold"
-                  : "text-slate-500 hover:text-slate-900"
-              }`}
-            >
-              Frekuensi
-            </button>
-          </div>
+          ))}
         </div>
       </div>
 
-      {/* 2. Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {/* Metric 1: SMM Orders */}
-        <button
-          type="button"
-          onClick={() => setActiveSeries(activeSeries === "orders" ? "all" : "orders")}
-          className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col ${
-            activeSeries === "orders" || activeSeries === "all"
-              ? "bg-emerald-50/40 border-emerald-200/80 hover:border-emerald-300"
-              : "bg-slate-50/50 border-slate-200/60 opacity-60 hover:opacity-100"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
-                <ShoppingCart className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-xs font-bold text-slate-800 truncate">Pesanan SMM</span>
-            </div>
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-1.5 py-0.5 rounded whitespace-nowrap">
-              +{todayOrdersCount} hari ini
-            </span>
-          </div>
-
-          <div className="mt-3">
-            <div className="text-lg font-black text-slate-900 font-mono tracking-tight truncate">
-              {formatUSD(todayOmset)}
-            </div>
-            <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mt-0.5">
-              Omset hari ini
-            </div>
-          </div>
-
-          <div className="mt-2.5 pt-2 border-t border-emerald-200/60 flex items-center justify-between gap-2 text-[11px]">
-            <span className="text-slate-500 font-medium">7 hari</span>
-            <span className="font-bold text-emerald-700 font-mono truncate">
-              {formatUSD(totals.ordersVolume)}
-              <span className="text-slate-400 font-medium"> · {totals.ordersCount} order</span>
-            </span>
-          </div>
-        </button>
-
-        {/* Metric 2: Cryptomus Deposits */}
-        <button
-          type="button"
-          onClick={() => setActiveSeries(activeSeries === "deposits" ? "all" : "deposits")}
-          className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col ${
-            activeSeries === "deposits" || activeSeries === "all"
-              ? "bg-sky-50/40 border-sky-200/80 hover:border-sky-300"
-              : "bg-slate-50/50 border-slate-200/60 opacity-60 hover:opacity-100"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shrink-0">
-                <Wallet className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-xs font-bold text-slate-800 truncate">Deposit Cryptomus</span>
-            </div>
-            <span className="text-[10px] font-bold text-sky-700 bg-sky-100/70 px-1.5 py-0.5 rounded whitespace-nowrap">
-              +{todayDepCount} hari ini
-            </span>
-          </div>
-
-          <div className="mt-3">
-            <div className="text-lg font-black text-slate-900 font-mono tracking-tight truncate">
-              {formatUSD(todayDepVol)}
-            </div>
-            <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mt-0.5">
-              Deposit hari ini
-            </div>
-          </div>
-
-          <div className="mt-2.5 pt-2 border-t border-sky-200/60 flex items-center justify-between gap-2 text-[11px]">
-            <span className="text-slate-500 font-medium">7 hari</span>
-            <span className="font-bold text-sky-700 font-mono truncate">
-              {formatUSD(totals.depositsVolume)}
-              <span className="text-slate-400 font-medium"> · {totals.depositsCount} deposit</span>
-            </span>
-          </div>
-        </button>
-
-        {/* Metric 3: Combined 7-day total */}
-        <button
-          type="button"
-          onClick={() => setActiveSeries("all")}
-          className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col ${
-            activeSeries === "all"
-              ? "bg-slate-50 border-slate-300/80 hover:border-slate-400"
-              : "bg-slate-50/50 border-slate-200/60 opacity-60 hover:opacity-100"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-slate-900 border border-slate-900 flex items-center justify-center text-white shrink-0">
-                <BarChart3 className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-xs font-bold text-slate-800 truncate">Total 7 Hari</span>
-            </div>
-            <span className="text-[10px] font-bold text-slate-600 bg-slate-200/70 px-1.5 py-0.5 rounded whitespace-nowrap">
-              {totals.ordersCount + totals.depositsCount} transaksi
-            </span>
-          </div>
-
-          <div className="mt-3">
-            <div className="text-lg font-black text-slate-900 font-mono tracking-tight truncate">
-              {formatUSD(totals.ordersVolume + totals.depositsVolume)}
-            </div>
-            <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mt-0.5">
-              Omset pesanan + deposit
-            </div>
-          </div>
-
-          <div className="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px]">
-            <span className="text-slate-500 font-medium">Pesanan</span>
-            <span className="font-bold text-emerald-700 font-mono truncate">
-              {formatUSD(totals.ordersVolume)}
-            </span>
-          </div>
-        </button>
+      <div className="adm-chart-legend adm-reference-chart__legend">
+        <div className="adm-chart-legend__item">
+          <span className="adm-chart__dot adm-chart__dot--order" aria-hidden="true" />
+          <span>Total Transaksi</span>
+          <strong>{metricMode === "volume" ? formatUSD(totals.ordersVolume) : totals.ordersCount.toLocaleString()}</strong>
+        </div>
+        <div className="adm-chart-legend__item">
+          <span className="adm-chart__dot adm-chart__dot--deposit" aria-hidden="true" />
+          <span>Total Deposit</span>
+          <strong>{metricMode === "volume" ? formatUSD(totals.depositsVolume) : totals.depositsCount.toLocaleString()}</strong>
+        </div>
+        <div className="adm-chart-legend__item adm-chart-legend__item--muted">
+          <span>Hari ini</span>
+          <strong>{formatUSD(todayOmset)}</strong>
+          <span className="adm-chart-legend__meta">+{todayOrdersCount} order</span>
+        </div>
       </div>
 
       {/* 3. Interactive SVG Chart Canvas */}
-      <div className="relative bg-slate-50/60 border border-slate-200/70 rounded-2xl p-2 sm:p-3">
+      <div className="adm-chart__canvas adm-reference-chart__canvas">
         <div ref={chartRef} className="relative w-full">
           <svg
             ref={svgRef}
@@ -633,13 +461,13 @@ function RealtimeTransactionChart({
           >
             <defs>
               <linearGradient id="orderGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#10b981" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
+                <stop offset="0%" stopColor="var(--chart-orders)" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="var(--chart-orders)" stopOpacity="0.02" />
               </linearGradient>
 
               <linearGradient id="depositGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.26" />
-                <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.02" />
+                <stop offset="0%" stopColor="var(--chart-deposits)" stopOpacity="0.2" />
+                <stop offset="100%" stopColor="var(--chart-deposits)" stopOpacity="0.02" />
               </linearGradient>
             </defs>
 
@@ -651,7 +479,7 @@ function RealtimeTransactionChart({
                   y1={tick.y}
                   x2={width - padR}
                   y2={tick.y}
-                  stroke="#e2e8f0"
+                  stroke="var(--color-rule)"
                   strokeWidth="1"
                   strokeDasharray={idx === ticks.length - 1 ? undefined : "4 4"}
                 />
@@ -660,7 +488,8 @@ function RealtimeTransactionChart({
                   y={tick.y + 3.5}
                   textAnchor="end"
                   fontSize={isCompact ? 9 : 10}
-                  className="fill-slate-400 font-mono font-medium"
+                  fill="var(--color-muted)"
+                  className="font-mono font-medium"
                 >
                   {tick.label}
                 </text>
@@ -675,27 +504,27 @@ function RealtimeTransactionChart({
                 width={columnWidth}
                 height={plotH}
                 rx={6}
-                fill="#cbd5e1"
+                fill="var(--color-rule-2)"
                 opacity={0.25}
               />
             )}
 
             {/* Area fills */}
-            {(activeSeries === "all" || activeSeries === "deposits") && depositArea && (
+            {depositArea && (
               <path d={depositArea} fill="url(#depositGrad)" />
             )}
 
-            {(activeSeries === "all" || activeSeries === "orders") && orderArea && (
+            {orderArea && (
               <path d={orderArea} fill="url(#orderGrad)" />
             )}
 
             {/* Line strokes */}
-            {(activeSeries === "all" || activeSeries === "deposits") && depositLine && (
+            {depositLine && (
               <>
                 <path
                   d={depositLine}
                   fill="none"
-                  stroke="#0ea5e9"
+                  stroke="var(--chart-deposits)"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -703,11 +532,11 @@ function RealtimeTransactionChart({
               </>
             )}
 
-            {(activeSeries === "all" || activeSeries === "orders") && orderLine && (
+            {orderLine && (
               <path
                 d={orderLine}
                 fill="none"
-                stroke="#10b981"
+                stroke="var(--chart-orders)"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -721,24 +550,24 @@ function RealtimeTransactionChart({
               const dPt = depositCoords[i];
               return (
                 <g key={i}>
-                  {(activeSeries === "all" || activeSeries === "deposits") && dPt && (
+                  {dPt && (
                     <circle
                       cx={dPt.x}
                       cy={dPt.y}
                       r={isHovered ? 5 : 2.5}
-                      fill="#0ea5e9"
-                      stroke="#ffffff"
+                      fill="var(--chart-deposits)"
+                      stroke="var(--color-cotton)"
                       strokeWidth={isHovered ? 2.5 : 1.5}
                     />
                   )}
 
-                  {(activeSeries === "all" || activeSeries === "orders") && oPt && (
+                  {oPt && (
                     <circle
                       cx={oPt.x}
                       cy={oPt.y}
                       r={isHovered ? 5 : 2.5}
-                      fill="#10b981"
-                      stroke="#ffffff"
+                      fill="var(--chart-orders)"
+                      stroke="var(--color-cotton)"
                       strokeWidth={isHovered ? 2.5 : 1.5}
                     />
                   )}
@@ -757,9 +586,8 @@ function RealtimeTransactionChart({
                   y={baselineY + (isCompact ? 17 : 20)}
                   textAnchor="middle"
                   fontSize={isCompact ? 9 : 10}
-                  className={`transition-colors ${
-                    isHovered ? "fill-emerald-700 font-bold" : "fill-slate-400 font-medium"
-                  }`}
+                  fill={isHovered ? "var(--color-ink)" : "var(--color-muted)"}
+                  className="font-medium"
                 >
                   {pt.label}
                 </text>
@@ -770,63 +598,49 @@ function RealtimeTransactionChart({
           {/* Follow-cursor tooltip */}
           {hoveredPoint && (
             <div
-              className="absolute top-1 z-20 bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl rounded-2xl p-3 text-xs pointer-events-none"
+              className="adm-chart__tip"
               style={{ left: tooltipLeft, width: tooltipWidth, transform: "translateX(-50%)" }}
             >
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wide border-b border-slate-100 pb-1 mb-1.5">
+              <b>
                 {hoveredPoint.dayName}, {hoveredPoint.label}
+              </b>
+              <div>
+                <span>Pesanan</span>
+                <span className="fig">
+                  {metricMode === "volume"
+                    ? formatUSD(hoveredPoint.ordersVolume)
+                    : `${hoveredPoint.ordersCount} order`}
+                </span>
               </div>
-              <div className="space-y-1.5 font-medium">
-                <div className="flex items-center justify-between gap-3 text-slate-700">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span>Pesanan</span>
-                  </span>
-                  <span className="font-mono font-bold text-slate-900">
-                    {metricMode === "volume"
-                      ? formatUSD(hoveredPoint.ordersVolume)
-                      : `${hoveredPoint.ordersCount} order`}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 text-slate-700">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-sky-500" />
-                    <span>Deposit</span>
-                  </span>
-                  <span className="font-mono font-bold text-slate-900">
-                    {metricMode === "volume"
-                      ? formatUSD(hoveredPoint.depositsVolume)
-                      : `${hoveredPoint.depositsCount} deposit`}
-                  </span>
-                </div>
-
-                <div className="border-t border-slate-100 pt-1.5 mt-1 flex items-center justify-between gap-3 text-slate-900 font-bold">
-                  <span>Total</span>
-                  <span className="font-mono text-emerald-700">
-                    {metricMode === "volume"
-                      ? formatUSD(hoveredPoint.ordersVolume + hoveredPoint.depositsVolume)
-                      : `${hoveredPoint.ordersCount + hoveredPoint.depositsCount} transaksi`}
-                  </span>
-                </div>
+              <div>
+                <span>Deposit</span>
+                <span className="fig">
+                  {metricMode === "volume"
+                    ? formatUSD(hoveredPoint.depositsVolume)
+                    : `${hoveredPoint.depositsCount} deposit`}
+                </span>
+              </div>
+              <div>
+                <span>Total</span>
+                <span className="fig">
+                  {metricMode === "volume"
+                    ? formatUSD(hoveredPoint.ordersVolume + hoveredPoint.depositsVolume)
+                    : `${hoveredPoint.ordersCount + hoveredPoint.depositsCount} transaksi`}
+                </span>
               </div>
             </div>
           )}
 
           {/* Empty state */}
           {!hasData && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 pointer-events-none">
-              <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400 shadow-xs">
-                <BarChart3 className="w-4 h-4" />
-              </div>
-              <p className="text-[11px] font-semibold text-slate-500">
-                Belum ada transaksi pada 7 hari terakhir
-              </p>
+            <div className="adm-chart__empty">
+              <BarChart3 aria-hidden="true" />
+              <p>Belum ada transaksi pada 7 hari terakhir</p>
             </div>
           )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -849,11 +663,29 @@ export default function AdminDashboardPage() {
   // Copied clipboard helper
   const [copiedInvoice, setCopiedInvoice] = useState<string | null>(null);
 
-  // Filter for recent orders table
-  const [orderFilter, setOrderFilter] = useState<string>("ALL");
+  // Load failure for the error state
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Server selection state for Cluster Database widget
-  const [selectedServerId, setSelectedServerId] = useState<string>("ALL");
+  // Filter and node selection live in the URL so the state survives a reload
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [orderFilter, setOrderFilter] = useState<string>(searchParams.get("order") || "ALL");
+  const [selectedServerId, setSelectedServerId] = useState<string>(searchParams.get("node") || "ALL");
+
+  const setUrlState = useCallback(
+    (key: string, value: string, fallback: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (!value || value === fallback) params.delete(key);
+      else params.set(key, value);
+      router.replace(`/admin${params.toString() ? `?${params.toString()}` : ""}`, { scroll: false });
+    },
+    [router, searchParams]
+  );
+
+  useEffect(() => {
+    setOrderFilter(searchParams.get("order") || "ALL");
+    setSelectedServerId(searchParams.get("node") || "ALL");
+  }, [searchParams]);
 
   // Format currency helper
   const formatUSD = (val: number | string | null | undefined) => {
@@ -898,16 +730,19 @@ export default function AdminDashboardPage() {
         const json = await res.json();
         if (json.success && json.data) {
           setStats(json.data);
+          setLoadError(null);
           if (isManual) {
             toast.success("Data Diperbarui", "Analitik dan monitoring sistem berhasil disegarkan.");
           }
         } else {
+          setLoadError(json.message || "Gagal mengambil data statistik.");
           if (isManual) {
             toast.error("Gagal Memuat", json.message || "Gagal mengambil data statistik.");
           }
         }
       } catch (err: any) {
         console.error("Dashboard fetch error:", err);
+        setLoadError("Tidak dapat terhubung ke server API.");
         if (isManual) {
           toast.error("Koneksi Error", "Tidak dapat terhubung ke server API.");
         }
@@ -1105,64 +940,55 @@ export default function AdminDashboardPage() {
       : 10;
   const selectedServer = (stats?.activeServers || []).find((s) => s.id === selectedServerId);
 
+  const statusClass = (status: string) => {
+    const s = (status || "").toLowerCase();
+    if (s === "completed" || s === "success") return "adm-status adm-status--done";
+    if (s === "processing" || s === "in progress" || s === "in_progress") return "adm-status adm-status--run";
+    if (s === "pending") return "adm-status adm-status--wait";
+    if (s === "canceled" || s === "cancelled" || s === "error" || s === "partial") return "adm-status adm-status--fail";
+    return "adm-status";
+  };
+
   return (
-    <div className="space-y-6 pb-12">
-      {/* 1. Header & Realtime Command Bar */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+    <div className="adm-page">
+            {/* 1. Page header */}
+      <div className="adm-pagehead">
         <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-              Dashboard Command Center
-            </h1>
-
-            {/* Realtime Health Status Beacon */}
-            <div
-              className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black tracking-wide uppercase border ${
-                stats?.systemStatus === "operational"
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200/80"
-                  : stats?.systemStatus === "warning"
-                  ? "bg-amber-50 text-amber-700 border-amber-200/80"
-                  : "bg-rose-50 text-rose-700 border-rose-200/80"
-              }`}
-            >
-              <span className="relative flex h-2 w-2">
-                <span
-                  className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                    stats?.systemStatus === "operational"
-                      ? "bg-emerald-400"
-                      : stats?.systemStatus === "warning"
-                      ? "bg-amber-400"
-                      : "bg-rose-400"
-                  }`}
-                />
-                <span
-                  className={`relative inline-flex rounded-full h-2 w-2 ${
-                    stats?.systemStatus === "operational"
-                      ? "bg-emerald-500"
-                      : stats?.systemStatus === "warning"
-                      ? "bg-amber-500"
-                      : "bg-rose-500"
-                  }`}
-                />
-              </span>
-              <span>
-                {stats?.systemStatus === "operational"
-                  ? "Sistem Operational"
-                  : stats?.systemStatus === "warning"
-                  ? "Perhatian Sistem"
-                  : "Status Kritis"}
-              </span>
-            </div>
+          <div className="adm-breadcrumb">
+            <span>Sociolizy</span>
+            <span>/</span>
+            <span className="adm-breadcrumb__current">Dashboard</span>
           </div>
+          <h1 className="adm-pagehead__title">Ringkasan Panel Admin</h1>
+          <p className="adm-pagehead__sub">
+            Pantau pesanan, deposit, provider, dan kesehatan sistem dalam satu layar.
+            {stats?.lastUpdated ? (
+              <span className="adm-command__updated"> ? Diperbarui {formatTimeAgo(stats.lastUpdated)}</span>
+            ) : null}
+          </p>
         </div>
-
-        {/* Realtime Controls & Quick Buttons */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Auto Refresh Interval Selector */}
-          <div className="flex items-center bg-slate-100/80 p-1 rounded-2xl border border-slate-200/80 text-xs font-bold text-slate-600">
-            <span className="px-2 text-[11px] text-slate-400 flex items-center gap-1 font-semibold">
-              <Radio className="w-3 h-3 text-emerald-500 animate-pulse" />
-              Live:
+        <div className="adm-pagehead__actions">
+          <span
+            className={`adm-beacon${
+              stats?.systemStatus === "warning"
+                ? " adm-beacon--warn"
+                : stats?.systemStatus === "critical"
+                  ? " adm-beacon--bad"
+                  : ""
+            }`}
+          >
+            {stats?.systemStatus === "operational"
+              ? "Sistem operasional"
+              : stats?.systemStatus === "warning"
+                ? "Perhatian sistem"
+                : stats?.systemStatus === "critical"
+                  ? "Status kritis"
+                  : "Memeriksa sistem"}
+          </span>
+          <div className="adm-seg" role="group" aria-label="Interval pembaruan otomatis">
+            <span className="adm-seg__cap">
+              <Radio aria-hidden="true" />
+              Live
             </span>
             {[
               { label: "Off", value: 0 },
@@ -1172,62 +998,60 @@ export default function AdminDashboardPage() {
             ].map((opt) => (
               <button
                 key={opt.value}
+                type="button"
                 onClick={() => {
                   setRefreshInterval(opt.value);
                   if (opt.value > 0) setCountdown(opt.value);
                 }}
-                className={`px-2.5 py-1 rounded-xl transition-all cursor-pointer ${
-                  refreshInterval === opt.value
-                    ? "bg-white text-emerald-700 shadow-xs font-extrabold"
-                    : "text-slate-500 hover:text-slate-800"
-                }`}
+                aria-pressed={refreshInterval === opt.value}
+                className={refreshInterval === opt.value ? "is-on" : ""}
               >
                 {opt.label}
               </button>
             ))}
           </div>
-
-          {/* Manual Refresh Button with Countdown Progress */}
           <button
+            type="button"
             onClick={() => fetchStats(true)}
             disabled={isLoading || isRefreshing}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold text-slate-700 bg-white border border-slate-200/80 hover:border-emerald-300 hover:text-emerald-700 transition-all cursor-pointer shadow-xs active:scale-95 disabled:opacity-60"
+            className="adm-btn"
             title="Segarkan data sekarang"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-emerald-600" : ""}`} />
+            <RefreshCw aria-hidden="true" className={isRefreshing ? "animate-spin" : ""} />
             <span>Segarkan</span>
-            {refreshInterval > 0 && (
-              <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-[10px] text-slate-500 font-mono">
-                {countdown}s
-              </span>
-            )}
+            {refreshInterval > 0 && <span className="fig">{countdown}s</span>}
           </button>
-
-          {/* Sync All Provider Balances Button */}
-          <button
-            onClick={handleSyncAllProviders}
-            disabled={isSyncingAllProviders}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold text-slate-700 bg-emerald-50/80 border border-emerald-200/80 hover:bg-emerald-100/80 hover:text-emerald-800 transition-all cursor-pointer shadow-xs active:scale-95 disabled:opacity-60"
-            title="Tarik saldo terbaru dari seluruh API Provider"
-          >
-            <Zap className={`w-3.5 h-3.5 text-emerald-600 ${isSyncingAllProviders ? "animate-bounce" : ""}`} />
-            <span>{isSyncingAllProviders ? "Syncing..." : "Sync Provider"}</span>
-          </button>
-
-          {/* Quick Create Service */}
-          <Link
-            href="/admin/service/create"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all cursor-pointer shadow-xs shadow-emerald-600/20"
-          >
-            <PackageCheck className="w-3.5 h-3.5" />
-            <span>+ Layanan</span>
+          <Link href="/admin/service/create" className="adm-btn adm-btn--primary">
+            <PackageCheck aria-hidden="true" />
+            <span>Layanan baru</span>
           </Link>
         </div>
       </div>
 
-      {/* 2. System Diagnostic & Alert Banners */}
+      {/* 2. Load error */}
+      {loadError && (
+        <div className="adm-alert adm-alert--danger" role="alert">
+          <div className="adm-alert__body">
+            <AlertTriangle aria-hidden="true" />
+            <div>
+              <b>Data statistik gagal dimuat</b>
+              <span>{loadError}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="adm-btn adm-btn--sm"
+            onClick={() => fetchStats(true)}
+          >
+            <RefreshCw aria-hidden="true" />
+            Coba lagi
+          </button>
+        </div>
+      )}
+
+      {/* 3. System diagnostic alerts */}
       {stats?.systemAlerts && stats.systemAlerts.length > 0 && (
-        <div className="space-y-2.5">
+        <div className="adm-alerts">
           {stats.systemAlerts.map((alert, idx) => {
             const isDanger = alert.type === "danger";
             const isWarning = alert.type === "warning";
@@ -1236,57 +1060,36 @@ export default function AdminDashboardPage() {
             return (
               <div
                 key={idx}
-                className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                className={`adm-alert${
                   isDanger
-                    ? "bg-rose-50/90 border-rose-200 text-rose-900"
+                    ? " adm-alert--danger"
                     : isWarning
-                    ? "bg-amber-50/90 border-amber-200 text-amber-900"
-                    : isSuccess
-                    ? "bg-emerald-50/90 border-emerald-200 text-emerald-900"
-                    : "bg-sky-50/90 border-sky-200 text-sky-900"
+                      ? " adm-alert--warning"
+                      : isSuccess
+                        ? " adm-alert--success"
+                        : ""
                 }`}
               >
-                <div className="flex items-start sm:items-center gap-3">
-                  <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
-                      isDanger
-                        ? "bg-rose-100 border-rose-300 text-rose-700"
-                        : isWarning
-                        ? "bg-amber-100 border-amber-300 text-amber-700"
-                        : isSuccess
-                        ? "bg-emerald-100 border-emerald-300 text-emerald-700"
-                        : "bg-sky-100 border-sky-300 text-sky-700"
-                    }`}
-                  >
-                    {isDanger ? (
-                      <AlertTriangle className="w-4 h-4" />
-                    ) : isWarning ? (
-                      <Clock className="w-4 h-4" />
-                    ) : isSuccess ? (
-                      <CheckCircle2 className="w-4 h-4" />
-                    ) : (
-                      <LifeBuoy className="w-4 h-4" />
-                    )}
-                  </div>
+                <div className="adm-alert__body">
+                  {isDanger ? (
+                    <AlertTriangle aria-hidden="true" />
+                  ) : isWarning ? (
+                    <Clock aria-hidden="true" />
+                  ) : isSuccess ? (
+                    <CheckCircle2 aria-hidden="true" />
+                  ) : (
+                    <LifeBuoy aria-hidden="true" />
+                  )}
                   <div>
-                    <h4 className="font-bold text-xs sm:text-sm">{alert.title}</h4>
-                    <p className="text-xs opacity-90 font-medium mt-0.5">{alert.message}</p>
+                    <b>{alert.title}</b>
+                    <span>{alert.message}</span>
                   </div>
                 </div>
 
                 {alert.actionLink && alert.actionText && (
-                  <Link
-                    href={alert.actionLink}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 self-start sm:self-auto shadow-xs ${
-                      isDanger
-                        ? "bg-rose-600 hover:bg-rose-700 text-white"
-                        : isWarning
-                        ? "bg-amber-600 hover:bg-amber-700 text-white"
-                        : "bg-emerald-600 hover:bg-emerald-700 text-white"
-                    }`}
-                  >
-                    <span>{alert.actionText}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                  <Link href={alert.actionLink} className="adm-btn adm-btn--sm">
+                    {alert.actionText}
+                    <ArrowRight aria-hidden="true" />
                   </Link>
                 )}
               </div>
@@ -1295,881 +1098,795 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* 3. Core Executive Analytics HUD (6 Cards Grid - Natural Height) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-start">
-        {/* Card 1: Gross Sales / Turnover */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all group flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Total Omset
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
-                <DollarSign className="w-4 h-4" />
+      {/* 4. KPI cards */}
+      <section className="adm-figures" aria-label="Angka utama">
+        {isLoading && !stats ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="adm-figure" aria-hidden="true">
+              <div className="adm-figure__head">
+                <span className="adm-skeleton adm-skeleton--line" style={{ width: "6rem" }} />
+                <span className="adm-skeleton" style={{ width: 40, height: 40, borderRadius: 12 }} />
               </div>
+              <span className="adm-skeleton adm-skeleton--figure" />
             </div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {stats ? formatUSD(stats.totalOmset) : "..."}
-            </div>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium">Hari ini:</span>
-            <span className="font-bold text-emerald-600 font-mono">
-              +{stats ? formatUSD(stats.todayOmset) : "..."}
-            </span>
-          </div>
-        </div>
-
-        {/* Card 2: Net Profit & Margin */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all group flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Keuntungan Bersih
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600 group-hover:scale-110 transition-transform">
-                <TrendingUp className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {stats ? formatUSD(stats.totalProfit) : "..."}
-            </div>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium">Margin: {marginPct}%</span>
-            <span className="font-bold text-teal-600 font-mono">
-              +{stats ? formatUSD(stats.todayProfit) : "..."}
-            </span>
-          </div>
-        </div>
-
-        {/* Card 3: Total Orders */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all group flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Total Pesanan
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 group-hover:scale-110 transition-transform">
-                <PackageCheck className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {stats ? stats.totalOrders.toLocaleString() : "..."}
-            </div>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium">Hari ini:</span>
-            <span className="font-bold text-sky-600 font-mono">
-              +{stats ? stats.todayOrdersCount.toLocaleString() : "..."} order
-            </span>
-          </div>
-        </div>
-
-        {/* Card 4: Provider API Balance */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all group flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Saldo Provider
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
-                <Wallet className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {stats ? formatUSD(stats.totalProviderBalance) : "..."}
-            </div>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium">
-              {stats ? `${stats.providers.length} Supplier` : "..."}
-            </span>
-            {stats && stats.lowBalanceCount > 0 ? (
-              <span className="font-bold text-amber-600 text-[11px] bg-amber-50 px-1.5 py-0.5 rounded">
-                {stats.lowBalanceCount} Menipis
-              </span>
-            ) : (
-              <span className="font-bold text-emerald-600 text-[11px]">Aman</span>
-            )}
-          </div>
-        </div>
-
-        {/* Card 5: Registered Users */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all group flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Total Member
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
-                <Users className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {stats ? stats.usersCount.toLocaleString() : "..."}
-            </div>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium">Hari ini:</span>
-            <span className="font-bold text-indigo-600 font-mono">
-              +{stats ? stats.usersTodayCount : "..."} baru
-            </span>
-          </div>
-        </div>
-
-        {/* Card 6: Support Tickets */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all group flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Pusat Bantuan
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 group-hover:scale-110 transition-transform">
-                <LifeBuoy className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {stats ? `${stats.openTicketsCount} Tiket` : "..."}
-            </div>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <Link
-              href="/admin/ticket"
-              className="text-slate-500 hover:text-emerald-600 font-medium flex items-center gap-1"
-            >
-              <span>Kelola Tiket</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-            {stats && stats.urgentTicketsCount > 0 ? (
-              <span className="font-bold text-rose-600 text-[11px] bg-rose-50 px-1.5 py-0.5 rounded animate-pulse">
-                {stats.urgentTicketsCount} Urgent
-              </span>
-            ) : (
-              <span className="font-bold text-slate-400 text-[11px]">Normal</span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Real-time Analytics Chart (Orders, Deposits) */}
-      <RealtimeTransactionChart
-        chartData={stats?.chartData}
-        todayOmset={stats?.todayOmset || 0}
-        todayOrdersCount={stats?.todayOrdersCount || 0}
-        formatUSD={formatUSD}
-      />
-
-      {/* 4. Live Order Pipeline & Queue Distribution */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <h3 className="font-black text-slate-900 text-sm sm:text-base tracking-tight flex items-center gap-2">
-              <Activity className="w-4 h-4 text-emerald-600" />
-              Status Pesanan
-            </h3>
-          </div>
-
-          <Link
-            href="/admin/history-order"
-            className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 self-start sm:self-auto"
-          >
-            <span>Buka Riwayat Order Lengkap</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        {/* Visual Multi-Segment Distribution Bar */}
-        <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden flex mb-4 border border-slate-200/50">
-          <div
-            style={{ width: `${completedPct}%` }}
-            className="bg-emerald-500 transition-all duration-500"
-            title={`Completed: ${completedCount} (${completedPct.toFixed(1)}%)`}
-          />
-          <div
-            style={{ width: `${processingPct}%` }}
-            className="bg-sky-500 transition-all duration-500"
-            title={`Processing: ${processingCount} (${processingPct.toFixed(1)}%)`}
-          />
-          <div
-            style={{ width: `${pendingPct}%` }}
-            className="bg-amber-400 transition-all duration-500"
-            title={`Pending: ${pendingCount} (${pendingPct.toFixed(1)}%)`}
-          />
-          <div
-            style={{ width: `${errorPct}%` }}
-            className="bg-rose-500 transition-all duration-500"
-            title={`Canceled/Partial: ${errorCount} (${errorPct.toFixed(1)}%)`}
-          />
-        </div>
-
-        {/* Status Category Badges with Direct Filter links */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Link
-            href="/admin/history-order?status=Completed"
-            className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 hover:bg-emerald-100/60 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] font-bold text-emerald-700 uppercase">Selesai (Completed)</span>
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            </div>
-            <div className="text-lg font-black text-emerald-950 font-mono">
-              {completedCount.toLocaleString()}
-            </div>
-            <span className="text-[11px] text-emerald-600 font-medium">
-              {completedPct.toFixed(1)}% dari total
-            </span>
-          </Link>
-
-          <Link
-            href="/admin/history-order?status=Processing"
-            className="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-100 hover:bg-sky-100/60 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] font-bold text-sky-700 uppercase">Diproses (Processing)</span>
-              <RefreshCw className="w-3.5 h-3.5 text-sky-600 group-hover:animate-spin" />
-            </div>
-            <div className="text-lg font-black text-sky-950 font-mono">
-              {processingCount.toLocaleString()}
-            </div>
-            <span className="text-[11px] text-sky-600 font-medium">
-              {processingPct.toFixed(1)}% di API Provider
-            </span>
-          </Link>
-
-          <Link
-            href="/admin/history-order?status=Pending"
-            className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-100 hover:bg-amber-100/60 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] font-bold text-amber-700 uppercase">Antrian (Pending)</span>
-              <Clock className="w-3.5 h-3.5 text-amber-600" />
-            </div>
-            <div className="text-lg font-black text-amber-950 font-mono">
-              {pendingCount.toLocaleString()}
-            </div>
-            <span className="text-[11px] text-amber-600 font-medium">
-              {pendingPct.toFixed(1)}% menunggu kirim
-            </span>
-          </Link>
-
-          <Link
-            href="/admin/history-order?status=Canceled"
-            className="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-100 hover:bg-rose-100/60 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] font-bold text-rose-700 uppercase">Gagal / Dibatalkan</span>
-              <XCircle className="w-3.5 h-3.5 text-rose-600" />
-            </div>
-            <div className="text-lg font-black text-rose-950 font-mono">
-              {errorCount.toLocaleString()}
-            </div>
-            <span className="text-[11px] text-rose-600 font-medium">
-              {errorPct.toFixed(1)}% pengembalian dana
-            </span>
-          </Link>
-        </div>
-      </div>
-
-      {/* 5. Middle Grid: Multi-Cluster MongoDB Monitoring + API Provider Gateway */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column (7 cols): API Provider Real-Time Gateway & 1-Click Sync */}
-        <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-6 flex flex-col">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="font-black text-slate-900 text-sm sm:text-base tracking-tight flex items-center gap-2">
-                  <Server className="w-4 h-4 text-emerald-600" />
-                  Saldo Provider
-                </h3>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleSyncAllProviders}
-                  disabled={isSyncingAllProviders}
-                  className="px-2.5 py-1 rounded-xl text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition-all cursor-pointer"
-                >
-                  {isSyncingAllProviders ? "Menyinkronkan..." : "Sync Semua"}
-                </button>
-                <Link
-                  href="/admin/provider"
-                  className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
-                >
-                  <span>Kelola</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Provider List */}
-            <div className="space-y-3">
-              {stats && stats.providers.length > 0 ? (
-                stats.providers.map((prov) => {
-                  const isSyncingThis = syncingProviderId === prov.id;
-                  const isLow = prov.status === "low";
-                  const isCrit = prov.status === "critical";
-
-                  return (
-                    <div
-                      key={prov.id}
-                      className={`p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                        isCrit
-                          ? "bg-rose-50/50 border-rose-200 hover:border-rose-300"
-                          : isLow
-                          ? "bg-amber-50/50 border-amber-200 hover:border-amber-300"
-                          : "bg-slate-50/60 border-slate-200/80 hover:bg-white hover:border-emerald-300 hover:shadow-xs"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
-                            isCrit
-                              ? "bg-rose-100 border-rose-200 text-rose-600"
-                              : isLow
-                              ? "bg-amber-100 border-amber-200 text-amber-600"
-                              : "bg-emerald-50 border-emerald-100 text-emerald-600"
-                          }`}
-                        >
-                          <Server className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{prov.name}</h4>
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500 font-semibold">
-                              {prov.slug}
-                            </span>
-                            {isCrit && (
-                              <span className="text-[10px] font-bold text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded">
-                                Kritis
-                              </span>
-                            )}
-                            {isLow && (
-                              <span className="text-[10px] font-bold text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded">
-                                Menipis
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[11px] text-slate-400 font-mono truncate max-w-xs mt-0.5">
-                            {prov.url || "URL belum dikonfigurasi"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between sm:justify-end gap-3 self-end sm:self-auto w-full sm:w-auto">
-                        <div className="text-right">
-                          <span className="text-[10px] text-slate-400 block font-medium">Saldo Riil API</span>
-                          <span className="text-sm sm:text-base font-black text-slate-900 font-mono">
-                            {formatUSD(prov.balance)}
-                          </span>
-                        </div>
-
-                        {/* 1-Click Sync Button */}
-                        <button
-                          onClick={() => handleSyncProvider(prov.id, prov.name)}
-                          disabled={isSyncingThis || isSyncingAllProviders}
-                          className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 text-slate-600 hover:text-emerald-700 text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1 active:scale-95 disabled:opacity-50"
-                          title="Tarik saldo terbaru dari API provider ini"
-                        >
-                          <RefreshCw
-                            className={`w-3.5 h-3.5 ${isSyncingThis ? "animate-spin text-emerald-600" : ""}`}
-                          />
-                          <span className="hidden sm:inline">Sync</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                  <p className="text-xs text-slate-500 font-medium">Belum ada API Provider yang terhubung.</p>
-                  <Link
-                    href="/admin/provider"
-                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:underline"
-                  >
-                    <span>Tambah Provider Sekarang</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
+          ))
+        ) : (
+          <>
+            <article className="adm-figure">
+              <div className="adm-figure__head">
+                <div>
+                  <p className="adm-figure__label">Total Omset</p>
                 </div>
-              )}
+                <div className="adm-figure__icon"><DollarSign aria-hidden="true" /></div>
+              </div>
+              <div className="adm-figure__value">{stats ? formatUSD(stats.totalOmset) : "?"}</div>
+              <div className="adm-figure__meta">
+                <span className="adm-figure__delta"><ArrowUpRight aria-hidden="true" style={{width:12,height:12}} />+{stats ? formatUSD(stats.todayOmset) : "?"}</span>
+                <span>hari ini</span>
+              </div>
+            </article>
+
+            <article className="adm-figure">
+              <div className="adm-figure__head">
+                <div>
+                  <p className="adm-figure__label">Keuntungan Bersih</p>
+                </div>
+                <div className="adm-figure__icon" style={{background:'#ecfdf5', color:'#059669'}}><TrendingUp aria-hidden="true" /></div>
+              </div>
+              <div className="adm-figure__value">{stats ? formatUSD(stats.totalProfit) : "?"}</div>
+              <div className="adm-figure__meta">
+                <span className="adm-figure__delta">Margin {marginPct}%</span>
+                <span>+{stats ? formatUSD(stats.todayProfit) : "?"} hari ini</span>
+              </div>
+            </article>
+
+            <article className="adm-figure">
+              <div className="adm-figure__head">
+                <div>
+                  <p className="adm-figure__label">Total Pesanan</p>
+                </div>
+                <div className="adm-figure__icon" style={{background:'#eff6ff', color:'#2563eb'}}><ShoppingCart aria-hidden="true" /></div>
+              </div>
+              <div className="adm-figure__value">{stats ? stats.totalOrders.toLocaleString() : "?"}</div>
+              <div className="adm-figure__meta">
+                <span className="adm-figure__delta">+{stats ? stats.todayOrdersCount : "?"}</span>
+                <span>pesanan hari ini</span>
+              </div>
+            </article>
+
+            <article className="adm-figure">
+              <div className="adm-figure__head">
+                <div>
+                  <p className="adm-figure__label">Saldo Provider</p>
+                </div>
+                <div className="adm-figure__icon" style={{background:'#fffbeb', color:'#d97706'}}><Wallet aria-hidden="true" /></div>
+              </div>
+              <div className="adm-figure__value">{stats ? formatUSD(stats.totalProviderBalance) : "?"}</div>
+              <div className="adm-figure__meta">
+                <span>{stats ? `${stats.providers.length} supplier` : "Supplier"}</span>
+                {stats && stats.lowBalanceCount > 0 ? (
+                  <span className="adm-figure__delta is-down">{stats.lowBalanceCount} menipis</span>
+                ) : (
+                  <span className="adm-figure__delta">Aman</span>
+                )}
+              </div>
+            </article>
+          </>
+        )}
+      </section>
+
+      {/* 5. Chart + ringkasan */}
+      <div className="adm-grid-chart">
+        <RealtimeTransactionChart
+          chartData={stats?.chartData}
+          todayOmset={stats?.todayOmset || 0}
+          todayOrdersCount={stats?.todayOrdersCount || 0}
+          formatUSD={formatUSD}
+        />
+
+        <section className="adm-panel adm-sidepanel" aria-labelledby="adm-summary-title">
+          <div className="adm-panel__head">
+            <div>
+              <h2 id="adm-summary-title">
+                <ShieldCheck aria-hidden="true" />
+                Ringkasan Sistem
+              </h2>
+              <p className="adm-panel__sub">Status layanan, deposit, dan dukungan.</p>
             </div>
           </div>
-
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
-            <span>Total Alokasi Modal Provider:</span>
-            <span className="font-mono font-bold text-slate-900">
-              {stats ? formatUSD(stats.totalProviderBalance) : "..."}
+          <div className="adm-summary-list">
+            <div className="adm-summary-row">
+              <span className="adm-summary-label"><Users aria-hidden="true" /> Total member</span>
+              <span className="adm-summary-value">{stats ? stats.usersCount.toLocaleString() : "?"}</span>
+            </div>
+            <div className="adm-summary-row">
+              <span className="adm-summary-label"><PackageCheck aria-hidden="true" /> Layanan aktif</span>
+              <span className="adm-summary-value">{stats ? stats.servicesCount.toLocaleString() : "?"}</span>
+            </div>
+            <div className="adm-summary-row">
+              <span className="adm-summary-label"><CreditCard aria-hidden="true" /> Deposit paid</span>
+              <span className="adm-summary-value">{stats ? stats.totalDepositsCount.toLocaleString() : "?"}</span>
+            </div>
+            <div className="adm-summary-row">
+              <span className="adm-summary-label"><Wallet aria-hidden="true" /> Total deposit</span>
+              <span className="adm-summary-value">{stats ? formatUSD(stats.totalDepositsPaid) : "?"}</span>
+            </div>
+            <div className="adm-summary-row">
+              <span className="adm-summary-label"><LifeBuoy aria-hidden="true" /> Tiket terbuka</span>
+              <span className="adm-summary-value">{stats ? stats.openTicketsCount.toLocaleString() : "?"}</span>
+            </div>
+          </div>
+          <div className="adm-summary-note">
+            <span className={`adm-summary-pill ${stats?.systemStatus === 'critical' ? 'is-bad' : stats?.systemStatus === 'warning' ? 'is-warn' : 'is-ok'}`}>
+              {stats?.systemStatus === "operational" ? "Operasional" : stats?.systemStatus === "warning" ? "Perlu perhatian" : stats?.systemStatus === "critical" ? "Kritis" : "Memeriksa"}
             </span>
+            <span className="adm-summary-note__text">{stats ? `${stats.categoriesCount} kategori ? ${stats.platformsCount} platform` : "Memuat ringkasan..."}</span>
+          </div>
+        </section>
+      </div>
+
+      {/* Quick actions */}
+      <section className="adm-quick" aria-label="Aksi cepat">
+        <div className="adm-quick__head">
+          <div>
+            <h2>Aksi Cepat Panel</h2>
+            <p>Pintasan operasional untuk tugas admin yang sering dipakai.</p>
           </div>
         </div>
+        <div className="adm-quick__actions">
+          <button type="button" onClick={() => fetchStats(true)} disabled={isLoading || isRefreshing} className="adm-btn adm-btn--primary">
+            <RefreshCw aria-hidden="true" className={isRefreshing ? "animate-spin" : ""} />
+            <span>{isRefreshing ? "Memuat..." : "Refresh Data"}</span>
+          </button>
+          <button type="button" onClick={handleSyncAllProviders} disabled={isSyncingAllProviders} className="adm-btn">
+            <RotateCcw aria-hidden="true" className={isSyncingAllProviders ? "animate-spin" : ""} />
+            <span>{isSyncingAllProviders ? "Sinkronisasi..." : "Sync Semua Provider"}</span>
+          </button>
+          <Link href="/admin/service/create" className="adm-btn">
+            <PackageCheck aria-hidden="true" />
+            <span>Tambah Layanan</span>
+          </Link>
+          <Link href="/admin/history-order" className="adm-btn">
+            <ShoppingCart aria-hidden="true" />
+            <span>Riwayat Order</span>
+          </Link>
+          <Link href="/admin/ticket" className="adm-btn">
+            <LifeBuoy aria-hidden="true" />
+            <span>Pusat Bantuan</span>
+          </Link>
+        </div>
+      </section>
 
-        {/* Right Column (5 cols): Multi-Cluster MongoDB Infrastructure with Dropdown Selector */}
-        <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
-                <HardDrive className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="font-black text-slate-900 text-sm sm:text-base tracking-tight">
-                  Cluster Database Node
-                </h3>
-                <span className="text-[11px] text-slate-400 font-medium">
-                  {onlineClusterCount}/{totalClusterNodes} Node Online
-                </span>
-              </div>
+      {/* 6. Order pipeline */}
+      <section className="adm-panel" aria-labelledby="adm-pipeline-title">
+        <div className="adm-panel__head">
+          <h2 id="adm-pipeline-title">
+            <Activity aria-hidden="true" />
+            Status pesanan
+          </h2>
+          <Link href="/admin/history-order" className="adm-link">
+            Riwayat order lengkap
+            <ChevronRight aria-hidden="true" />
+          </Link>
+        </div>
+
+        {isLoading && !stats ? (
+          <div className="adm-panel__body" aria-hidden="true">
+            <span className="adm-skeleton adm-skeleton--line" style={{ width: "100%", height: "10px" }} />
+          </div>
+        ) : (
+          <>
+            <div
+              className="adm-queue__bar"
+              role="img"
+              aria-label={`Selesai ${completedCount}, diproses ${processingCount}, antrian ${pendingCount}, gagal ${errorCount}`}
+            >
+              <span className="is-done" style={{ width: `${completedPct}%` }} />
+              <span className="is-run" style={{ width: `${processingPct}%` }} />
+              <span className="is-wait" style={{ width: `${pendingPct}%` }} />
+              <span className="is-fail" style={{ width: `${errorPct}%` }} />
             </div>
 
-            <Link
-              href="/admin/server"
-              className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
-            >
-              <span>Konfigurasi</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+            {stats && totalOrdersCount === 0 && (
+              <p className="adm-state adm-state--inline">
+                <span>Belum ada pesanan. Antrian terisi saat order pertama masuk.</span>
+              </p>
+            )}
 
-          {/* Server Dropdown Selector */}
-          <div className="bg-slate-50 p-2 rounded-2xl border border-slate-200/80">
-            <div className="flex items-center gap-2">
-              <Server className="w-4 h-4 text-emerald-600 shrink-0 ml-1" />
-              <select
-                value={selectedServerId}
-                onChange={(e) => setSelectedServerId(e.target.value)}
-                className="w-full bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer py-1"
+            <div className="adm-stops">
+              <Link href="/admin/history-order?status=Completed" className="adm-stop">
+                <span className="adm-stop__label">
+                  <i className="is-done" aria-hidden="true" />
+                  Selesai
+                </span>
+                <span className="adm-stop__n">{completedCount.toLocaleString()}</span>
+                <span className="adm-stop__pct">{completedPct.toFixed(1)}% dari total</span>
+              </Link>
+
+              <Link href="/admin/history-order?status=Processing" className="adm-stop">
+                <span className="adm-stop__label">
+                  <i className="is-run" aria-hidden="true" />
+                  Diproses
+                </span>
+                <span className="adm-stop__n">{processingCount.toLocaleString()}</span>
+                <span className="adm-stop__pct">{processingPct.toFixed(1)}% di provider</span>
+              </Link>
+
+              <Link href="/admin/history-order?status=Pending" className="adm-stop">
+                <span className="adm-stop__label">
+                  <i className="is-wait" aria-hidden="true" />
+                  Antrian
+                </span>
+                <span className="adm-stop__n">{pendingCount.toLocaleString()}</span>
+                <span className="adm-stop__pct">{pendingPct.toFixed(1)}% menunggu kirim</span>
+              </Link>
+
+              <Link href="/admin/history-order?status=Canceled" className="adm-stop">
+                <span className="adm-stop__label">
+                  <i className="is-fail" aria-hidden="true" />
+                  Gagal / batal
+                </span>
+                <span className="adm-stop__n">{errorCount.toLocaleString()}</span>
+                <span className="adm-stop__pct">{errorPct.toFixed(1)}% pengembalian</span>
+              </Link>
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* 7. Providers and cluster */}
+      <div className="adm-split adm-split--7-5">
+        {/* Provider ledger */}
+        <section className="adm-panel" aria-labelledby="adm-provider-title">
+          <div className="adm-panel__head">
+            <h2 id="adm-provider-title">
+              <Server aria-hidden="true" />
+              Saldo provider
+            </h2>
+            <div className="adm-panel__tools">
+              <button
+                type="button"
+                onClick={handleSyncAllProviders}
+                disabled={isSyncingAllProviders || !stats?.providers?.length}
+                className="adm-btn adm-btn--sm"
               >
-                <option value="ALL">🌐 Semua Klaster ({totalClusterNodes} Node Terhubung)</option>
-                {(stats?.activeServers || []).map((srv) => (
-                  <option key={srv.id} value={srv.id}>
-                    {srv.flag || "🌐"} {srv.id} &bull; {srv.regionName} ({srv.isOnline ? `${srv.pingMs || 10}ms` : "Offline"})
-                  </option>
-                ))}
-              </select>
+                <RefreshCw
+                  aria-hidden="true"
+                  className={isSyncingAllProviders ? "animate-spin" : ""}
+                />
+                {isSyncingAllProviders ? "Menyinkronkan" : "Sync semua"}
+              </button>
+              <Link href="/admin/provider" className="adm-link">
+                Kelola
+              </Link>
             </div>
           </div>
 
-          {/* Selected Server Content */}
-          {selectedServerId === "ALL" || !selectedServer ? (
-            <div className="space-y-3">
-              {/* Cluster Overview Metrics */}
-              <div className="grid grid-cols-3 gap-2">
-                <div className="p-3 rounded-2xl bg-emerald-50/50 border border-emerald-100">
-                  <span className="text-[10px] font-bold text-emerald-700 uppercase block">Status Node</span>
-                  <div className="text-base font-black text-emerald-950 font-mono mt-0.5">
-                    {onlineClusterCount}/{totalClusterNodes}
-                  </div>
-                  <span className="text-[10px] text-emerald-600 font-medium">100% Siap</span>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-sky-50/50 border border-sky-100">
-                  <span className="text-[10px] font-bold text-sky-700 uppercase block">Rata2 Ping</span>
-                  <div className="text-base font-black text-sky-950 font-mono mt-0.5">
-                    {clusterAvgLatency} <span className="text-[10px]">ms</span>
-                  </div>
-                  <span className="text-[10px] text-sky-600 font-medium">Cepat & Stabil</span>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-violet-50/50 border border-violet-100">
-                  <span className="text-[10px] font-bold text-violet-700 uppercase block">Beban Shard</span>
-                  <div className="text-base font-black text-violet-950 font-mono mt-0.5">
-                    {totalClusterDocs.toLocaleString()}
-                  </div>
-                  <span className="text-[10px] text-violet-600 font-medium">Total Dokumen</span>
-                </div>
-              </div>
-
-              {/* Clickable Quick Server Pills */}
-              <div className="pt-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-                  Daftar Node Cepat:
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {(stats?.activeServers || []).map((srv) => (
-                    <button
-                      key={srv.id}
-                      type="button"
-                      onClick={() => setSelectedServerId(srv.id)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 hover:border-emerald-300 text-slate-700 transition-colors cursor-pointer"
-                    >
-                      <span>{srv.flag || "🌐"}</span>
-                      <span>{srv.id}</span>
-                      <span className={`w-1.5 h-1.5 rounded-full ${srv.isOnline ? "bg-emerald-500" : "bg-rose-500"}`} />
-                      <span className="text-[10px] text-slate-400 font-mono">
-                        {srv.isOnline ? `${srv.pingMs || 10}ms` : "Off"}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+          {isLoading && !stats ? (
+            <div aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="adm-skeleton adm-skeleton--row" />
+              ))}
             </div>
-          ) : (
-            <div className="space-y-3">
-              {/* Detailed Card for Selected Node */}
-              <div className="p-4 rounded-2xl bg-emerald-50/40 border border-emerald-200/80">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="text-3xl">{selectedServer.flag || "🌐"}</div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-black text-slate-900 text-base">{selectedServer.id}</span>
-                        <span className="text-[10px] font-mono font-bold text-slate-500 bg-white px-2 py-0.5 rounded-lg border border-slate-200">
-                          {selectedServer.group}
+          ) : stats && stats.providers.length > 0 ? (
+            <div className="adm-providers__list">
+              {stats.providers.map((prov) => {
+                const isSyncingThis = syncingProviderId === prov.id;
+                const isLow = prov.status === "low";
+                const isCrit = prov.status === "critical";
+
+                return (
+                  <div key={prov.id} className="adm-provider">
+                    <div className="adm-provider__id">
+                      <span
+                        className={`adm-provider__mark${
+                          isCrit ? " is-crit" : isLow ? " is-low" : ""
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <Server />
+                      </span>
+                      <div>
+                        <b>{prov.name}</b>
+                        <span title={prov.url}>
+                          {prov.slug} · {prov.url || "URL belum dikonfigurasi"}
                         </span>
                       </div>
-                      <span className="text-xs text-slate-600 font-medium block mt-0.5">
-                        {selectedServer.regionName}
+                    </div>
+
+                    <div className="adm-provider__right">
+                      <span className="adm-provider__bal">
+                        {formatUSD(prov.balance)}
                       </span>
+                      {isCrit && <span className="adm-tag adm-tag--bad">Kritis</span>}
+                      {isLow && <span className="adm-tag adm-tag--warn">Menipis</span>}
+                      <button
+                        type="button"
+                        onClick={() => handleSyncProvider(prov.id, prov.name)}
+                        disabled={isSyncingThis || isSyncingAllProviders}
+                        className="adm-btn adm-btn--sm"
+                        title="Tarik saldo terbaru dari API provider ini"
+                      >
+                        <RefreshCw
+                          aria-hidden="true"
+                          className={isSyncingThis ? "animate-spin" : ""}
+                        />
+                        Sync
+                      </button>
                     </div>
                   </div>
-
-                  <div
-                    className={`px-2.5 py-1 rounded-xl text-xs font-bold border flex items-center gap-1.5 font-mono ${
-                      selectedServer.isOnline
-                        ? "bg-white text-emerald-700 border-emerald-200 shadow-xs"
-                        : "bg-white text-rose-700 border-rose-200 shadow-xs"
-                    }`}
-                  >
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        selectedServer.isOnline ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
-                      }`}
-                    />
-                    <span>{selectedServer.isOnline ? `${selectedServer.pingMs || 10}ms` : "Offline"}</span>
-                  </div>
-                </div>
-
-                <div className="mt-3.5 pt-3 border-t border-emerald-100 flex items-center justify-between text-xs">
-                  <div>
-                    <span className="text-[10px] text-slate-400 font-medium block">Total Dokumen Shard</span>
-                    <span className="font-mono font-black text-slate-900 text-sm">
-                      {selectedServer.ordersCount.toLocaleString()} Order
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedServerId("ALL")}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-700 bg-white border border-emerald-200 hover:bg-emerald-50 transition-colors cursor-pointer"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>Lihat Semua Node</span>
-                  </button>
-                </div>
-              </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="adm-state">
+              <Server aria-hidden="true" />
+              <b>Belum ada provider terhubung</b>
+              <span>Tambahkan API supplier untuk menarik saldo dan meneruskan order.</span>
+              <Link href="/admin/provider" className="adm-btn adm-btn--sm">
+                Tambah provider
+              </Link>
             </div>
           )}
 
-          {/* Quick Management Shortcuts */}
-          <div className="pt-3 border-t border-slate-100">
-            <div className="grid grid-cols-3 gap-2">
-              <Link
-                href="/admin/user"
-                className="p-2.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold border border-slate-200/80 transition-all flex flex-col items-center justify-center text-center gap-1 shadow-xs"
-              >
-                <Users className="w-4 h-4 text-slate-400" />
-                <span>Pengguna</span>
-              </Link>
-              <Link
-                href="/admin/cryptomus/setup"
-                className="p-2.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold border border-slate-200/80 transition-all flex flex-col items-center justify-center text-center gap-1 shadow-xs"
-              >
-                <Coins className="w-4 h-4 text-emerald-600" />
-                <span>Cryptomus</span>
-              </Link>
-              <Link
-                href="/admin/page-builder"
-                className="p-2.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold border border-slate-200/80 transition-all flex flex-col items-center justify-center text-center gap-1 shadow-xs"
-              >
-                <Sparkles className="w-4 h-4 text-amber-500" />
-                <span>Page Builder</span>
-              </Link>
-            </div>
+          <div className="adm-panel__foot">
+            <span>Modal provider</span>
+            <b className="fig">
+              {stats ? formatUSD(stats.totalProviderBalance) : "·"}
+            </b>
           </div>
-        </div>
+        </section>
+
+        {/* Cluster database */}
+        <section className="adm-panel" aria-labelledby="adm-cluster-title">
+          <div className="adm-panel__head">
+            <h2 id="adm-cluster-title">
+              <HardDrive aria-hidden="true" />
+              Cluster database
+            </h2>
+            <Link href="/admin/server" className="adm-link">
+              Konfigurasi
+            </Link>
+          </div>
+
+          {isLoading && !stats ? (
+            <div aria-hidden="true">
+              <div className="adm-skeleton adm-skeleton--row" />
+              <div className="adm-skeleton adm-skeleton--row" />
+            </div>
+          ) : (
+            <>
+              <div className="adm-field">
+                <Server aria-hidden="true" />
+                <select
+                  value={selectedServerId}
+                  onChange={(e) => {
+                    setSelectedServerId(e.target.value);
+                    setUrlState("node", e.target.value, "ALL");
+                  }}
+                  aria-label="Pilih node database"
+                >
+                  <option value="ALL">
+                    Semua klaster ({totalClusterNodes} node)
+                  </option>
+                  {(stats?.activeServers || []).map((srv) => (
+                    <option key={srv.id} value={srv.id}>
+                      {srv.id} · {srv.regionName} (
+                      {srv.isOnline ? `${srv.pingMs || 10}ms` : "Offline"})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {stats && stats.activeServers.length === 0 ? (
+                <div className="adm-state">
+                  <HardDrive aria-hidden="true" />
+                  <b>Belum ada node terdaftar</b>
+                  <span>Hubungkan server MongoDB untuk memantau klaster.</span>
+                  <Link href="/admin/server" className="adm-btn adm-btn--sm">
+                    Atur server
+                  </Link>
+                </div>
+              ) : selectedServerId === "ALL" || !selectedServer ? (
+                <>
+                  <div className="adm-cluster__grid">
+                    <div className="adm-cluster__cell">
+                      <span>Status node</span>
+                      <b>
+                        {onlineClusterCount}/{totalClusterNodes}
+                      </b>
+                      <small>Online</small>
+                    </div>
+                    <div className="adm-cluster__cell">
+                      <span>Rata ping</span>
+                      <b>
+                        {clusterAvgLatency}
+                        <small> ms</small>
+                      </b>
+                    </div>
+                    <div className="adm-cluster__cell">
+                      <span>Beban shard</span>
+                      <b>{totalClusterDocs.toLocaleString()}</b>
+                      <small>Dokumen</small>
+                    </div>
+                  </div>
+
+                  <div className="adm-panel__body" style={{ paddingTop: 0 }}>
+                    <span className="adm-mono">Node cepat</span>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "var(--space-2xs)",
+                        marginTop: "var(--space-xs)",
+                      }}
+                    >
+                      {(stats?.activeServers || []).map((srv) => (
+                        <button
+                          key={srv.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedServerId(srv.id);
+                            setUrlState("node", srv.id, "ALL");
+                          }}
+                          className="adm-btn adm-btn--sm"
+                        >
+                          {srv.flag ? (
+                            <span aria-hidden="true">{srv.flag}</span>
+                          ) : (
+                            <Globe aria-hidden="true" />
+                          )}
+                          {srv.id}
+                          <span
+                            className={`adm-dot${srv.isOnline ? " is-ok" : " is-bad"}`}
+                            aria-hidden="true"
+                          />
+                          <span className="fig">
+                            {srv.isOnline ? `${srv.pingMs || 10}ms` : "Off"}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="adm-cluster__node">
+                  <div className="adm-cluster__node-head">
+                    <div className="adm-cluster__meta">
+                      <span className="adm-cluster__flag" aria-hidden="true">
+                        {selectedServer.flag || <Globe />}
+                      </span>
+                      <b>{selectedServer.id}</b>
+                      <span className="adm-tag">{selectedServer.group}</span>
+                      <span className="adm-mono">{selectedServer.regionName}</span>
+                    </div>
+                    <span className="adm-tag">
+                      {selectedServer.isOnline
+                        ? `${selectedServer.pingMs || 10}ms`
+                        : "Offline"}
+                    </span>
+                  </div>
+
+                  <div className="adm-cluster__grid" style={{ padding: 0, marginTop: "var(--space-sm)" }}>
+                    <div className="adm-cluster__cell">
+                      <span>Dokumen shard</span>
+                      <b>{selectedServer.ordersCount.toLocaleString()}</b>
+                      <small>Order</small>
+                    </div>
+                    <div className="adm-cluster__cell">
+                      <span>Status</span>
+                      <b>{selectedServer.isOnline ? "Online" : "Offline"}</b>
+                      <small>{selectedServer.group}</small>
+                    </div>
+                    <div className="adm-cluster__cell">
+                      <span>Ping</span>
+                      <b>{selectedServer.isOnline ? `${selectedServer.pingMs || 10}` : "·"}</b>
+                      <small>ms</small>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedServerId("ALL");
+                      setUrlState("node", "ALL", "ALL");
+                    }}
+                    className="adm-btn adm-btn--sm"
+                    style={{ marginTop: "var(--space-sm)" }}
+                  >
+                    <RotateCcw aria-hidden="true" />
+                    Lihat semua node
+                  </button>
+                </div>
+              )}
+
+              <div className="adm-cluster__shortcuts">
+                <Link href="/admin/user" className="adm-shortcut">
+                  <Users aria-hidden="true" />
+                  Pengguna
+                </Link>
+                <Link href="/admin/cryptomus/setup" className="adm-shortcut">
+                  <Coins aria-hidden="true" />
+                  Cryptomus
+                </Link>
+                <Link href="/admin/page-builder" className="adm-shortcut">
+                  <Sparkles aria-hidden="true" />
+                  Page builder
+                </Link>
+              </div>
+            </>
+          )}
+        </section>
       </div>
 
-      {/* 6. Real-Time Live Order Stream */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-black text-slate-900 text-sm sm:text-base tracking-tight flex items-center gap-2">
-                <Database className="w-4 h-4 text-emerald-600" />
-                Pesanan Terbaru
-              </h3>
-            </div>
-          </div>
+      {/* 8. The order ledger */}
+      <section className="adm-panel" aria-labelledby="adm-orders-title">
+        <div className="adm-panel__head">
+          <h2 id="adm-orders-title">
+            <Database aria-hidden="true" />
+            Pesanan terbaru
+          </h2>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Status Filter Chips */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/80 text-xs font-bold text-slate-600">
+          <div className="adm-panel__tools">
+            <div className="adm-chips" role="group" aria-label="Filter status pesanan">
               {["ALL", "Pending", "Processing", "Completed", "Canceled"].map((s) => (
                 <button
                   key={s}
-                  onClick={() => setOrderFilter(s)}
-                  className={`px-2.5 py-1 rounded-xl transition-all cursor-pointer text-[11px] ${
-                    orderFilter === s
-                      ? "bg-white text-emerald-700 shadow-xs font-extrabold"
-                      : "text-slate-500 hover:text-slate-800"
-                  }`}
+                  type="button"
+                  onClick={() => {
+                    setOrderFilter(s);
+                    setUrlState("order", s, "ALL");
+                  }}
+                  aria-pressed={orderFilter === s}
+                  className={orderFilter === s ? "is-on" : ""}
                 >
-                  {s}
+                  {s === "ALL" ? "Semua" : s}
                 </button>
               ))}
             </div>
 
-            <Link
-              href="/admin/history-order"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors"
-            >
-              <span>Semua Pesanan</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+            <Link href="/admin/history-order" className="adm-btn adm-btn--sm">
+              Semua pesanan
+              <ArrowRight aria-hidden="true" />
             </Link>
           </div>
         </div>
 
-        {/* Live Orders Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase font-bold text-[11px] tracking-wider">
+        <div className="adm-tablewrap">
+          <table className="adm-table">
+            <thead>
               <tr>
-                <th className="py-3 px-4">Invoice / ID</th>
-                <th className="py-3 px-4">Pengguna</th>
-                <th className="py-3 px-4">Layanan & Target</th>
-                <th className="py-3 px-4 text-center">Jumlah</th>
-                <th className="py-3 px-4 text-right">Harga Jual</th>
-                <th className="py-3 px-4 text-right">Profit</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-right">Waktu</th>
+                <th>Invoice</th>
+                <th>Pengguna</th>
+                <th>Layanan dan target</th>
+                <th className="r">Jumlah</th>
+                <th className="r">Harga jual</th>
+                <th className="r">Profit</th>
+                <th className="c">Status</th>
+                <th className="r">Waktu</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
-              {filteredRecentOrders.length > 0 ? (
+            <tbody>
+              {isLoading && !stats ? (
+                [0, 1, 2, 3].map((i) => (
+                  <tr key={i} className="adm-skeleton-row" aria-hidden="true">
+                    <td colSpan={8}>
+                      <div className="adm-skeleton adm-skeleton--line" style={{ width: "100%" }} />
+                    </td>
+                  </tr>
+                ))
+              ) : loadError && !stats ? (
+                <tr>
+                  <td colSpan={8}>
+                    <div className="adm-state adm-state--error adm-state--inline">
+                      <AlertTriangle aria-hidden="true" />
+                      <span>{loadError}</span>
+                      <button
+                        type="button"
+                        className="adm-btn adm-btn--sm"
+                        onClick={() => fetchStats(true)}
+                      >
+                        Coba lagi
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredRecentOrders.length > 0 ? (
                 filteredRecentOrders.map((ord) => {
-                  const badge = getStatusBadge(ord.status);
                   const isCopied = copiedInvoice === ord.invoice;
 
                   return (
-                    <tr key={ord.id || ord.invoice} className="hover:bg-slate-50/80 transition-colors">
-                      {/* Invoice */}
-                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
-                        <div className="flex items-center gap-1.5">
+                    <tr key={ord.id || ord.invoice}>
+                      <td>
+                        <span className="adm-invoice">
                           <button
+                            type="button"
                             onClick={() => handleCopy(ord.invoice)}
-                            className="text-slate-400 hover:text-emerald-600 transition-colors cursor-pointer"
                             title="Salin invoice"
+                            aria-label={`Salin invoice ${ord.invoice}`}
                           >
                             {isCopied ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <Check aria-hidden="true" />
                             ) : (
-                              <Copy className="w-3.5 h-3.5" />
+                              <Copy aria-hidden="true" />
                             )}
                           </button>
-                          <span className="text-slate-800">{ord.invoice}</span>
-                        </div>
+                          {ord.invoice}
+                        </span>
                         {ord.order_id && (
-                          <span className="text-[10px] text-slate-400 block font-normal mt-0.5">
-                            API ID: {ord.order_id}
-                          </span>
+                          <span className="adm-cell-sub">API {ord.order_id}</span>
                         )}
                       </td>
 
-                      {/* User */}
-                      <td className="py-3.5 px-4">
-                        <span className="font-bold text-slate-900 block">{ord.user_username}</span>
-                        <span className="text-[10px] text-slate-400 uppercase font-semibold">
-                          {ord.user_level}
-                        </span>
+                      <td className="is-strong">
+                        {ord.user_username}
+                        <span className="adm-cell-sub">{ord.user_level}</span>
                       </td>
 
-                      {/* Service & Target */}
-                      <td className="py-3.5 px-4 max-w-xs">
-                        <span className="font-bold text-slate-800 block truncate" title={ord.service_name}>
+                      <td>
+                        <span
+                          className="adm-cell-trunc adm-strong"
+                          title={ord.service_name}
+                        >
                           {ord.service_name}
                         </span>
-                        <span
-                          className="text-[11px] text-slate-400 font-mono block truncate mt-0.5"
-                          title={ord.target}
-                        >
-                          Target: {ord.target}
+                        <span className="adm-cell-sub adm-cell-trunc" title={ord.target}>
+                          Target {ord.target}
                         </span>
                       </td>
 
-                      {/* Amount */}
-                      <td className="py-3.5 px-4 text-center font-mono font-bold text-slate-800">
-                        {ord.amount.toLocaleString()}
-                      </td>
+                      <td className="r is-num">{ord.amount.toLocaleString()}</td>
+                      <td className="r is-num">{formatUSD(ord.price_sale)}</td>
+                      <td className="r is-profit">+{formatUSD(ord.profit)}</td>
 
-                      {/* Sale Price */}
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
-                        {formatUSD(ord.price_sale)}
-                      </td>
-
-                      {/* Profit */}
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-600">
-                        +{formatUSD(ord.profit)}
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-3.5 px-4 text-center">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${badge.bg}`}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
-                          <span>{badge.label}</span>
+                      <td className="c">
+                        <span className={statusClass(ord.status)}>
+                          <i aria-hidden="true" />
+                          {ord.status}
                         </span>
                       </td>
 
-                      {/* Time */}
-                      <td className="py-3.5 px-4 text-right text-slate-400 font-medium whitespace-nowrap">
-                        {formatTimeAgo(ord.create_at)}
-                      </td>
+                      <td className="r is-faint">{formatTimeAgo(ord.create_at)}</td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400 font-medium">
-                    {isLoading ? "Memuat aliran pesanan..." : "Tidak ada pesanan pada filter ini."}
+                  <td colSpan={8}>
+                    <div className="adm-state">
+                      <Database aria-hidden="true" />
+                      <b>Tidak ada pesanan pada filter ini</b>
+                      <span>Ubah filter status atau tunggu order baru masuk.</span>
+                    </div>
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      {/* 7. Bottom Grid: Platform Breakdown + Recent Users (Independent Natural Height) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column (5 cols): Platform Category Distribution */}
-        <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-6 flex flex-col">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="font-black text-slate-900 text-sm sm:text-base tracking-tight flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-violet-600" />
-                  Platform
-                </h3>
-              </div>
+      {/* 9. Platform and users */}
+      <div className="adm-split adm-split--5-7">
+        {/* Platform distribution */}
+        <section className="adm-panel" aria-labelledby="adm-platform-title">
+          <div className="adm-panel__head">
+            <h2 id="adm-platform-title">
+              <Layers aria-hidden="true" />
+              Platform
+            </h2>
+            <Link href="/admin/platform" className="adm-link">
+              Semua platform
+            </Link>
+          </div>
 
-              <Link
-                href="/admin/platform"
-                className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
-              >
-                <span>Semua Platform</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </Link>
+          {isLoading && !stats ? (
+            <div aria-hidden="true">
+              <div className="adm-skeleton adm-skeleton--row" />
+              <div className="adm-skeleton adm-skeleton--row" />
             </div>
-
-            <div className="grid grid-cols-2 gap-3 mb-4">
-              {stats && stats.platforms.length > 0 ? (
-                stats.platforms.map((p) => (
-                  <div
-                    key={p.id}
-                    className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/80 hover:bg-white hover:border-emerald-300 hover:shadow-xs transition-all flex flex-col justify-between"
-                  >
-                    <p className="font-bold text-slate-900 text-xs sm:text-sm">{p.name}</p>
-                    <p className="text-[11px] text-emerald-600 font-bold mt-1">
-                      {p._count.categories} Kategori Layanan
-                    </p>
-                  </div>
-                ))
-              ) : (
-                <div className="col-span-2 p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl">
-                  Belum ada platform yang terdaftar.
+          ) : stats && stats.platforms.length > 0 ? (
+            <div className="adm-platforms">
+              {stats.platforms.map((p) => (
+                <div key={p.id} className="adm-platform">
+                  <b>{p.name}</b>
+                  <span>{p._count.categories} kategori layanan</span>
                 </div>
-              )}
+              ))}
             </div>
-          </div>
-
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
-            <span>Total Layanan Aktif:</span>
-            <span className="font-mono font-bold text-slate-900">
-              {stats ? `${stats.servicesCount} Layanan` : "..."}
-            </span>
-          </div>
-        </div>
-
-        {/* Right Column (7 cols): Latest Registered Users */}
-        <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
-          <div>
-            <div className="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between gap-3">
-              <div>
-                <h3 className="font-black text-slate-900 text-sm sm:text-base tracking-tight flex items-center gap-2">
-                  <Users className="w-4 h-4 text-emerald-600" />
-                  Pengguna Terdaftar Terbaru
-                </h3>
-              </div>
-
-              <Link
-                href="/admin/user"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200/80 hover:bg-emerald-100/80 transition-colors"
-              >
-                <span>Kelola User</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+          ) : (
+            <div className="adm-state">
+              <Layers aria-hidden="true" />
+              <b>Belum ada platform</b>
+              <span>Tambahkan platform dan kategori untuk mulai menjual layanan.</span>
+              <Link href="/admin/platform" className="adm-btn adm-btn--sm">
+                Tambah platform
               </Link>
             </div>
+          )}
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase font-bold text-[11px] tracking-wider">
-                  <tr>
-                    <th className="py-3 px-4">Pengguna</th>
-                    <th className="py-3 px-4">Email</th>
-                    <th className="py-3 px-4">Level</th>
-                    <th className="py-3 px-4 text-right">Saldo</th>
-                    <th className="py-3 px-4 text-right">Tanggal</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
-                  {stats && stats.recentUsers.length > 0 ? (
-                    stats.recentUsers.map((u) => (
-                      <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-3 px-4 font-bold text-slate-900">
-                          {u.username}
-                        </td>
-                        <td className="py-3 px-4 text-slate-500 truncate max-w-xs">{u.email}</td>
-                        <td className="py-3 px-4">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              u.level === "Admin"
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : "bg-slate-100 text-slate-700 border border-slate-200"
-                            }`}
-                          >
-                            {u.level}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 font-mono font-bold text-slate-900 text-right">
-                          {formatUSD(Number(u.balance || 0))}
-                        </td>
-                        <td className="py-3 px-4 text-right text-slate-400 whitespace-nowrap">
-                          {new Date(u.create_at).toLocaleDateString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={5} className="py-8 text-center text-slate-400">
-                        Belum ada data pengguna.
+          <div className="adm-panel__foot">
+            <span>Layanan aktif</span>
+            <b className="fig">{stats ? stats.servicesCount : "·"}</b>
+          </div>
+        </section>
+
+        {/* Latest users */}
+        <section className="adm-panel" aria-labelledby="adm-users-title">
+          <div className="adm-panel__head">
+            <h2 id="adm-users-title">
+              <Users aria-hidden="true" />
+              Pengguna terbaru
+            </h2>
+            <Link href="/admin/user" className="adm-link">
+              Kelola user
+            </Link>
+          </div>
+
+          <div className="adm-tablewrap">
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Pengguna</th>
+                  <th>Email</th>
+                  <th>Level</th>
+                  <th className="r">Saldo</th>
+                  <th className="r">Tanggal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {isLoading && !stats ? (
+                  [0, 1, 2].map((i) => (
+                    <tr key={i} className="adm-skeleton-row" aria-hidden="true">
+                      <td colSpan={5}>
+                        <div className="adm-skeleton adm-skeleton--line" style={{ width: "100%" }} />
                       </td>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  ))
+                ) : stats && stats.recentUsers.length > 0 ? (
+                  stats.recentUsers.map((u) => (
+                    <tr key={u.id}>
+                      <td className="is-strong">{u.username}</td>
+                      <td className="is-faint">
+                        <span className="adm-cell-trunc" title={u.email}>
+                          {u.email}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`adm-tag${u.level === "Admin" ? " adm-tag--paid" : ""}`}>
+                          {u.level}
+                        </span>
+                      </td>
+                      <td className="r is-num">{formatUSD(Number(u.balance || 0))}</td>
+                      <td className="r is-faint">
+                        {new Date(u.create_at).toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={5}>
+                      <div className="adm-state">
+                        <Users aria-hidden="true" />
+                        <b>Belum ada pengguna</b>
+                        <span>Member muncul di sini setelah mendaftar.</span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
 
-          <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium bg-slate-50/40">
-            <span>Total Saldo Dompet Member:</span>
-            <span className="font-mono font-bold text-slate-900">
-              {stats ? formatUSD(stats.totalUserBalance) : "..."}
-            </span>
+          <div className="adm-panel__foot">
+            <span>Total saldo member</span>
+            <b className="fig">{stats ? formatUSD(stats.totalUserBalance) : "·"}</b>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

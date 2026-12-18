@@ -3,19 +3,18 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import {
-  Zap,
   ShieldCheck,
   Globe2,
   TrendingUp,
   Cpu,
   Clock,
-  CheckCircle2,
   ArrowRight,
   Server,
   Layers,
   Sparkles,
+  Zap,
 } from "lucide-react";
-import { Topbar, Navbar, Footer } from "@/app/layouts";
+import SiteShell from "@/app/components/site/site-shell";
 import { getSiteSetting } from "@/lib/setting";
 
 export const metadata: Metadata = {
@@ -124,228 +123,184 @@ export default async function AboutUsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-white text-slate-800 flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
-      {/* Topbar Announcement */}
-      <Topbar />
+    <SiteShell
+      hero={
+        <section className="pg-head" aria-labelledby="about-title">
+          <div className="container pg-head__in">
+            <p className="kicker">
+              <Sparkles className="ico ico--sm" aria-hidden="true" />
+              About {siteName}
+            </p>
 
-      {/* Main Navigation Header */}
-      <Navbar />
+            <h1 id="about-title">
+              Building the Next-Generation{" "}
+              <em>Social Media Growth Engine</em>
+            </h1>
 
-      {/* Hero Header */}
-      <section className="relative z-10 border-b border-slate-100 bg-white py-16 lg:py-24">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold mb-6">
-            <Sparkles className="w-4 h-4 text-emerald-600" />
-            <span>About {siteName}</span>
-          </div>
+            <p className="lead">
+              {siteName} is an enterprise-grade SMM automation platform
+              engineered for digital agencies, resellers, content creators, and
+              businesses seeking transparent pricing, reliable speeds, and direct
+              API connectivity.
+            </p>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight max-w-4xl mx-auto leading-tight">
-            Building the Next-Generation{" "}
-            <span className="bg-gradient-to-r from-emerald-600 to-green-500 bg-clip-text text-transparent">
-              Social Media Growth Engine
-            </span>
-          </h1>
-
-          <p className="mt-6 text-sm sm:text-base lg:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            {siteName} is an enterprise-grade SMM automation platform engineered for digital agencies, resellers, content creators, and businesses seeking transparent pricing, reliable speeds, and direct API connectivity.
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Link
-              href="/services"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20 active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <span>Explore Services Catalog</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/page/contact-us"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 shadow-xs transition-all cursor-pointer"
-            >
-              <span>Contact Support</span>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Counter */}
-      <section className="relative z-10 py-12 border-b border-slate-100 bg-slate-50/70">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {stats.map((stat, idx) => (
-              <div
-                key={idx}
-                className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs text-center relative group hover:border-emerald-500/40 transition-colors"
-              >
-                <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-emerald-600">
-                  {stat.value}
-                </div>
-                <div className="text-xs sm:text-sm font-bold text-slate-800 mt-1">
-                  {stat.label}
-                </div>
-                <div className="text-[11px] text-slate-500 mt-0.5">
-                  {stat.subtext}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Mission & Vision Section */}
-      <section className="relative z-10 py-16 lg:py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="p-8 rounded-3xl bg-emerald-50/40 border border-emerald-200/60 relative overflow-hidden">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700 mb-6">
-                <Zap className="w-6 h-6" />
-              </div>
-              <h2 className="text-2xl font-bold text-slate-900 mb-3">Our Mission</h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                To democratize social media acceleration by providing reliable, real-time marketing services at wholesale prices. We bridge the gap between complex provider APIs and end users through intuitive dashboards, automated fulfillment, and 24/7 technical stability.
-              </p>
+            <div className="pg-head__actions">
+              <Link href="/services" className="btn btn--ink">
+                <span>Explore Services Catalog</span>
+                <ArrowRight className="ico ico--sm" aria-hidden="true" />
+              </Link>
+              <Link href="/page/contact-us" className="link">
+                <span>Contact Support</span>
+              </Link>
             </div>
 
-            <div className="p-8 rounded-3xl bg-slate-50 border border-slate-200/80 relative overflow-hidden">
-              <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-emerald-600 mb-6 shadow-xs">
-                <Globe2 className="w-6 h-6" />
-              </div>
-              <h2 className="text-2xl font-bold text-slate-900 mb-3">Our Vision</h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                To be the world’s most trusted social media services backbone. Whether you are an aspiring creator launching your brand or a high-volume agency fulfilling millions of orders monthly, {siteName} delivers the infrastructure you can rely on without fail.
-              </p>
+            {/* Stats Counter */}
+            <div className="stats">
+              {stats.map((stat, idx) => (
+                <div key={idx} className="stats__item">
+                  <span className="stats__value">{stat.value}</span>
+                  <span className="stats__label">{stat.label}</span>
+                  <span className="stats__sub">{stat.subtext}</span>
+                </div>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Core Pillars */}
-      <section className="relative z-10 py-16 bg-slate-50/70 border-y border-slate-200/80">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-xs uppercase font-bold tracking-widest text-emerald-600 mb-3">
-              Why Partner With Us
-            </h2>
-            <h3 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-              Engineered for Speed, Reliability &amp; Scale
-            </h3>
-            <p className="mt-3 text-sm text-slate-600">
-              We continually optimize our architecture to guarantee rapid delivery, high retention, and zero order friction.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {pillars.map((pillar, idx) => {
-              const Icon = pillar.icon;
-              return (
-                <div
-                  key={idx}
-                  className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 transition-all group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/60 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform mb-4">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h4 className="text-base font-bold text-slate-900 mb-2">
-                    {pillar.title}
-                  </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {pillar.desc}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* How it Works */}
-      <section className="relative z-10 py-16 lg:py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-xs uppercase font-bold tracking-widest text-emerald-600 mb-3">
-              Simple &amp; Seamless Process
-            </h2>
-            <h3 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-              How Our Fulfillment Pipeline Operates
-            </h3>
-            <p className="mt-3 text-sm text-slate-600">
-              From order submission to completed delivery in four straightforward steps.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {milestones.map((item, idx) => (
-              <div
-                key={idx}
-                className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-xs relative flex flex-col justify-between"
-              >
-                <div>
-                  <div className="text-3xl font-black text-emerald-600/40 mb-3">
-                    {item.step}
-                  </div>
-                  <h4 className="text-base font-bold text-slate-900 mb-2">
-                    {item.title}
-                  </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {item.description}
+        </section>
+      }
+    >
+      <div className="pg-body">
+        <div className="container flow flow--xl">
+          {/* Mission & Vision Section */}
+          <section className="pg-section">
+            <div className="cols cols--wide">
+              <div className="card">
+                <div className="card__body">
+                  <span className="mark">
+                    <Zap className="ico ico--lg" aria-hidden="true" />
+                  </span>
+                  <h2 className="card__title">Our Mission</h2>
+                  <p className="muted">
+                    To democratize social media acceleration by providing
+                    reliable, real-time marketing services at wholesale prices.
+                    We bridge the gap between complex provider APIs and end users
+                    through intuitive dashboards, automated fulfillment, and 24/7
+                    technical stability.
                   </p>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* Developer API Section */}
-      <section className="relative z-10 py-16 bg-slate-50/70 border-t border-slate-200/80">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="p-8 sm:p-12 rounded-3xl bg-white border border-slate-200 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-8">
-            <div className="max-w-xl">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
-                Developer &amp; Reseller Ready
-              </span>
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-4 tracking-tight">
-                Integrate Our SMM API Into Your Web Application
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-                Connect your existing website, Telegram bot, or custom storefront directly with our JSON REST API. Automate order creation, check real-time balances, and monitor service statuses in milliseconds.
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-slate-600">
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Standard SMM v2 JSON format</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Sub-second response time</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Instant balance callbacks</span>
+              <div className="card">
+                <div className="card__body">
+                  <span className="mark">
+                    <Globe2 className="ico ico--lg" aria-hidden="true" />
+                  </span>
+                  <h2 className="card__title">Our Vision</h2>
+                  <p className="muted">
+                    To be the world’s most trusted social media services backbone.
+                    Whether you are an aspiring creator launching your brand or a
+                    high-volume agency fulfilling millions of orders monthly,{" "}
+                    {siteName} delivers the infrastructure you can rely on without
+                    fail.
+                  </p>
                 </div>
               </div>
             </div>
+          </section>
 
-            <div className="flex-shrink-0 flex flex-col sm:flex-row gap-3">
-              <Link
-                href="/auth/register"
-                className="px-6 py-3 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition-all text-center cursor-pointer"
-              >
-                Create Free Account
-              </Link>
-              <Link
-                href="/services"
-                className="px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 transition-all text-center cursor-pointer shadow-xs"
-              >
-                View Services
-              </Link>
+          {/* Core Pillars */}
+          <section className="pg-section">
+            <div className="pg-section__head">
+              <p className="kicker">Why Partner With Us</p>
+              <h2 className="pg-title">
+                Engineered for Speed, Reliability &amp; Scale
+              </h2>
+              <p className="muted">
+                We continually optimize our architecture to guarantee rapid
+                delivery, high retention, and zero order friction.
+              </p>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Footer */}
-      <Footer />
-    </div>
+            <div className="cols">
+              {pillars.map((pillar, idx) => {
+                const Icon = pillar.icon;
+                return (
+                  <div key={idx} className="card">
+                    <div className="card__body">
+                      <span className="mark">
+                        <Icon className="ico ico--lg" aria-hidden="true" />
+                      </span>
+                      <h3 className="card__title">{pillar.title}</h3>
+                      <p className="muted">{pillar.desc}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* How it Works */}
+          <section className="pg-section">
+            <div className="pg-section__head">
+              <p className="kicker">Simple &amp; Seamless Process</p>
+              <h2 className="pg-title">
+                How Our Fulfillment Pipeline Operates
+              </h2>
+              <p className="muted">
+                From order submission to completed delivery in four
+                straightforward steps.
+              </p>
+            </div>
+
+            <div className="cols">
+              {milestones.map((item, idx) => (
+                <div key={idx} className="card card--quiet">
+                  <div className="card__body">
+                    <span className="step">{item.step}</span>
+                    <h3 className="card__title">{item.title}</h3>
+                    <p className="muted">{item.description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Developer API Section */}
+          <section className="pg-section">
+            <div className="card">
+              <div className="card__body">
+                <div className="flow flow--md">
+                  <p className="kicker">Developer &amp; Reseller Ready</p>
+                  <h2 className="pg-sub">
+                    Integrate Our SMM API Into Your Web Application
+                  </h2>
+                  <p className="muted">
+                    Connect your existing website, Telegram bot, or custom
+                    storefront directly with our JSON REST API. Automate order
+                    creation, check real-time balances, and monitor service
+                    statuses in milliseconds.
+                  </p>
+
+                  <ul className="ticks">
+                    <li>Standard SMM v2 JSON format</li>
+                    <li>Sub-second response time</li>
+                    <li>Instant balance callbacks</li>
+                  </ul>
+                </div>
+
+                <div className="row">
+                  <Link href="/auth/register" className="btn btn--ink">
+                    Create Free Account
+                  </Link>
+                  <Link href="/services" className="link">
+                    <span>View Services</span>
+                    <ArrowRight className="ico ico--sm" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </SiteShell>
   );
 }
