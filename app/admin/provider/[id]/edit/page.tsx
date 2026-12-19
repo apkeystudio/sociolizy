@@ -96,50 +96,50 @@ export default function EditProviderPage() {
   };
 
   return (
-    <div className="space-y-6 w-full">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/provider"
-          className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition-colors shadow-xs"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </Link>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            Edit Provider #{id}
-          </h1>
+    <div className="adm-formpage">
+      <div className="adm-pagehead">
+        <div className="adm-pagehead__main">
+          <Link href="/admin/provider" className="adm-backbtn" aria-label="Kembali ke provider">
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <div className="adm-breadcrumb">
+              <Link href="/admin/provider">Provider</Link>
+              <span>/</span>
+              <span className="adm-breadcrumb__current">Edit #{id}</span>
+            </div>
+            <h1 className="adm-pagehead__title">Edit Provider #{id}</h1>
+            <p className="adm-pagehead__sub">Perbarui endpoint, API key, dan saldo deposit provider.</p>
+          </div>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center gap-3 text-rose-800 text-xs font-semibold">
-          <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+        <div className="adm-notice adm-notice--danger">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {isLoading ? (
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center text-slate-400">
-          <Loader2 className="w-6 h-6 animate-spin mx-auto text-emerald-600 mb-2" />
-          <p className="text-xs">Memuat data provider...</p>
-        </div>
+        <div className="adm-formcard"><div className="adm-loading"><Loader2 className="w-6 h-6 animate-spin" /><p>Memuat data provider...</p></div></div>
       ) : (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8">
+        <div className="adm-formcard">
           {uuid && (
-            <div className="mb-5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+            <div className="adm-subcard flex-row items-center justify-between mb-5 p-3">
               <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">UUID Provider</span>
-                <span className="text-xs font-mono font-bold text-slate-800 select-all">{uuid}</span>
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">UUID Provider</span>
+                <span className="text-xs font-mono font-bold text-zinc-800 select-all">{uuid}</span>
               </div>
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+              <span className="adm-tag">
                 Unique
               </span>
             </div>
           )}
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="adm-formcard__body">
+            <div className="adm-grid-2">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Nama Provider
                 </label>
                 <input
@@ -147,12 +147,12 @@ export default function EditProviderPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Slug Provider
                 </label>
                 <input
@@ -160,14 +160,14 @@ export default function EditProviderPage() {
                   required
                   value={slug}
                   onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-"))}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input is-mono"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                URL Endpoint API Provider <span className="text-emerald-600">*</span>
+              <label className="adm-label">
+                URL Endpoint API Provider <span className="adm-label__req">*</span>
               </label>
               <input
                 type="url"
@@ -175,12 +175,12 @@ export default function EditProviderPage() {
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://provider.com/api/v2"
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-input is-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="adm-label">
                 API Key Provider
               </label>
               <input
@@ -188,33 +188,33 @@ export default function EditProviderPage() {
                 required
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-input is-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="adm-label">
                 Saldo Deposit ($)
               </label>
               <input
                 type="number"
                 value={balance}
                 onChange={(e) => setBalance(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-input is-mono"
               />
             </div>
 
-            <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+            <div className="adm-formcard__foot">
               <Link
                 href="/admin/provider"
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                className="adm-btn adm-btn--ghost"
               >
                 Kembali
               </Link>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] shadow-sm shadow-emerald-600/25 transition-all cursor-pointer disabled:opacity-60"
+                className="adm-btn adm-btn--primary"
               >
                 {isSaving ? (
                   <>

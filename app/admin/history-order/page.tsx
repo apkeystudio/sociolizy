@@ -37,6 +37,7 @@ import {
   RotateCcw,
   Radio,
 } from "lucide-react";
+import TablePagination from "@/app/admin/components/table-pagination";
 import { useToast } from "@/app/admin/components/toast-context";
 
 interface EnrichedOrder {
@@ -455,7 +456,7 @@ export default function AdminHistoryOrderPage() {
     if (s === "completed" || s === "success") {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+          <CheckCircle2 className="w-3 h-3 text-zinc-900" />
           <span>Completed</span>
         </span>
       );
@@ -463,7 +464,7 @@ export default function AdminHistoryOrderPage() {
     if (s === "processing" || s === "in progress") {
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+          <span className="w-1.5 h-1.5 rounded-full bg-zinc-900 animate-pulse" />
           <span>{status}</span>
         </span>
       );
@@ -478,8 +479,8 @@ export default function AdminHistoryOrderPage() {
     }
     if (s === "partial") {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
-          <AlertTriangle className="w-3 h-3 text-orange-600" />
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+          <AlertTriangle className="w-3 h-3 text-amber-600" />
           <span>Partial</span>
         </span>
       );
@@ -493,273 +494,248 @@ export default function AdminHistoryOrderPage() {
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-700 border border-[#e4e4e7]">
         <span>{status}</span>
       </span>
     );
   };
 
   return (
-    <div className="space-y-4 bg-white antialiased">
-      {/* Overview Stat KPI Cards (Ramping Grid) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* Card 1: Total Pesanan */}
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-200 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1.5">
-            <span className="font-semibold text-slate-600">Total Pesanan</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Layers className="w-3.5 h-3.5" />
-            </div>
+    <div className="space-y-5">
+      {/* Overview Stat KPI Cards */}
+      <div className="adm-figures">
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Total Pesanan</p>
+            <span className="adm-figure__icon"><Layers /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <div className="adm-figure__value">
             {(metrics?.totalOrders ?? totalOrders).toLocaleString()}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 truncate">
+          <div className="adm-figure__meta">
             {serverNode === "ALL" ? "Semua Klaster MongoDB" : `Klaster ${serverNode}`}
           </div>
         </div>
 
-        {/* Card 2: Total Omset (Gross Sales) */}
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-200 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1.5">
-            <span className="font-semibold text-slate-600">Total Omset</span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-              <DollarSign className="w-3.5 h-3.5" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Total Omset</p>
+            <span className="adm-figure__icon"><DollarSign /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <div className="adm-figure__value">
             ${Number(metrics?.totalOmset ?? 0).toFixed(2)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 truncate">
-            Volume penjualan kotor
-          </div>
+          <div className="adm-figure__meta">Volume penjualan kotor</div>
         </div>
 
-        {/* Card 3: Total Modal Provider */}
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-200 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1.5">
-            <span className="font-semibold text-slate-600">Modal Provider</span>
-            <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Shield className="w-3.5 h-3.5" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Modal Provider</p>
+            <span className="adm-figure__icon"><Shield /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <div className="adm-figure__value">
             ${Number(metrics?.totalModal ?? 0).toFixed(2)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 truncate">
-            Biaya ke provider API
-          </div>
+          <div className="adm-figure__meta">Biaya ke provider API</div>
         </div>
 
-        {/* Card 4: Estimasi Laba Bersih */}
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-200 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1.5">
-            <span className="font-semibold text-slate-600">Laba Bersih</span>
-            <div className="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
-              <Sparkles className="w-3.5 h-3.5" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Laba Bersih</p>
+            <span className="adm-figure__icon"><Sparkles /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-emerald-600 tracking-tight">
+          <div className="adm-figure__value text-emerald-700">
             ${Number(metrics?.totalProfit ?? 0).toFixed(2)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 truncate">
-            Margin keuntungan bersih
-          </div>
+          <div className="adm-figure__meta">Margin keuntungan bersih</div>
         </div>
       </div>
 
-      {/* Search, Server Dropdown Filter & Status Toolbar */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-xs">
-        <div className="flex flex-col lg:flex-row gap-3 items-center justify-between">
-          {/* Search Field */}
-          <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Cari berdasarkan Invoice (INV-...), Order ID, Target, Username, atau Layanan..."
-              className="w-full pl-10 pr-4 py-2 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 focus:outline-none transition-all"
-            />
+      {/* Orders Table Card */}
+      <section className="adm-tablecard" aria-label="Riwayat Pesanan">
+        {/* Tier 1: Header */}
+        <div className="adm-tablecard__head">
+          <div className="adm-tablecard__heading">
+            <h2 className="adm-tablecard__title">Riwayat Pesanan</h2>
+            <span className="adm-tablecard__count">{totalOrders}</span>
           </div>
 
-          {/* Filters & Actions Group */}
-          <div className="flex items-center gap-2 w-full lg:w-auto shrink-0 flex-wrap justify-between lg:justify-end">
-            {/* Server Dropdown Selector */}
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-              <Server className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-[11px] font-medium text-slate-400">Server:</span>
-              <select
-                value={serverNode}
-                onChange={(e) => {
-                  setServerNode(e.target.value);
-                  setPage(1);
-                }}
-                className="bg-transparent py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer max-w-[140px] sm:max-w-none"
-              >
-                <option value="ALL">Semua Klaster ({metrics?.totalOrders ?? totalOrders})</option>
-                {activeServers.map((srv) => (
-                  <option key={srv.id} value={srv.id}>
-                    {srv.flag} {srv.id} ({srv.isOnline ? "Online" : "Offline"}) - {srv.ordersCount}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Status Dropdown */}
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-              <Filter className="w-3.5 h-3.5 text-slate-400" />
-              <select
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setPage(1);
-                }}
-                className="bg-transparent py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
-              >
-                <option value="ALL">Semua Status</option>
-                <option value="Pending">Pending</option>
-                <option value="Processing">Processing</option>
-                <option value="In progress">In progress</option>
-                <option value="Completed">Completed</option>
-                <option value="Partial">Partial</option>
-                <option value="Canceled">Canceled</option>
-              </select>
-            </div>
-
-            {/* Limit Dropdown */}
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-              <span className="text-[11px] font-medium text-slate-400">Baris:</span>
-              <select
-                value={limit}
-                onChange={(e) => {
-                  setLimit(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="bg-transparent py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
-              >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
-            </div>
-
-            {/* Refresh Button */}
+          <div className="adm-tablecard__tools">
             <button
+              type="button"
               onClick={() => fetchOrders(true)}
               disabled={isLoading || isRefreshing}
-              className="p-2 rounded-xl text-slate-600 hover:text-emerald-600 bg-slate-50 border border-slate-200 hover:border-emerald-300 transition-colors shadow-xs cursor-pointer disabled:opacity-50"
+              className="adm-btn adm-btn--sm adm-btn--icon"
               title="Segarkan data transaksi dari seluruh database"
+              aria-label="Segarkan data"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-emerald-600" : ""}`} />
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
             </button>
-
-            {/* Sync All Provider Button */}
             <button
-              onClick={handleSyncAllVisible}
-              disabled={isLoading || isBulkSyncing}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-              title="Perbarui status semua pesanan aktif dari Provider API & refund otomatis"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isBulkSyncing ? "animate-spin text-emerald-600" : ""}`} />
-              <span>{isBulkSyncing ? "Menyinkronkan..." : "Sinkron Provider"}</span>
-            </button>
-
-            {/* Export CSV Button */}
-            <button
+              type="button"
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 hover:text-emerald-600 hover:bg-slate-100 transition-colors cursor-pointer shadow-xs"
+              className="adm-btn adm-btn--sm"
               title="Unduh data dalam format CSV"
             >
-              <Download className="w-3.5 h-3.5 text-slate-500" />
+              <Download className="w-3.5 h-3.5" />
               <span>Export</span>
             </button>
           </div>
         </div>
-      </div>
 
-      {/* Orders Data Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase font-bold text-[11px] tracking-wider">
-              <tr>
-                <th className="py-3.5 px-4">Invoice &amp; ID</th>
-                <th className="py-3.5 px-4">Pengguna</th>
-                <th className="py-3.5 px-4">Node Server</th>
-                <th className="py-3.5 px-4">Layanan &amp; Target</th>
-                <th className="py-3.5 px-4 text-center">Jumlah</th>
-                <th className="py-3.5 px-4">Harga Modal ($)</th>
-                <th className="py-3.5 px-4">Harga Jual ($)</th>
-                <th className="py-3.5 px-4">Laba ($)</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Waktu</th>
-                <th className="py-3.5 px-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
-              {isLoading ? (
+        {/* Tier 2: Quick Actions */}
+        <div className="adm-quickbar">
+          <div className="adm-quickbar__inner">
+            <span className="adm-quickbar__label">Aksi Cepat</span>
+            <button
+              type="button"
+              onClick={handleSyncAllVisible}
+              disabled={isLoading || isBulkSyncing}
+              className="adm-btn adm-btn--xsm"
+              title="Perbarui status semua pesanan aktif dari Provider API & refund otomatis"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isBulkSyncing ? "animate-spin" : ""}`} />
+              <span>{isBulkSyncing ? "Menyinkronkan..." : "Sinkron Provider"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Tier 3: Filter Row */}
+        <div className="adm-filterbar">
+          <div className="adm-tabs" role="tablist" aria-label="Filter status pesanan">
+            {[
+              { key: "ALL", label: "Semua" },
+              { key: "Pending", label: "Pending" },
+              { key: "Processing", label: "Processing" },
+              { key: "In progress", label: "In progress" },
+              { key: "Completed", label: "Completed" },
+              { key: "Partial", label: "Partial" },
+              { key: "Canceled", label: "Canceled" },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={statusFilter === tab.key}
+                onClick={() => {
+                  setStatusFilter(tab.key);
+                  setPage(1);
+                }}
+                className={`adm-tab ${statusFilter === tab.key ? "is-active" : ""}`}
+              >
+                <span>{tab.label}</span>
+                {tab.key === "ALL" && (
+                  <span className="adm-tab__count">{totalOrders}</span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          <div className="adm-filterbar__tools">
+            <select
+              value={serverNode}
+              onChange={(e) => {
+                setServerNode(e.target.value);
+                setPage(1);
+              }}
+              className="adm-select-sm"
+              aria-label="Filter klaster server"
+            >
+              <option value="ALL">Semua Klaster ({metrics?.totalOrders ?? totalOrders})</option>
+              {activeServers.map((srv) => (
+                <option key={srv.id} value={srv.id}>
+                  {srv.flag} {srv.id} ({srv.isOnline ? "Online" : "Offline"}) - {srv.ordersCount}
+                </option>
+              ))}
+            </select>
+
+            <div className="adm-search">
+              <Search aria-hidden="true" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Cari Invoice (INV-...), Order ID, Target, Username..."
+                aria-label="Cari pesanan"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="adm-tablewrap">
+          {isLoading ? (
+            <div className="adm-tablecard__state">
+              <Loader2 className="w-6 h-6 animate-spin text-zinc-900" />
+              <b>Memindai data pesanan dari seluruh klaster MongoDB...</b>
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="adm-tablecard__state">
+              <span className="adm-tablecard__state-icon">
+                <Database />
+              </span>
+              <b>Tidak ada transaksi ditemukan</b>
+              <p>
+                {debouncedSearch || statusFilter !== "ALL" || serverNode !== "ALL"
+                  ? "Coba ubah kata kunci pencarian atau filter server/status."
+                  : "Belum ada pesanan yang masuk ke klaster database MongoDB."}
+              </p>
+            </div>
+          ) : (
+            <table className="adm-table">
+              <thead>
                 <tr>
-                  <td colSpan={11} className="py-16 text-center text-slate-400">
-                    <Loader2 className="w-8 h-8 animate-spin mx-auto text-emerald-600 mb-2" />
-                    <p className="text-xs font-semibold text-slate-600">
-                      Memindai data pesanan dari seluruh klaster MongoDB...
-                    </p>
-                  </td>
+                  <th>Invoice &amp; ID</th>
+                  <th>Pengguna</th>
+                  <th>Node Server</th>
+                  <th>Layanan &amp; Target</th>
+                  <th className="text-center">Jumlah</th>
+                  <th>Harga Modal ($)</th>
+                  <th>Harga Jual ($)</th>
+                  <th>Laba ($)</th>
+                  <th>Status</th>
+                  <th className="text-right">Waktu</th>
+                  <th className="text-right">Aksi</th>
                 </tr>
-              ) : orders.length === 0 ? (
-                <tr>
-                  <td colSpan={11} className="py-16 text-center text-slate-400">
-                    <Database className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-                    <p className="font-bold text-sm text-slate-700">Tidak ada transaksi ditemukan</p>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      {debouncedSearch || statusFilter !== "ALL" || serverNode !== "ALL"
-                        ? "Coba ubah kata kunci pencarian atau filter server/status."
-                        : "Belum ada pesanan yang masuk ke klaster database MongoDB."}
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                orders.map((ord) => (
-                  <tr
-                    key={ord.invoice}
-                    className="hover:bg-slate-50/70 transition-colors group"
-                  >
+              </thead>
+              <tbody>
+                {orders.map((ord) => (
+                  <tr key={ord.invoice}>
                     {/* Invoice & Order ID */}
-                    <td className="py-3.5 px-4">
+                    <td>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-slate-900 text-xs">
+                        <span className="font-mono text-xs font-semibold text-zinc-900">
                           {ord.invoice}
                         </span>
                         <button
+                          type="button"
                           onClick={() => handleCopy(ord.invoice, "Invoice")}
-                          className="text-slate-400 hover:text-emerald-600 transition-colors cursor-pointer"
+                          className="text-zinc-400 hover:text-zinc-900 transition-colors cursor-pointer"
                           title="Salin Invoice"
                         >
                           {copiedKey === ord.invoice ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <Check className="w-3.5 h-3.5 text-zinc-900" />
                           ) : (
                             <Copy className="w-3.5 h-3.5" />
                           )}
                         </button>
                       </div>
                       {ord.order_id && (
-                        <span className="text-[10px] text-slate-400 font-mono block mt-0.5">
+                        <span className="mt-0.5 block font-mono text-[10px] text-zinc-400">
                           API ID: {ord.order_id}
                         </span>
                       )}
                     </td>
 
                     {/* Pengguna */}
-                    <td className="py-3.5 px-4">
+                    <td>
                       <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center font-bold text-emerald-700 text-xs shadow-xs">
+                        <div className="w-7 h-7 rounded-lg bg-zinc-100 border border-[#e4e4e7] flex items-center justify-center font-bold text-zinc-900 text-[11px]">
                           {ord.user_username.slice(0, 2).toUpperCase()}
                         </div>
                         <div>
-                          <p className="font-bold text-slate-900 text-xs">{ord.user_username}</p>
-                          <span className="text-[10px] text-slate-400 truncate block max-w-[120px]">
+                          <p className="text-xs font-semibold text-zinc-900">{ord.user_username}</p>
+                          <span className="block max-w-[120px] truncate text-[10px] text-zinc-400">
                             {ord.user_email || `UUID: ${ord.uuid_user.slice(0, 8)}...`}
                           </span>
                         </div>
@@ -767,26 +743,27 @@ export default function AdminHistoryOrderPage() {
                     </td>
 
                     {/* Node Server MongoDB */}
-                    <td className="py-3.5 px-4">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">
-                        <Server className="w-3 h-3 text-emerald-600" />
+                    <td>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e4e4e7] bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700">
+                        <Server className="w-3 h-3 text-zinc-900" />
                         <span>{ord.server_area || "SG_1"}</span>
                       </span>
                     </td>
 
                     {/* Layanan & Target */}
-                    <td className="py-3.5 px-4 max-w-xs">
-                      <p className="font-bold text-slate-900 text-xs truncate" title={ord.service_name}>
+                    <td className="max-w-xs">
+                      <p className="truncate text-xs font-semibold text-zinc-900" title={ord.service_name}>
                         {ord.service_name}
                       </p>
-                      <div className="flex items-center gap-1 text-[11px] text-slate-500 font-mono mt-0.5 truncate">
-                        <span className="text-slate-400">Target:</span>
-                        <span className="truncate max-w-[160px]" title={ord.target}>
+                      <div className="mt-0.5 flex items-center gap-1 truncate font-mono text-[11px] text-zinc-500">
+                        <span className="text-zinc-400">Target:</span>
+                        <span className="max-w-[160px] truncate" title={ord.target}>
                           {ord.target}
                         </span>
                         <button
+                          type="button"
                           onClick={() => handleCopy(ord.target, "Target")}
-                          className="text-slate-400 hover:text-emerald-600 transition-colors ml-1 cursor-pointer shrink-0"
+                          className="ml-1 shrink-0 text-zinc-400 hover:text-zinc-900 transition-colors cursor-pointer"
                           title="Salin Target"
                         >
                           <Copy className="w-3 h-3" />
@@ -795,31 +772,31 @@ export default function AdminHistoryOrderPage() {
                     </td>
 
                     {/* Jumlah */}
-                    <td className="py-3.5 px-4 text-center font-bold font-mono text-slate-900">
+                    <td className="text-center font-mono font-semibold text-zinc-900">
                       {ord.amount.toLocaleString()}
                     </td>
 
                     {/* Harga Modal */}
-                    <td className="py-3.5 px-4 font-mono text-slate-500">
+                    <td className="font-mono text-zinc-500">
                       ${Number(ord.price_api || 0).toFixed(4)}
                     </td>
 
                     {/* Harga Jual */}
-                    <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
+                    <td className="font-mono font-semibold text-zinc-900">
                       ${Number(ord.price_sale || 0).toFixed(4)}
                     </td>
 
                     {/* Laba */}
-                    <td className="py-3.5 px-4 font-mono font-bold text-emerald-600">
+                    <td className="font-mono font-semibold text-emerald-700">
                       +${Number(ord.profit || 0).toFixed(4)}
                     </td>
 
                     {/* Status */}
-                    <td className="py-3.5 px-4">
+                    <td>
                       {getStatusBadge(ord.status)}
                       {ord.refund_amount !== undefined && ord.refund_amount > 0 && (
                         <span
-                          className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-rose-600 bg-rose-50 border border-rose-200/80 px-1.5 py-0.5 rounded-md mt-1 block w-fit"
+                          className="mt-1 inline-flex w-fit items-center gap-1 rounded-md border border-rose-200/80 bg-rose-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-600"
                           title="Sebagian atau seluruh saldo telah dikembalikan ke balance pengguna"
                         >
                           <RotateCcw className="w-2.5 h-2.5" />
@@ -828,12 +805,12 @@ export default function AdminHistoryOrderPage() {
                       )}
                       {(ord.callback_url || ord.user_callback_url) && (
                         <span
-                          className={`inline-flex items-center gap-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-md mt-1 block w-fit ${
+                          className={`mt-1 inline-flex w-fit items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[9px] font-semibold ${
                             ord.callback_status === "sent"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
                               : ord.callback_status?.startsWith("failed")
-                              ? "bg-rose-50 text-rose-700 border border-rose-200"
-                              : "bg-slate-100 text-slate-600 border border-slate-200"
+                              ? "border border-rose-200 bg-rose-50 text-rose-700"
+                              : "border border-[#e4e4e7] bg-zinc-100 text-zinc-600"
                           }`}
                           title={`Callback URL: ${ord.callback_url || ord.user_callback_url}`}
                         >
@@ -851,7 +828,7 @@ export default function AdminHistoryOrderPage() {
                     </td>
 
                     {/* Waktu */}
-                    <td className="py-3.5 px-4 text-right text-xs text-slate-500 whitespace-nowrap">
+                    <td className="whitespace-nowrap text-right text-xs text-zinc-500">
                       {new Date(ord.create_at).toLocaleString("id-ID", {
                         dateStyle: "medium",
                         timeStyle: "short",
@@ -859,19 +836,13 @@ export default function AdminHistoryOrderPage() {
                     </td>
 
                     {/* Aksi */}
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {/* Tombol Update Status Provider */}
+                    <td className="text-right">
+                      <div className="flex items-center justify-end gap-1">
                         <button
+                          type="button"
                           onClick={() => handleSyncProviderStatus(ord)}
                           disabled={!ord.order_id || syncingInvoices.has(ord.invoice)}
-                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                            syncingInvoices.has(ord.invoice)
-                              ? "bg-emerald-100 text-emerald-700"
-                              : ord.order_id
-                              ? "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
-                              : "text-slate-300 cursor-not-allowed"
-                          }`}
+                          className="adm-iconbtn disabled:opacity-40 disabled:cursor-not-allowed"
                           title={
                             ord.order_id
                               ? `Perbarui status langsung dari Provider (${ord.provider_name || "API"}) & refund otomatis jika cancel/partial`
@@ -879,86 +850,65 @@ export default function AdminHistoryOrderPage() {
                           }
                         >
                           <RefreshCw
-                            className={`w-4 h-4 ${
-                              syncingInvoices.has(ord.invoice) ? "animate-spin text-emerald-600" : ""
-                            }`}
+                            className={syncingInvoices.has(ord.invoice) ? "animate-spin" : ""}
                           />
                         </button>
 
                         <button
+                          type="button"
                           onClick={() => {
                             setSelectedOrder(ord);
                             setIsDetailModalOpen(true);
                           }}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer"
+                          className="adm-iconbtn"
                           title="Lihat Rincian Lengkap"
                         >
-                          <Eye className="w-4 h-4" />
+                          <Eye />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleOpenEdit(ord)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
+                          className="adm-iconbtn"
                           title="Ubah Status / Data"
                         >
-                          <Edit className="w-4 h-4" />
+                          <Edit />
                         </button>
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
 
-        {/* Table Footer with Pagination */}
-        <div className="p-4 border-t border-slate-100 bg-white flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <div>
-            Menampilkan <strong>{orders.length}</strong> dari <strong>{totalOrders}</strong> total pesanan tercatat
-            {serverNode !== "ALL" && (
-              <span className="ml-1 text-emerald-600 font-semibold">(Klaster: {serverNode})</span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1 || isLoading}
-              className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-              title="Halaman Sebelumnya"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            <span className="px-3 py-1 font-bold text-slate-800">
-              Hal {page} dari {totalPages}
-            </span>
-
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages || isLoading}
-              className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-              title="Halaman Berikutnya"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </div>
+        <TablePagination
+          currentPage={page}
+          totalPages={Math.max(1, totalPages)}
+          totalItems={totalOrders}
+          itemsPerPage={limit}
+          onPageChange={setPage}
+          onItemsPerPageChange={(value) => {
+            setLimit(value);
+            setPage(1);
+          }}
+          pageSizeOptions={[10, 20, 50, 100]}
+        />
+      </section>
 
       {/* DETAIL MODAL */}
       {isDetailModalOpen && selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-6">
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div className="adm-modal-head adm-modal-head--center sticky top-0 bg-white z-10">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shadow-xs">
-                  <FileText className="w-5 h-5" />
-                </div>
+                <span className="adm-modal-head__icon">
+                  <FileText />
+                </span>
                 <div>
-                  <h3 className="text-lg font-black text-slate-900">Rincian Transaksi Pesanan</h3>
-                  <p className="text-xs font-mono text-slate-500 font-bold">{selectedOrder.invoice}</p>
+                  <h3 className="adm-modal-title">Rincian Transaksi Pesanan</h3>
+                  <p className="adm-modal-sub font-mono">{selectedOrder.invoice}</p>
                 </div>
               </div>
 
@@ -966,81 +916,82 @@ export default function AdminHistoryOrderPage() {
                 {getStatusBadge(selectedOrder.status)}
                 <button
                   onClick={() => setIsDetailModalOpen(false)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="adm-iconbtn"
+                  aria-label="Tutup"
                 >
-                  <X className="w-5 h-5" />
+                  <X />
                 </button>
               </div>
             </div>
 
             {/* Grid Information */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div className="adm-modal-body text-xs">
               {/* Box 1: Info Server MongoDB */}
-              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2">
-                <span className="font-bold text-slate-900 text-xs block flex items-center gap-1.5">
-                  <Database className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="adm-subcard gap-2">
+                <span className="font-bold text-zinc-900 text-xs flex items-center gap-1.5">
+                  <Database className="w-3.5 h-3.5 text-zinc-900" />
                   <span>Klaster Database MongoDB</span>
                 </span>
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500">Node Server Area:</span>
-                  <span className="font-bold text-slate-900">{selectedOrder.server_area || "SG_1"}</span>
+                <div className="flex justify-between py-1 border-b border-[#f0f0f2]">
+                  <span className="text-zinc-500">Node Server Area:</span>
+                  <span className="font-bold text-zinc-900">{selectedOrder.server_area || "SG_1"}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500">Koleksi Dokumen:</span>
-                  <span className="font-mono text-slate-700 font-semibold">order_smm</span>
+                <div className="flex justify-between py-1 border-b border-[#f0f0f2]">
+                  <span className="text-zinc-500">Koleksi Dokumen:</span>
+                  <span className="font-mono text-zinc-700 font-semibold">order_smm</span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-slate-500">ID Dokumen:</span>
-                  <span className="font-mono text-slate-700">#{selectedOrder.id}</span>
+                  <span className="text-zinc-500">ID Dokumen:</span>
+                  <span className="font-mono text-zinc-700">#{selectedOrder.id}</span>
                 </div>
               </div>
 
               {/* Box 2: Info Pengguna */}
-              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2">
-                <span className="font-bold text-slate-900 text-xs block flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="adm-subcard gap-2">
+                <span className="font-bold text-zinc-900 text-xs flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-zinc-900" />
                   <span>Informasi Pemesan</span>
                 </span>
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500">Username:</span>
-                  <span className="font-bold text-slate-900">{selectedOrder.user_username}</span>
+                <div className="flex justify-between py-1 border-b border-[#f0f0f2]">
+                  <span className="text-zinc-500">Username:</span>
+                  <span className="font-bold text-zinc-900">{selectedOrder.user_username}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500">Email:</span>
-                  <span className="text-slate-700 truncate max-w-[160px]">{selectedOrder.user_email || "-"}</span>
+                <div className="flex justify-between py-1 border-b border-[#f0f0f2]">
+                  <span className="text-zinc-500">Email:</span>
+                  <span className="text-zinc-700 truncate max-w-[160px]">{selectedOrder.user_email || "-"}</span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-slate-500">UUID Pemesan:</span>
-                  <span className="font-mono text-slate-500 text-[10px] truncate max-w-[150px]">
+                  <span className="text-zinc-500">UUID Pemesan:</span>
+                  <span className="font-mono text-zinc-500 text-[10px] truncate max-w-[150px]">
                     {selectedOrder.uuid_user}
                   </span>
                 </div>
               </div>
 
               {/* Box 3: Layanan & Provider */}
-              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2 sm:col-span-2">
-                <span className="font-bold text-slate-900 text-xs block flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="adm-subcard gap-2 sm:col-span-2">
+                <span className="font-bold text-zinc-900 text-xs flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-zinc-900" />
                   <span>Detail Layanan &amp; Provider API</span>
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
-                    <span className="text-slate-500 block text-[11px]">Nama Layanan:</span>
-                    <span className="font-bold text-slate-900 block mt-0.5">{selectedOrder.service_name}</span>
+                    <span className="text-zinc-500 block text-[11px]">Nama Layanan:</span>
+                    <span className="font-bold text-zinc-900 block mt-0.5">{selectedOrder.service_name}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[11px]">Kategori:</span>
-                    <span className="font-semibold text-slate-800 block mt-0.5">{selectedOrder.category_name}</span>
+                    <span className="text-zinc-500 block text-[11px]">Kategori:</span>
+                    <span className="font-semibold text-zinc-800 block mt-0.5">{selectedOrder.category_name}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[11px]">API Provider:</span>
+                    <span className="text-zinc-500 block text-[11px]">API Provider:</span>
                     <span className="font-bold text-emerald-600 block mt-0.5">
                       {selectedOrder.provider_name || "Layanan Manual"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[11px]">Provider Order ID:</span>
-                    <span className="font-mono font-bold text-slate-800 block mt-0.5">
+                    <span className="text-zinc-500 block text-[11px]">Provider Order ID:</span>
+                    <span className="font-mono font-bold text-zinc-800 block mt-0.5">
                       {selectedOrder.order_id || "Belum ada / Manual"}
                     </span>
                   </div>
@@ -1048,31 +999,31 @@ export default function AdminHistoryOrderPage() {
               </div>
 
               {/* Box 4: Finansial Transaksi */}
-              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2 sm:col-span-2">
-                <span className="font-bold text-slate-900 text-xs block flex items-center gap-1.5">
-                  <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="adm-subcard gap-2 sm:col-span-2">
+                <span className="font-bold text-zinc-900 text-xs flex items-center gap-1.5">
+                  <DollarSign className="w-3.5 h-3.5 text-zinc-900" />
                   <span>Kalkulasi Biaya &amp; Keuntungan</span>
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200/70">
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Jumlah Pesanan</span>
-                    <span className="font-black text-slate-900 text-sm font-mono mt-0.5 block">
+                  <div className="rounded-lg bg-white border border-[#e4e4e7] p-2.5">
+                    <span className="text-zinc-400 block text-[10px] uppercase font-bold">Jumlah Pesanan</span>
+                    <span className="font-black text-zinc-900 text-sm font-mono mt-0.5 block">
                       {selectedOrder.amount.toLocaleString()}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200/70">
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Harga Modal</span>
-                    <span className="font-bold text-slate-700 text-sm font-mono mt-0.5 block">
+                  <div className="rounded-lg bg-white border border-[#e4e4e7] p-2.5">
+                    <span className="text-zinc-400 block text-[10px] uppercase font-bold">Harga Modal</span>
+                    <span className="font-bold text-zinc-700 text-sm font-mono mt-0.5 block">
                       ${Number(selectedOrder.price_api).toFixed(4)}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200/70">
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Harga Jual</span>
-                    <span className="font-black text-slate-900 text-sm font-mono mt-0.5 block">
+                  <div className="rounded-lg bg-white border border-[#e4e4e7] p-2.5">
+                    <span className="text-zinc-400 block text-[10px] uppercase font-bold">Harga Jual</span>
+                    <span className="font-black text-zinc-900 text-sm font-mono mt-0.5 block">
                       ${Number(selectedOrder.price_sale).toFixed(4)}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80">
+                  <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5">
                     <span className="text-emerald-700 block text-[10px] uppercase font-bold">Laba Bersih</span>
                     <span className="font-black text-emerald-700 text-sm font-mono mt-0.5 block">
                       +${Number(selectedOrder.profit).toFixed(4)}
@@ -1082,21 +1033,21 @@ export default function AdminHistoryOrderPage() {
               </div>
 
               {/* Box 5: Target & Progres */}
-              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2 sm:col-span-2">
+              <div className="adm-subcard gap-2 sm:col-span-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900 text-xs">Target / Link Tujuan:</span>
+                  <span className="font-bold text-zinc-900 text-xs">Target / Link Tujuan:</span>
                   <button
                     onClick={() => handleCopy(selectedOrder.target, "Target")}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-900 hover:underline cursor-pointer"
                   >
                     <Copy className="w-3 h-3" />
                     <span>Salin Target</span>
                   </button>
                 </div>
-                <div className="p-3 rounded-xl bg-white border border-slate-200 text-slate-800 font-mono text-xs break-all">
+                <div className="adm-codeblock">
                   {selectedOrder.target}
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-1">
                   <span>Start Count: <strong>{selectedOrder.start}</strong></span>
                   <span>Remains: <strong>{selectedOrder.remains}</strong></span>
                   <span>Refill: <strong>{selectedOrder.refill ? "Aktif" : "Non-Aktif"}</strong></span>
@@ -1105,7 +1056,7 @@ export default function AdminHistoryOrderPage() {
 
               {/* Box 6: Status Refund (Jika Ada) */}
               {selectedOrder.refund_amount !== undefined && selectedOrder.refund_amount > 0 && (
-                <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 sm:col-span-2 flex items-center justify-between">
+                <div className="adm-notice adm-notice--danger sm:col-span-2 items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <RotateCcw className="w-5 h-5 text-rose-600 shrink-0" />
                     <div>
@@ -1123,10 +1074,10 @@ export default function AdminHistoryOrderPage() {
 
               {/* Box 7: URL Callback Webhook */}
               {(selectedOrder.callback_url || selectedOrder.user_callback_url) && (
-                <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2 sm:col-span-2">
+                <div className="adm-subcard gap-2 sm:col-span-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
-                      <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="font-bold text-zinc-900 text-xs flex items-center gap-1.5">
+                      <Radio className="w-3.5 h-3.5 text-zinc-900" />
                       <span>URL Callback (IPN Webhook)</span>
                     </span>
                     {selectedOrder.callback_status && (
@@ -1136,14 +1087,14 @@ export default function AdminHistoryOrderPage() {
                             ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
                             : selectedOrder.callback_status.startsWith("failed")
                             ? "bg-rose-100 text-rose-800 border border-rose-200"
-                            : "bg-slate-200 text-slate-700"
+                            : "bg-zinc-200 text-zinc-700"
                         }`}
                       >
                         Status: {selectedOrder.callback_status}
                       </span>
                     )}
                   </div>
-                  <div className="p-3 rounded-xl bg-white border border-slate-200 text-slate-800 font-mono text-xs break-all">
+                  <div className="adm-codeblock">
                     {selectedOrder.callback_url || selectedOrder.user_callback_url}
                   </div>
                 </div>
@@ -1151,14 +1102,14 @@ export default function AdminHistoryOrderPage() {
             </div>
 
             {/* Modal Actions */}
-            <div className="flex items-center justify-between pt-3 border-t border-slate-100 flex-wrap gap-2">
+            <div className="adm-modal-foot">
               <div>
                 {selectedOrder.order_id && (
                   <button
                     type="button"
                     onClick={() => handleSyncProviderStatus(selectedOrder)}
                     disabled={syncingInvoices.has(selectedOrder.invoice)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-xs shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-50"
+                    className="adm-btn adm-btn--primary"
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 ${
@@ -1181,7 +1132,7 @@ export default function AdminHistoryOrderPage() {
                     setIsDetailModalOpen(false);
                     handleOpenEdit(selectedOrder);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors cursor-pointer"
+                  className="adm-btn adm-btn--sm"
                 >
                   <Edit className="w-3.5 h-3.5" />
                   <span>Ubah Manual</span>
@@ -1190,7 +1141,7 @@ export default function AdminHistoryOrderPage() {
                 <button
                   type="button"
                   onClick={() => setIsDetailModalOpen(false)}
-                  className="px-5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                  className="adm-btn adm-btn--sm adm-btn--ghost"
                 >
                   Tutup
                 </button>
@@ -1202,24 +1153,25 @@ export default function AdminHistoryOrderPage() {
 
       {/* EDIT STATUS MODAL */}
       {isEditModalOpen && selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-md w-full overflow-hidden">
+            <div className="adm-modal-head adm-modal-head--center">
               <div>
-                <h3 className="text-base font-black text-slate-900">Perbarui Status Pesanan</h3>
-                <p className="text-xs font-mono text-slate-500 font-bold">{selectedOrder.invoice}</p>
+                <h3 className="adm-modal-title">Perbarui Status Pesanan</h3>
+                <p className="adm-modal-sub font-mono">{selectedOrder.invoice}</p>
               </div>
               <button
                 onClick={() => setIsEditModalOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="adm-iconbtn"
+                aria-label="Tutup"
               >
-                <X className="w-5 h-5" />
+                <X />
               </button>
             </div>
 
             {/* Quick action: Sync directly from provider */}
             {selectedOrder.order_id && (
-              <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-between">
+              <div className="adm-subcard flex-row items-center justify-between p-3">
                 <div>
                   <p className="text-xs font-bold text-emerald-950">Ambil Status dari Provider</p>
                   <p className="text-[11px] text-emerald-600 font-mono">ID: {selectedOrder.order_id}</p>
@@ -1228,7 +1180,7 @@ export default function AdminHistoryOrderPage() {
                   type="button"
                   onClick={() => handleSyncProviderStatus(selectedOrder)}
                   disabled={syncingInvoices.has(selectedOrder.invoice)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                  className="adm-btn adm-btn--primary adm-btn--sm"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${
@@ -1240,15 +1192,15 @@ export default function AdminHistoryOrderPage() {
               </div>
             )}
 
-            <form onSubmit={handleSaveOrderUpdate} className="space-y-4">
+            <form onSubmit={handleSaveOrderUpdate} className="adm-modal-body">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Pilih Status Baru
                 </label>
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-bold focus:bg-white focus:border-emerald-500 focus:outline-none transition-all cursor-pointer"
+                  className="adm-select font-bold cursor-pointer"
                 >
                   <option value="Pending">Pending</option>
                   <option value="Processing">Processing</option>
@@ -1261,34 +1213,34 @@ export default function AdminHistoryOrderPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="adm-label">
                     Start Count
                   </label>
                   <input
                     type="number"
                     value={editStart}
                     onChange={(e) => setEditStart(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
+                    className="adm-input"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="adm-label">
                     Remains (Sisa)
                   </label>
                   <input
                     type="number"
                     value={editRemains}
                     onChange={(e) => setEditRemains(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
+                    className="adm-input"
                   />
                 </div>
               </div>
 
               {/* Webhook Callback Otomatis Banner */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+              <div className="adm-subcard gap-1.5">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                    <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-800">
+                    <Radio className="w-3.5 h-3.5 text-zinc-900" />
                     <span>Callback Webhook (Otomatis)</span>
                   </div>
                   {selectedOrder.callback_status && (
@@ -1298,7 +1250,7 @@ export default function AdminHistoryOrderPage() {
                           ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
                           : selectedOrder.callback_status.startsWith("failed")
                           ? "bg-rose-100 text-rose-800 border border-rose-200"
-                          : "bg-slate-200 text-slate-700"
+                          : "bg-zinc-200 text-zinc-700"
                       }`}
                     >
                       Status Terakhir: {selectedOrder.callback_status}
@@ -1309,7 +1261,7 @@ export default function AdminHistoryOrderPage() {
                 {selectedOrder.callback_url || selectedOrder.user_callback_url ? (
                   <div className="flex items-center justify-between gap-2 text-[11px] pt-0.5">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-zinc-900 shrink-0" />
                       <span
                         className="font-mono text-emerald-700 font-medium truncate"
                         title={selectedOrder.callback_url || selectedOrder.user_callback_url || ""}
@@ -1322,7 +1274,7 @@ export default function AdminHistoryOrderPage() {
                     </span>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-slate-400 italic pt-0.5">
+                  <p className="text-[11px] text-zinc-400 italic pt-0.5">
                     Tidak ada URL callback webhook terdaftar pada pesanan maupun akun @{selectedOrder.user_username}.
                   </p>
                 )}
@@ -1330,7 +1282,7 @@ export default function AdminHistoryOrderPage() {
 
               {/* Dynamic Warning for Automatic Refunds */}
               {editStatus === "Canceled" && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs leading-relaxed flex items-start gap-2">
+                <div className="adm-notice adm-notice--danger">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold">Pengembalian Saldo Otomatis (100%)</p>
@@ -1343,8 +1295,8 @@ export default function AdminHistoryOrderPage() {
               )}
 
               {editStatus === "Partial" && (
-                <div className="p-3 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 text-xs leading-relaxed flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
+                <div className="adm-notice adm-notice--warning">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold">Pengembalian Saldo Proporsional (Partial)</p>
                     <p className="text-[11px] mt-0.5">
@@ -1355,23 +1307,23 @@ export default function AdminHistoryOrderPage() {
                 </div>
               )}
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs leading-relaxed">
+              <div className="adm-notice">
                 Perubahan status akan langsung disimpan ke dokumen <strong>order_smm</strong> pada klaster MongoDB node{" "}
                 <strong>{selectedOrder.server_area || "SG_1"}</strong>.
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="adm-btn adm-btn--ghost"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isUpdating}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-50"
+                  className="adm-btn adm-btn--primary"
                 >
                   {isUpdating ? (
                     <>

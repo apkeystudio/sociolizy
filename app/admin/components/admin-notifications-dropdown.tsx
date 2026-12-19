@@ -227,18 +227,18 @@ export default function AdminNotificationsDropdown() {
   const getIcon = (type: AdminNotifItem["type"]) => {
     switch (type) {
       case "register":
-        return <UserPlus className="w-4 h-4 text-emerald-600" />;
+        return <UserPlus className="w-4 h-4 text-zinc-900" />;
       case "order":
-        return <ShoppingCart className="w-4 h-4 text-emerald-600" />;
+        return <ShoppingCart className="w-4 h-4 text-zinc-900" />;
       case "order_status":
-        return <CheckCircle2 className="w-4 h-4 text-sky-600" />;
+        return <CheckCircle2 className="w-4 h-4 text-[#52525b]" />;
       case "ticket":
         return <MessageSquare className="w-4 h-4 text-amber-600" />;
       case "deposit":
       case "deposit_status":
-        return <Wallet className="w-4 h-4 text-emerald-600" />;
+        return <Wallet className="w-4 h-4 text-zinc-900" />;
       default:
-        return <Sparkles className="w-4 h-4 text-emerald-600" />;
+        return <Sparkles className="w-4 h-4 text-zinc-900" />;
     }
   };
 
@@ -247,7 +247,7 @@ export default function AdminNotificationsDropdown() {
       {/* Bell Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded-xl text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer"
+        className="relative adm-iconbtn"
         aria-label="Notifikasi Realtime Admin"
         title="Notifikasi Realtime"
       >
@@ -261,13 +261,13 @@ export default function AdminNotificationsDropdown() {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-slate-200/90 shadow-2xl p-4 text-xs z-50 animate-in fade-in duration-150">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl bg-white border border-[#e4e4e7] shadow-xl p-4 text-xs z-50 animate-in fade-in duration-150">
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="flex items-center justify-between pb-3 border-b border-[#f0f0f2]">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900 text-sm">Notifikasi Realtime</span>
+              <span className="font-bold text-zinc-900 text-sm">Notifikasi Realtime</span>
               {unreadCount > 0 && (
-                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/50">
+                <span className="text-[10px] font-bold text-zinc-700 bg-zinc-100 px-2 py-0.5 rounded-full border border-[#e4e4e7]">
                   {unreadCount} baru
                 </span>
               )}
@@ -278,7 +278,7 @@ export default function AdminNotificationsDropdown() {
                 <button
                   onClick={markAllRead}
                   title="Tandai semua dibaca"
-                  className="p-1 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                  className="adm-iconbtn adm-iconbtn--xs"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                 </button>
@@ -287,7 +287,7 @@ export default function AdminNotificationsDropdown() {
                 <button
                   onClick={clearAll}
                   title="Bersihkan semua"
-                  className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                  className="adm-iconbtn adm-iconbtn--xs text-rose-500 hover:text-rose-600 hover:bg-rose-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -296,12 +296,12 @@ export default function AdminNotificationsDropdown() {
           </div>
 
           {/* List */}
-          <div className="space-y-1.5 max-h-80 overflow-y-auto py-2 pr-1 scrollbar-thin scrollbar-thumb-slate-200">
+          <div className="space-y-1.5 max-h-80 overflow-y-auto py-2 pr-1 scrollbar-thin scrollbar-thumb-zinc-200">
             {notifications.length === 0 ? (
-              <div className="py-8 text-center text-slate-400 space-y-1">
-                <Bell className="w-6 h-6 mx-auto text-slate-300" />
-                <p className="text-xs font-semibold text-slate-600">Tidak ada notifikasi</p>
-                <p className="text-[11px] text-slate-400">Pemberitahuan aktivitas akan tampil di sini.</p>
+              <div className="py-8 text-center text-zinc-400 space-y-1">
+                <Bell className="w-6 h-6 mx-auto text-zinc-300" />
+                <p className="text-xs font-semibold text-zinc-600">Tidak ada notifikasi</p>
+                <p className="text-[11px] text-zinc-400">Pemberitahuan aktivitas akan tampil di sini.</p>
               </div>
             ) : (
               notifications.map((n) => (
@@ -309,25 +309,25 @@ export default function AdminNotificationsDropdown() {
                   key={n.id}
                   className={`p-3 rounded-xl border transition-all ${
                     !n.isRead
-                      ? "bg-emerald-50/40 border-emerald-100/80"
-                      : "bg-slate-50/70 border-slate-100 hover:bg-slate-50"
+                      ? "bg-zinc-50 border-[#e4e4e7]"
+                      : "bg-white border-transparent hover:bg-zinc-50"
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
-                    <div className="p-2 rounded-lg bg-white border border-slate-100 shadow-xs shrink-0 mt-0.5">
+                    <div className="p-2 rounded-lg bg-white border border-[#f0f0f2] shadow-xs shrink-0 mt-0.5">
                       {getIcon(n.type)}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <h4 className="font-bold text-slate-900 text-xs truncate">{n.title}</h4>
-                        <span className="text-[10px] text-slate-400 shrink-0 font-mono">
+                        <h4 className="font-bold text-zinc-900 text-xs truncate">{n.title}</h4>
+                        <span className="text-[10px] text-zinc-400 shrink-0 font-mono">
                           {new Date(n.timestamp).toLocaleTimeString([], {
                             hour: "2-digit",
                             minute: "2-digit",
                           })}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed break-words">
+                      <p className="text-[11px] text-zinc-600 mt-0.5 leading-relaxed break-words">
                         {n.message}
                       </p>
                       {n.link && (
@@ -341,7 +341,7 @@ export default function AdminNotificationsDropdown() {
                               )
                             );
                           }}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:text-emerald-700 mt-1.5 hover:underline"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-900 hover:underline mt-1.5"
                         >
                           <span>Buka Detail</span>
                           <ExternalLink className="w-3 h-3" />

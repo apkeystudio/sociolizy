@@ -15,19 +15,16 @@ import {
   Users,
   BarChart3,
   Settings,
-  ChevronRight,
-  Activity,
   Coins,
   Receipt,
-  Sparkles,
   MessageSquare,
   ShoppingCart,
-  Wallet,
   ShieldCheck,
   BookOpen,
   LayoutTemplate,
   FileText,
   ScrollText,
+  Activity,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -37,128 +34,52 @@ interface SidebarProps {
 
 const MENU_SECTIONS = [
   {
-    title: "DASHBOARD",
+    title: "Dashboard",
     items: [
-      {
-        name: "Dashboard",
-        href: "/admin",
-        icon: LayoutDashboard,
-      },
+      { name: "Ringkasan", href: "/admin", icon: LayoutDashboard },
     ],
   },
   {
-    title: "PESANAN",
+    title: "Pesanan",
     items: [
-      {
-        name: "Riwayat Order",
-        href: "/admin/history-order",
-        icon: ShoppingCart,
-      },
-      {
-        name: "Deposit",
-        href: "/admin/cryptomus/history",
-        icon: Receipt,
-      },
-      {
-        name: "Laporan",
-        href: "/admin/report",
-        icon: BarChart3,
-      },
+      { name: "Riwayat Order", href: "/admin/history-order", icon: ShoppingCart },
+      { name: "Deposit", href: "/admin/cryptomus/history", icon: Receipt },
+      { name: "Laporan", href: "/admin/report", icon: BarChart3 },
     ],
   },
   {
-    title: "LAYANAN",
+    title: "Layanan",
     items: [
-      {
-        name: "Platform",
-        href: "/admin/platform",
-        icon: Layers,
-      },
-      {
-        name: "Kategori",
-        href: "/admin/category",
-        icon: FolderTree,
-      },
-      {
-        name: "Layanan",
-        href: "/admin/service",
-        icon: PackageCheck,
-      },
-      {
-        name: "Data Detail",
-        href: "/admin/data-detail",
-        icon: FileText,
-      },
-      {
-        name: "Import Layanan",
-        href: "/admin/import",
-        icon: FileDown,
-      },
+      { name: "Platform", href: "/admin/platform", icon: Layers },
+      { name: "Kategori", href: "/admin/category", icon: FolderTree },
+      { name: "Layanan", href: "/admin/service", icon: PackageCheck },
+      { name: "Data Detail", href: "/admin/data-detail", icon: FileText },
+      { name: "Import Layanan", href: "/admin/import", icon: FileDown },
     ],
   },
   {
-    title: "KONTEN",
+    title: "Konten",
     items: [
-      {
-        name: "Artikel Blog",
-        href: "/admin/blog",
-        icon: BookOpen,
-      },
-      {
-        name: "Kategori Blog",
-        href: "/admin/blog/category",
-        icon: FolderTree,
-      },
-      {
-        name: "Page Builder",
-        href: "/admin/page-builder",
-        icon: LayoutTemplate,
-      },
+      { name: "Artikel Blog", href: "/admin/blog", icon: BookOpen },
+      { name: "Kategori Blog", href: "/admin/blog/category", icon: FolderTree },
+      { name: "Page Builder", href: "/admin/page-builder", icon: LayoutTemplate },
     ],
   },
   {
-    title: "PENGGUNA",
+    title: "Pengguna",
     items: [
-      {
-        name: "Pengguna",
-        href: "/admin/user",
-        icon: Users,
-      },
-      {
-        name: "Tiket",
-        href: "/admin/ticket",
-        icon: MessageSquare,
-      },
+      { name: "Pengguna", href: "/admin/user", icon: Users },
+      { name: "Tiket", href: "/admin/ticket", icon: MessageSquare },
     ],
   },
   {
-    title: "SISTEM",
+    title: "Sistem & UI",
     items: [
-      {
-        name: "Provider API",
-        href: "/admin/provider",
-        icon: Server,
-      },
-      {
-        name: "Server",
-        href: "/admin/server",
-        icon: Activity,
-      },
-      {
-        name: "Kredensial Gateway",
-        href: "/admin/cryptomus/setup",
-        icon: Coins,
-      },
-      {
-        name: "Pengaturan",
-        href: "/admin/setting",
-        icon: Settings,
-      },
-      {
-        name: "Log Trace",
-        href: "/admin/log",
-        icon: ScrollText,
-      },
+      { name: "Provider API", href: "/admin/provider", icon: Server },
+      { name: "Server", href: "/admin/server", icon: Activity },
+      { name: "Kredensial Gateway", href: "/admin/cryptomus/setup", icon: Coins },
+      { name: "Pengaturan", href: "/admin/setting", icon: Settings },
+      { name: "Log Trace", href: "/admin/log", icon: ScrollText },
     ],
   },
 ];
@@ -170,20 +91,12 @@ export default function AdminSidebar({ isOpen, onClose }: SidebarProps) {
     const currentPath = pathname?.replace(/\/$/, "") || "";
     const targetHref = href.replace(/\/$/, "");
 
-    // Dashboard hanya aktif ketika benar-benar berada di /admin
     if (targetHref === "/admin") {
       return currentPath === "/admin";
     }
+    if (currentPath === targetHref) return true;
 
-    // Jika path sama persis
-    if (currentPath === targetHref) {
-      return true;
-    }
-
-    // Jika path saat ini adalah sub-rute dari href (misal /admin/blog/article atau /admin/service/create)
     if (currentPath.startsWith(targetHref + "/")) {
-      // Pastikan tidak ada menu item lain yang memiliki URL lebih spesifik dan cocok
-      // Contoh: saat di /admin/blog/category, "Blog Articles" (/admin/blog) tidak boleh aktif karena "Blog Categories" (/admin/blog/category) lebih spesifik
       const hasMoreSpecificMatch = MENU_SECTIONS.some((section) =>
         section.items.some(
           (otherItem) =>
@@ -195,7 +108,6 @@ export default function AdminSidebar({ isOpen, onClose }: SidebarProps) {
       );
       return !hasMoreSpecificMatch;
     }
-
     return false;
   };
 
@@ -206,97 +118,99 @@ export default function AdminSidebar({ isOpen, onClose }: SidebarProps) {
         <div
           onClick={onClose}
           aria-hidden="true"
-          className="fixed inset-0 z-30 bg-slate-950/45 backdrop-blur-[2px] transition-opacity duration-200 lg:hidden"
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px] lg:hidden"
         />
       )}
 
       {/* Sidebar Container */}
       <aside
         aria-label="Navigasi utama admin"
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col justify-between transform transition-transform duration-200 ease-out shrink-0 lg:sticky lg:top-0 lg:h-screen ${
+        className={`adm-side fixed inset-y-0 left-0 z-40 w-64 flex flex-col shrink-0 transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:h-screen ${
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
-        <div className="flex flex-col flex-1 min-h-0 overflow-y-auto p-4">
-          {/* Brand Logo Header */}
-          <div className="flex items-center justify-between px-2 mb-6">
-            <Link href="/admin" className="flex items-center gap-3 group" aria-label="Sociolizy admin">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0f172a] to-[#020617] text-white flex items-center justify-center shadow-md shadow-slate-900/20 group-hover:scale-105 transition-transform">
-                <Image
-                  src="/favicon.ico"
-                  alt=""
-                  width={20}
-                  height={20}
-                  className="w-5 h-5"
-                  priority
-                />
-              </div>
-              <div className="leading-tight">
-                <span className="font-bold text-[15px] tracking-tight text-slate-900 flex items-center gap-1.5">
-                  Sociolizy
-                  <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-900">
-                    Admin
-                  </span>
-                </span>
-                <p className="text-[11px] text-slate-500">Control Panel</p>
-              </div>
-            </Link>
-          </div>
-
-          {/* Navigation Menu */}
-          <nav className="space-y-5" aria-label="Menu admin">
-            {MENU_SECTIONS.map((section) => (
-              <div key={section.title}>
-                <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                  {section.title}
-                </p>
-                <div className="space-y-1">
-                  {section.items.map((item) => {
-                    const active = isActive(item.href);
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        onClick={() => {
-                          if (window.innerWidth < 1024) onClose();
-                        }}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                          active
-                            ? "bg-[#09090b] text-white shadow-sm"
-                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                        }`}
-                      >
-                        <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-                        <span className="truncate">{item.name}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
+        {/* Brand Header (56px, sejajar top header) */}
+        <div className="h-14 px-4 border-b border-[#e4e4e7] flex items-center justify-between gap-2 shrink-0">
+          <Link href="/admin" className="flex items-center gap-2.5 min-w-0" aria-label="Sociolizy admin">
+            <span className="w-8 h-8 rounded-lg bg-[#09090b] text-white flex items-center justify-center shrink-0">
+              <Image
+                src="/favicon.ico"
+                alt=""
+                width={18}
+                height={18}
+                className="w-[18px] h-[18px]"
+                priority
+              />
+            </span>
+            <span className="leading-tight min-w-0">
+              <span className="block text-sm font-bold tracking-tight text-[#09090b] truncate">
+                Sociolizy
+              </span>
+              <span className="block text-[10px] font-medium text-[#71717a] truncate">
+                Control Panel
+              </span>
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={onClose}
+            className="lg:hidden p-1.5 rounded-md text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#09090b] transition-colors"
+            aria-label="Tutup menu"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
         </div>
 
+        {/* Navigation Menu */}
+        <nav className="flex-1 overflow-y-auto p-3 space-y-5" aria-label="Menu admin">
+          {MENU_SECTIONS.map((section) => (
+            <div key={section.title} className="space-y-1">
+              <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">
+                {section.title}
+              </p>
+              <div className="space-y-1">
+                {section.items.map((item) => {
+                  const active = isActive(item.href);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => {
+                        if (typeof window !== "undefined" && window.innerWidth < 1024) onClose();
+                      }}
+                      className={`adm-nav-item ${active ? "is-active" : ""}`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item.name}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
         {/* Sidebar Footer User Info */}
-        <div className="p-4 border-t border-slate-100">
-          <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#09090b] text-white flex items-center justify-center text-xs font-bold shrink-0" aria-hidden="true">
-                SA
-              </div>
-              <div className="min-w-0 leading-tight">
-                <p className="text-xs font-bold text-slate-900 truncate">Super Admin</p>
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-600 font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Online
-                </span>
-              </div>
+        <div className="p-3 border-t border-[#e4e4e7] shrink-0">
+          <div className="p-2.5 rounded-lg bg-[#fafafa] border border-[#e4e4e7] flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-full bg-[#09090b] text-white flex items-center justify-center text-xs font-bold shrink-0" aria-hidden="true">
+              SA
+            </span>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="text-xs font-semibold text-[#09090b] truncate">Super Admin</div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-[#71717a]">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Online
+              </span>
             </div>
             <LogoutButton
               title="Keluar dari panel admin"
-              className="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+              className="p-1.5 rounded-md text-[#71717a] hover:text-rose-600 hover:bg-rose-50 transition-colors"
               iconClassName="w-4 h-4"
             />
           </div>

@@ -424,22 +424,65 @@ export default function AdminServicePage() {
   return (
     <div className="space-y-4">
       {/* Table */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-base font-extrabold text-slate-900 tracking-tight">
-              Daftar Layanan SMM
-            </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
-              {services.length}
-            </span>
+      <section className="adm-tablecard" aria-label="Daftar Layanan SMM">
+        {/* Tier 1: Header */}
+        <div className="adm-tablecard__head">
+          <div className="adm-tablecard__heading">
+            <h2 className="adm-tablecard__title">Daftar Layanan SMM</h2>
+            <span className="adm-tablecard__count">{services.length}</span>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-            <div className="relative w-full sm:w-64">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <Search className="w-3.5 h-3.5" />
-              </div>
+          <div className="adm-tablecard__tools">
+            <button
+              type="button"
+              onClick={() => fetchServices()}
+              disabled={isLoading || isRefreshing}
+              className="adm-btn adm-btn--sm adm-btn--icon"
+              title="Refresh Data"
+              aria-label="Refresh Data"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            </button>
+
+            <Link href="/admin/service/create" className="adm-btn adm-btn--sm adm-btn--primary">
+              <Plus className="w-4 h-4" />
+              <span>Tambah Layanan</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Tier 2: Quick Actions */}
+        <div className="adm-quickbar">
+          <div className="adm-quickbar__inner">
+            <span className="adm-quickbar__label">Aksi Cepat</span>
+            <Link href="/admin/import" className="adm-btn adm-btn--xsm">
+              <FileDown className="w-3.5 h-3.5" />
+              <span>Import</span>
+            </Link>
+            <button
+              type="button"
+              onClick={handleOpenGenerateAllModal}
+              className="adm-btn adm-btn--xsm"
+              title="Generate deskripsi otomatis untuk semua layanan menggunakan Gemini AI"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Generate AI Semua</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Tier 3: Filter Row */}
+        <div className="adm-filterbar">
+          <div className="adm-tabs" role="tablist" aria-label="Filter layanan">
+            <button type="button" role="tab" aria-selected="true" className="adm-tab is-active">
+              <span>Semua</span>
+              <span className="adm-tab__count">{services.length}</span>
+            </button>
+          </div>
+
+          <div className="adm-filterbar__tools">
+            <div className="adm-search">
+              <Search aria-hidden="true" />
               <input
                 type="text"
                 value={search}
@@ -448,73 +491,32 @@ export default function AdminServicePage() {
                   setCurrentPage(1);
                 }}
                 placeholder="Cari ID / layanan..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 focus:outline-none transition-all"
+                aria-label="Cari layanan"
               />
             </div>
-
-            <button
-              onClick={() => fetchServices()}
-              disabled={isLoading || isRefreshing}
-              className="p-2 rounded-xl text-slate-600 hover:text-emerald-600 bg-slate-50 border border-slate-200 hover:border-emerald-200 transition-colors shadow-xs cursor-pointer"
-              title="Refresh Data"
-            >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-emerald-600" : ""}`} />
-            </button>
-
-            <Link
-              href="/admin/import"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 hover:border-emerald-400 hover:text-emerald-600 transition-colors whitespace-nowrap cursor-pointer shadow-xs"
-            >
-              <FileDown className="w-3.5 h-3.5 text-slate-500" />
-              <span>Import</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={handleOpenGenerateAllModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-300 transition-colors whitespace-nowrap cursor-pointer shadow-xs active:scale-[0.98]"
-              title="Generate deskripsi otomatis untuk semua layanan menggunakan Gemini AI"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Generate AI Semua</span>
-            </button>
-
-            <Link
-              href="/admin/service/create"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] shadow-xs shadow-emerald-600/20 transition-all whitespace-nowrap cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Tambah Layanan</span>
-            </Link>
           </div>
         </div>
 
-        {/* Bulk Action Bar */}
+        {/* Tier 4: Bulk Action Bar */}
         {selectedIds.size > 0 && (
-          <div className="mx-5 my-3 p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-1 duration-150">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-              <span className="text-xs font-bold text-emerald-900">
-                {selectedIds.size} layanan dipilih
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
+          <div className="adm-bulkbar">
+            <span className="adm-bulkbar__count">{selectedIds.size} layanan dipilih</span>
+            <div className="adm-bulkbar__actions">
               <button
                 type="button"
                 onClick={handleBulkGenerate}
                 disabled={isBulkGenerating}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-100/70 border border-emerald-300 shadow-sm transition-all cursor-pointer disabled:opacity-60"
+                className="adm-bulk-btn"
                 title="Generate deskripsi untuk semua layanan yang dipilih menggunakan AI berdasarkan judul"
               >
                 {isBulkGenerating ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>Generating AI...</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                    <Sparkles className="w-3.5 h-3.5" />
                     <span>Generate Deskripsi AI ({selectedIds.size})</span>
                   </>
                 )}
@@ -522,14 +524,14 @@ export default function AdminServicePage() {
               <button
                 type="button"
                 onClick={() => setSelectedIds(new Set())}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-white transition-colors cursor-pointer"
+                className="adm-bulk-btn"
               >
                 Batal Pilih
               </button>
               <button
                 type="button"
                 onClick={() => setBulkDeleteModal({ isOpen: true, isDeleting: false })}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm shadow-emerald-600/25 active:scale-[0.98] transition-all cursor-pointer"
+                className="adm-bulk-btn adm-bulk-btn--danger"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Hapus Terpilih ({selectedIds.size})</span>
@@ -538,92 +540,91 @@ export default function AdminServicePage() {
           </div>
         )}
 
-        <div className="overflow-x-auto">
+        <div className="adm-tablewrap">
           {isLoading ? (
-            <div className="py-16 text-center text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto text-emerald-600 mb-2" />
-              <p className="text-xs">Memuat data layanan...</p>
+            <div className="adm-tablecard__state">
+              <Loader2 className="w-6 h-6 animate-spin text-zinc-900" />
+              <p>Memuat data layanan...</p>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="adm-tablecard__state">
+              <span className="adm-tablecard__state-icon">
+                <PackageCheck />
+              </span>
+              <b>Belum ada layanan</b>
+              <p>
+                Tambahkan layanan manual atau gunakan fitur Import Otomatis untuk menyinkronkan ribuan layanan provider.
+              </p>
             </div>
           ) : (
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/70 border-b border-slate-200/70 text-slate-500 uppercase font-bold text-[11px] tracking-wider">
+            <table className="adm-table">
+              <thead>
                 <tr>
-                  <th className="py-3.5 px-4 w-10 text-center">
+                  <th className="w-10 text-center">
                     <input
                       type="checkbox"
                       checked={isAllPageSelected}
                       onChange={toggleSelectAllPage}
                       title="Pilih semua di halaman ini"
-                      className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
+                      className="adm-check"
                     />
                   </th>
-                  <th className="py-3.5 px-4">ID</th>
-                  <th className="py-3.5 px-5">Nama Layanan</th>
-                  <th className="py-3.5 px-5">Kategori & Platform</th>
-                  <th className="py-3.5 px-5">Provider</th>
-                  <th className="py-3.5 px-5">Min / Max</th>
-                  <th className="py-3.5 px-5">Harga Modal ($)</th>
-                  <th className="py-3.5 px-5">Harga Jual ($)</th>
-                  <th className="py-3.5 px-5 text-right">Aksi</th>
+                  <th>ID</th>
+                  <th>Nama Layanan</th>
+                  <th>Kategori &amp; Platform</th>
+                  <th>Provider</th>
+                  <th>Min / Max</th>
+                  <th>Harga Modal ($)</th>
+                  <th>Harga Jual ($)</th>
+                  <th className="text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="py-12 text-center text-slate-400">
-                      <PackageCheck className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-                      <p className="font-semibold text-slate-600">Belum ada layanan</p>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        Tambahkan layanan manual atau gunakan fitur <strong>Import Otomatis</strong> untuk menyinkronkan ribuan layanan provider.
-                      </p>
-                    </td>
-                  </tr>
-                ) : (
-                  paginated.map((s) => {
+              <tbody>
+                  {paginated.map((s) => {
                     const isSelected = selectedIds.has(s.id);
                     return (
                       <tr
                         key={s.id}
-                        className={`transition-colors ${isSelected ? "bg-emerald-50/40" : "hover:bg-slate-50/70"
+                        className={`transition-colors ${isSelected ? "bg-zinc-50" : "hover:bg-zinc-50/70"
                           }`}
                       >
-                        <td className="py-3.5 px-4 text-center">
+                        <td className="text-center">
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleSelect(s.id)}
-                            className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
+                            className="adm-check"
                           />
                         </td>
-                        <td className="py-3.5 px-4 font-bold font-mono text-slate-900">
+                        <td className="font-bold font-mono text-zinc-900">
                           #{s.id}
                         </td>
-                        <td className="py-3.5 px-5 font-bold text-slate-900 max-w-xs">
-                          <div className="truncate font-semibold text-slate-900" title={s.service_name}>
+                        <td className="font-bold text-zinc-900 max-w-xs">
+                          <div className="truncate font-semibold text-zinc-900" title={s.service_name}>
                             {s.service_name}
                           </div>
                           {s.desc ? (
                             <button
                               type="button"
                               onClick={() => setPreviewModal({ isOpen: true, serviceName: s.service_name, desc: s.desc })}
-                              className="inline-flex items-center gap-1 text-[10px] text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-1.5 py-0.5 rounded border border-emerald-200 mt-1 cursor-pointer transition-colors"
+                              className="adm-tag mt-1 cursor-pointer hover:bg-zinc-200 transition-colors"
                               title="Lihat deskripsi layanan"
                             >
                               <FileText className="w-2.5 h-2.5" />
                               <span>Lihat Deskripsi</span>
                             </button>
                           ) : (
-                            <span className="inline-block text-[10px] text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 mt-1">
+                            <span className="adm-tag adm-tag--warn mt-1">
                               Belum ada deskripsi
                             </span>
                           )}
                         </td>
-                        <td className="py-3.5 px-5">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                        <td className="">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-700 border border-[#e4e4e7]">
                             {s.category?.name || `Kategori #${s.id_category}`}
                           </span>
                         </td>
-                        <td className="py-3.5 px-5">
+                        <td className="">
                           {s.api_provider ? (
                             <div>
                               <span
@@ -632,67 +633,71 @@ export default function AdminServicePage() {
                               >
                                 {s.api_provider.name}
                               </span>
-                              <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                              <div className="text-[10px] font-mono text-zinc-400 mt-0.5">
                                 ID: {s.service_id}
                               </div>
                             </div>
                           ) : (
                             <div>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-100 text-zinc-600 border border-[#e4e4e7]">
                                 Manual
                               </span>
                               {s.service_id && (
-                                <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                                <div className="text-[10px] font-mono text-zinc-400 mt-0.5">
                                   ID: {s.service_id}
                                 </div>
                               )}
                             </div>
                           )}
                         </td>
-                        <td className="py-3.5 px-5 font-mono text-slate-600">
+                        <td className="font-mono text-zinc-600">
                           {s.min} / {s.max}
                         </td>
-                        <td className="py-3.5 px-5 font-mono text-slate-500">
+                        <td className="font-mono text-zinc-500">
                           ${Number(s.rate_api || 0).toFixed(4)}
                         </td>
-                        <td className="py-3.5 px-5 font-extrabold text-slate-900 font-mono">
+                        <td className="font-extrabold text-zinc-900 font-mono">
                           ${Number(s.rate_sale || 0).toFixed(4)}
                         </td>
-                        <td className="py-3.5 px-5 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="text-right">
+                          <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
                               onClick={() => handleGenerateSingle(s)}
                               disabled={generatingId === s.id}
-                              className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer disabled:opacity-50"
+                              className="adm-iconbtn"
                               title="Generate Deskripsi dengan AI (Berdasarkan Judul)"
+                              aria-label={`Generate deskripsi ${s.service_name}`}
                             >
                               {generatingId === s.id ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
                               ) : (
-                                <Sparkles className="w-3.5 h-3.5" />
+                                <Sparkles />
                               )}
                             </button>
                             <Link
                               href={`/admin/service/${s.id}/edit`}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                              className="adm-iconbtn"
                               title="Edit"
+                              aria-label={`Edit layanan ${s.service_name}`}
                             >
-                              <Edit className="w-3.5 h-3.5" />
+                              <Edit />
                             </Link>
                             <button
+                              type="button"
                               onClick={() => openDeleteModal(s.id, s.service_name)}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              className="adm-iconbtn adm-iconbtn--danger"
                               title="Hapus"
+                              aria-label={`Hapus layanan ${s.service_name}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 />
                             </button>
                           </div>
                         </td>
                       </tr>
                     );
                   })
-                )}
+                }
               </tbody>
             </table>
           )}
@@ -710,7 +715,7 @@ export default function AdminServicePage() {
             setCurrentPage(1);
           }}
         />
-      </div>
+      </section>
 
       {/* Delete Confirmation Modal */}
       <ConfirmModal
@@ -721,7 +726,7 @@ export default function AdminServicePage() {
         message={
           <>
             Apakah Anda yakin ingin menghapus layanan{" "}
-            <span className="font-bold text-slate-800">"{deleteModal.name}"</span>?
+            <span className="font-bold text-zinc-800">"{deleteModal.name}"</span>?
             Layanan ini tidak akan tersedia lagi untuk pemesanan member.
           </>
         }
@@ -740,7 +745,7 @@ export default function AdminServicePage() {
         message={
           <>
             Apakah Anda yakin ingin menghapus{" "}
-            <span className="font-bold text-slate-800">{selectedIds.size} layanan</span> terpilih?
+            <span className="font-bold text-zinc-800">{selectedIds.size} layanan</span> terpilih?
             Layanan-layanan ini akan dihapus secara permanen dan tidak dapat dipulihkan.
           </>
         }
@@ -751,34 +756,37 @@ export default function AdminServicePage() {
       />
       {/* Description Preview Modal */}
       {previewModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-100 animate-in zoom-in-95 duration-150 max-h-[85vh] flex flex-col">
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="adm-modal-head adm-modal-head--center">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Deskripsi Layanan</h3>
-                <p className="text-xs text-slate-500 font-medium line-clamp-1">{previewModal.serviceName}</p>
+                <h3 className="adm-modal-title">Deskripsi Layanan</h3>
+                <p className="adm-modal-sub line-clamp-1 font-medium">{previewModal.serviceName}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewModal({ isOpen: false, serviceName: "", desc: "" })}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-xs cursor-pointer"
+                className="adm-iconbtn"
+                aria-label="Tutup"
               >
-                ✕
+                <X />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto my-4 p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">
-              {previewModal.desc || "Tidak ada deskripsi."}
+            <div className="adm-modal-body flex-1 overflow-y-auto">
+              <div className="adm-codeblock text-xs font-sans whitespace-pre-wrap">
+                {previewModal.desc || "Tidak ada deskripsi."}
+              </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-              <span className="text-[11px] text-slate-400">
+            <div className="adm-modal-foot">
+              <span className="text-[11px] text-zinc-400">
                 Format: Clean English Text
               </span>
               <button
                 type="button"
                 onClick={() => setPreviewModal({ isOpen: false, serviceName: "", desc: "" })}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                className="adm-btn adm-btn--ghost"
               >
                 Tutup
               </button>
@@ -789,23 +797,23 @@ export default function AdminServicePage() {
 
       {/* Modal Generate AI Semua Layanan */}
       {generateAllModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl border border-slate-200 max-w-2xl w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-150">
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
-                  <Sparkles className="w-5 h-5" />
-                </div>
+            <div className="adm-modal-head adm-modal-head--center sticky top-0 z-10 bg-white">
+              <div className="flex items-center gap-2.5">
+                <span className="adm-modal-head__icon">
+                  <Sparkles />
+                </span>
                 <div>
-                  <h3 className="font-black text-slate-900 text-base sm:text-lg tracking-tight">
+                  <h3 className="adm-modal-title">
                     Generate Deskripsi Otomatis (Gemini AI)
                   </h3>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-xs text-slate-500 font-medium">
+                    <span className="text-[11px] text-zinc-500 font-medium">
                       Otomatisasi deskripsi untuk katalog layanan Anda
                     </span>
-                    <span className="text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full border border-emerald-200">
+                    <span className="adm-tag adm-tag--paid">
                       Strict Data Fidelity
                     </span>
                   </div>
@@ -821,15 +829,17 @@ export default function AdminServicePage() {
                     results: null,
                   }))
                 }
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="adm-iconbtn"
+                aria-label="Tutup"
               >
-                <X className="w-4 h-4" />
+                <X />
               </button>
             </div>
 
+            <div className="adm-modal-body">
             {/* Warning if API Key missing */}
             {!generateAllModal.hasApiKey && (
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start justify-between gap-3">
+              <div className="adm-notice adm-notice--warning items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div>
@@ -842,7 +852,7 @@ export default function AdminServicePage() {
                 <Link
                   href="/admin/setting"
                   target="_blank"
-                  className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shrink-0 inline-flex items-center gap-1.5 shadow-xs"
+                  className="adm-btn adm-btn--sm adm-btn--primary shrink-0"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span>Buka Pengaturan</span>
@@ -852,7 +862,7 @@ export default function AdminServicePage() {
 
             {/* Error Message if any */}
             {generateAllModal.error && (
-              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2.5">
+              <div className="adm-notice adm-notice--danger">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{generateAllModal.error}</span>
               </div>
@@ -860,20 +870,20 @@ export default function AdminServicePage() {
 
             {/* Statistics Cards */}
             <div className="grid grid-cols-3 gap-3">
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 shadow-2xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              <div className="adm-subcard p-3.5">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
                   Total Layanan
                 </span>
-                <div className="text-lg font-black text-slate-900 mt-0.5">
+                <div className="text-lg font-black text-zinc-900 mt-0.5">
                   {generateAllModal.isLoadingStats ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+                    <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />
                   ) : (
                     `${generateAllModal.totalServices}`
                   )}
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 shadow-2xs">
+              <div className="adm-notice adm-notice--warning flex-col items-start gap-1">
                 <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">
                   Belum Ada Deskripsi
                 </span>
@@ -886,13 +896,13 @@ export default function AdminServicePage() {
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 shadow-2xs">
+              <div className="adm-notice adm-notice--success flex-col items-start gap-1">
                 <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
                   Sudah Terisi
                 </span>
                 <div className="text-lg font-black text-emerald-700 mt-0.5">
                   {generateAllModal.isLoadingStats ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+                    <Loader2 className="w-4 h-4 animate-spin text-zinc-900" />
                   ) : (
                     `${generateAllModal.filledDescServices}`
                   )}
@@ -903,7 +913,7 @@ export default function AdminServicePage() {
             {/* Filter & Options */}
             <div className="space-y-3 pt-1">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Pilih Kategori Layanan:
                 </label>
                 <select
@@ -914,7 +924,7 @@ export default function AdminServicePage() {
                       selectedCategory: e.target.value,
                     }))
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none cursor-pointer"
+                  className="adm-select"
                 >
                   <option value="all">
                     Semua Kategori ({generateAllModal.emptyDescServices} layanan kosong)
@@ -927,7 +937,7 @@ export default function AdminServicePage() {
                 </select>
               </div>
 
-              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <label className="adm-subcard flex-row items-center p-3 gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={generateAllModal.onlyEmpty}
@@ -937,24 +947,24 @@ export default function AdminServicePage() {
                       onlyEmpty: e.target.checked,
                     }))
                   }
-                  className="w-4 h-4 rounded text-emerald-600 accent-emerald-600 cursor-pointer"
+                  className="adm-check"
                 />
                 <div className="text-xs">
-                  <span className="font-bold text-slate-800">
+                  <span className="font-bold text-zinc-800">
                     Hanya isi layanan yang belum memiliki deskripsi
                   </span>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-zinc-500">
                     Rekomendasi: Layanan yang sudah memiliki deskripsi tidak akan ditimpa ulang.
                   </p>
                 </div>
               </label>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="adm-subcard flex-row items-center justify-between p-3 gap-3">
                 <div>
-                  <span className="text-xs font-bold text-slate-800">
+                  <span className="text-xs font-bold text-zinc-800">
                     Batas Proses per Batch:
                   </span>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-zinc-500">
                     Jumlah layanan yang diproses per batch eksekusi
                   </p>
                 </div>
@@ -966,7 +976,7 @@ export default function AdminServicePage() {
                       limit: Number(e.target.value),
                     }))
                   }
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-800 focus:outline-none cursor-pointer"
+                  className="adm-select adm-select-sm"
                 >
                   <option value={10}>10 Layanan per Batch</option>
                   <option value={20}>20 Layanan per Batch</option>
@@ -979,7 +989,7 @@ export default function AdminServicePage() {
 
             {/* Single Service Preview */}
             {generateAllModal.previewDesc && (
-              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2 animate-in fade-in">
+              <div className="adm-notice adm-notice--warning flex-col items-stretch gap-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4 text-amber-600" />
@@ -989,7 +999,7 @@ export default function AdminServicePage() {
                     Draft Preview
                   </span>
                 </div>
-                <div className="p-3 bg-white rounded-xl border border-amber-200 text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto">
+                <div className="adm-codeblock bg-white max-h-48 overflow-y-auto">
                   {generateAllModal.previewDesc}
                 </div>
                 <p className="text-[11px] text-amber-800 leading-tight">
@@ -1000,10 +1010,10 @@ export default function AdminServicePage() {
 
             {/* Finished Results List */}
             {generateAllModal.results && generateAllModal.results.length > 0 && (
-              <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5 animate-in fade-in">
+              <div className="adm-notice adm-notice--success flex-col items-stretch gap-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black text-emerald-950 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <CheckCircle2 className="w-4 h-4 text-zinc-900" />
                     <span>
                       Tersimpan ke Database ({generateAllModal.results.length} Layanan):
                     </span>
@@ -1019,12 +1029,12 @@ export default function AdminServicePage() {
                   {generateAllModal.results.map((res) => (
                     <div
                       key={res.id}
-                      className="p-2.5 rounded-xl bg-white border border-emerald-200 text-xs space-y-1"
+                      className="adm-subcard p-2.5 gap-1 bg-white border-emerald-200"
                     >
-                      <div className="font-bold text-slate-900 font-mono">
+                      <div className="font-bold text-zinc-900 font-mono">
                         #{res.id} {res.service_name}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-600 line-clamp-2">
+                      <div className="text-[11px] font-mono text-zinc-600 line-clamp-2">
                         {res.desc}
                       </div>
                     </div>
@@ -1033,18 +1043,20 @@ export default function AdminServicePage() {
               </div>
             )}
 
+            </div>
+
             {/* Modal Actions */}
-            <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <div className="adm-modal-foot">
               <button
                 type="button"
                 disabled={generateAllModal.isGenerating || generateAllModal.isLoadingStats}
                 onClick={() => handleRunGenerateAll(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
+                className="adm-btn adm-btn--sm"
               >
                 {generateAllModal.isGenerating ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-900" />
                 ) : (
-                  <Eye className="w-3.5 h-3.5 text-slate-500" />
+                  <Eye className="w-3.5 h-3.5 text-zinc-500" />
                 )}
                 <span>Pratinjau Sample</span>
               </button>
@@ -1060,7 +1072,7 @@ export default function AdminServicePage() {
                       results: null,
                     }))
                   }
-                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                  className="adm-btn adm-btn--ghost"
                 >
                   Tutup
                 </button>
@@ -1072,7 +1084,7 @@ export default function AdminServicePage() {
                     (generateAllModal.emptyDescServices === 0 && generateAllModal.onlyEmpty)
                   }
                   onClick={() => handleRunGenerateAll(false)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-emerald-600/20 disabled:opacity-50 cursor-pointer"
+                  className="adm-btn adm-btn--primary"
                 >
                   {generateAllModal.isGenerating ? (
                     <>

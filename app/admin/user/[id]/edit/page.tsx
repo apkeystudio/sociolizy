@@ -176,72 +176,72 @@ export default function EditUserPage() {
   };
 
   return (
-    <div className="space-y-6 w-full">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/user"
-          className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition-colors shadow-xs"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </Link>
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              Edit Pengguna #{id}
-            </h1>
-            {uuid && (
-              <button
-                type="button"
-                onClick={() => copyToClipboard(uuid, "uuid")}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition-colors cursor-pointer"
-                title="Salin UUID"
-              >
-                <span>UUID: {uuid.substring(0, 8)}...</span>
-                {copiedUuid ? (
-                  <Check className="w-3 h-3 text-emerald-600" />
-                ) : (
-                  <Copy className="w-3 h-3" />
-                )}
-              </button>
-            )}
+    <div className="adm-formpage">
+      <div className="adm-pagehead">
+        <div className="adm-pagehead__main">
+          <Link href="/admin/user" className="adm-backbtn" aria-label="Kembali ke pengguna">
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <div className="adm-breadcrumb">
+              <Link href="/admin/user">Pengguna</Link>
+              <span>/</span>
+              <span className="adm-breadcrumb__current">Edit #{id}</span>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="adm-pagehead__title">Edit Pengguna #{id}</h1>
+              {uuid && (
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard(uuid, "uuid")}
+                  className="adm-tag cursor-pointer hover:bg-zinc-200 transition-colors"
+                  title="Salin UUID"
+                >
+                  <span className="font-mono">UUID: {uuid.substring(0, 8)}...</span>
+                  {copiedUuid ? (
+                    <Check className="w-3 h-3 text-zinc-900" />
+                  ) : (
+                    <Copy className="w-3 h-3" />
+                  )}
+                </button>
+              )}
+            </div>
+            <p className="adm-pagehead__sub">Kelola profil, hak akses, saldo, dan API key pengguna.</p>
           </div>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center gap-3 text-rose-800 text-xs font-semibold">
-          <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+        <div className="adm-notice adm-notice--danger">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {isLoading ? (
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center text-slate-400">
-          <Loader2 className="w-6 h-6 animate-spin mx-auto text-emerald-600 mb-2" />
-          <p className="text-xs">Memuat data pengguna...</p>
-        </div>
+        <div className="adm-formcard"><div className="adm-loading"><Loader2 className="w-6 h-6 animate-spin" /><p>Memuat data pengguna...</p></div></div>
       ) : (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8">
-          <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="adm-formcard">
+          <form onSubmit={handleSubmit} className="adm-formcard__body">
             {/* UUID Full Banner */}
             {uuid && (
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="adm-notice adm-notice--info adm-notice--split">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                     UUID Akun
                   </span>
-                  <span className="font-mono text-xs font-bold text-slate-800 break-all">
+                  <span className="font-mono text-xs font-bold text-zinc-800 break-all">
                     {uuid}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => copyToClipboard(uuid, "uuid")}
-                  className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shadow-2xs cursor-pointer"
+                  className="adm-btn adm-btn--sm self-start"
                 >
                   {copiedUuid ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <Check className="w-3.5 h-3.5 text-zinc-900" />
                       <span>Tersalin</span>
                     </>
                   ) : (
@@ -255,9 +255,9 @@ export default function EditUserPage() {
             )}
 
             {/* Username & Email */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="adm-grid-2">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Username
                 </label>
                 <input
@@ -265,12 +265,12 @@ export default function EditUserPage() {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Email
                 </label>
                 <input
@@ -278,15 +278,15 @@ export default function EditUserPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input"
                 />
               </div>
             </div>
 
             {/* Password & Level */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="adm-grid-2">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Password Baru (Opsional)
                 </label>
                 <input
@@ -296,18 +296,18 @@ export default function EditUserPage() {
                   placeholder="Kosongkan jika tidak ingin diubah"
                   minLength={15}
                   maxLength={72}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Level Hak Akses
                 </label>
                 <select
                   value={level}
                   onChange={(e) => setLevel(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-select"
                 >
                   <option value="Member">Member</option>
                   <option value="Admin">Admin</option>
@@ -316,16 +316,16 @@ export default function EditUserPage() {
             </div>
 
             {/* Wilayah Server & Saldo */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="adm-grid-2">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Wilayah Server (server_area)
                 </label>
                 <div className="relative">
                   <select
                     value={serverArea}
                     onChange={(e) => setServerArea(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                    className="adm-select"
                   >
                     {regions.map((reg) => (
                       <option key={reg.code} value={reg.code}>
@@ -337,7 +337,7 @@ export default function EditUserPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Saldo Deposit ($)
                 </label>
                 <input
@@ -345,7 +345,7 @@ export default function EditUserPage() {
                   min={0}
                   value={balance}
                   onChange={(e) => setBalance(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input is-mono"
                 />
               </div>
             </div>
@@ -353,14 +353,14 @@ export default function EditUserPage() {
             {/* API Key Management */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-slate-700">
+                <label className="adm-label">
                   API Key
                 </label>
                 <button
                   type="button"
                   onClick={handleRegenerateKey}
                   disabled={isRegeneratingKey}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:text-emerald-700 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-900 hover:text-zinc-900 disabled:opacity-50 cursor-pointer"
                 >
                   <RefreshCw className={`w-3 h-3 ${isRegeneratingKey ? "animate-spin" : ""}`} />
                   <span>Regenerate API Key</span>
@@ -372,17 +372,17 @@ export default function EditUserPage() {
                   readOnly
                   disabled
                   value={apiKey || "-"}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-100 border border-slate-200 text-slate-600 font-mono focus:outline-none cursor-not-allowed"
+                  className="adm-input is-mono is-disabled"
                 />
                 {apiKey && (
                   <button
                     type="button"
                     onClick={() => copyToClipboard(apiKey, "api")}
-                    className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:text-emerald-600 hover:bg-white transition-colors cursor-pointer flex-shrink-0"
+                    className="adm-btn adm-btn--icon"
                     title="Salin API Key"
                   >
                     {copiedApiKey ? (
-                      <Check className="w-4 h-4 text-emerald-600" />
+                      <Check className="w-4 h-4 text-zinc-900" />
                     ) : (
                       <Copy className="w-4 h-4" />
                     )}
@@ -393,13 +393,13 @@ export default function EditUserPage() {
 
             {/* Timestamps Info */}
             {(createAt || updateAt) && (
-              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-500">
+              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-zinc-500">
                 {createAt && (
-                  <div className="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/60">
-                    <Calendar className="w-4 h-4 text-slate-400" />
+                  <div className="adm-subcard flex-row items-center gap-2 p-3">
+                    <Calendar className="w-4 h-4 text-zinc-400" />
                     <div>
-                      <div className="text-[10px] uppercase font-bold text-slate-400">Terdaftar Pada</div>
-                      <div className="font-medium text-slate-700">
+                      <div className="text-[10px] uppercase font-bold text-zinc-400">Terdaftar Pada</div>
+                      <div className="font-medium text-zinc-700">
                         {new Date(createAt).toLocaleString("id-ID", {
                           dateStyle: "medium",
                           timeStyle: "short",
@@ -409,11 +409,11 @@ export default function EditUserPage() {
                   </div>
                 )}
                 {updateAt && (
-                  <div className="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/60">
-                    <Clock className="w-4 h-4 text-slate-400" />
+                  <div className="adm-subcard flex-row items-center gap-2 p-3">
+                    <Clock className="w-4 h-4 text-zinc-400" />
                     <div>
-                      <div className="text-[10px] uppercase font-bold text-slate-400">Terakhir Diperbarui</div>
-                      <div className="font-medium text-slate-700">
+                      <div className="text-[10px] uppercase font-bold text-zinc-400">Terakhir Diperbarui</div>
+                      <div className="font-medium text-zinc-700">
                         {new Date(updateAt).toLocaleString("id-ID", {
                           dateStyle: "medium",
                           timeStyle: "short",
@@ -425,17 +425,17 @@ export default function EditUserPage() {
               </div>
             )}
 
-            <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+            <div className="adm-formcard__foot">
               <Link
                 href="/admin/user"
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                className="adm-btn adm-btn--ghost"
               >
                 Kembali
               </Link>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] shadow-sm shadow-emerald-600/25 transition-all cursor-pointer disabled:opacity-60"
+                className="adm-btn adm-btn--primary"
               >
                 {isSaving ? (
                   <>

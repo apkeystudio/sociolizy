@@ -1,0 +1,3099 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NusaPanel — Dashboard Website Panel</title>
+
+  <!-- Font Inter untuk keterbacaan tipografi modern -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN & konfigurasi darkMode berbasis class (default selalu putih bersih) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    try {
+      if (window.tailwind) {
+        window.tailwind.config = {
+          darkMode: 'class',
+          theme: {
+            extend: {
+              fontFamily: {
+                sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+              },
+            },
+          },
+        };
+      }
+    } catch (e) {}
+  </script>
+
+  <!-- D3.js v7 untuk visualisasi grafik interaktif -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS (Default: Putih Bersih + Primary Obsidian Gelap)
+       ===================================================================== */
+    :root {
+      color-scheme: light;
+      --bg-page: #ffffff;
+      --bg-surface: #ffffff;
+      --bg-subtle: #fafafa;
+      --bg-muted: #f4f4f5;
+      --border: #e4e4e7;
+      --border-soft: #f0f0f2;
+      --text-primary: #09090b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --accent: #09090b;
+      --accent-hover: #27272a;
+      --accent-fg: #ffffff;
+      --skel-a: #f4f4f5;
+      --skel-b: #e4e4e7;
+      --chart-line: #09090b;
+      --chart-grid: #ececef;
+      --chart-axis: #71717a;
+      --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04);
+      --shadow-float: 0 14px 36px rgba(9, 9, 11, 0.14), 0 2px 6px rgba(9, 9, 11, 0.06);
+    }
+
+    html.dark {
+      color-scheme: dark;
+      --bg-page: #09090b;
+      --bg-surface: #111114;
+      --bg-subtle: #16161a;
+      --bg-muted: #1f1f24;
+      --border: #27272a;
+      --border-soft: #1c1c21;
+      --text-primary: #fafafa;
+      --text-secondary: #d4d4d8;
+      --text-muted: #a1a1aa;
+      --accent: #fafafa;
+      --accent-hover: #e4e4e7;
+      --accent-fg: #09090b;
+      --skel-a: #1c1c21;
+      --skel-b: #2b2b33;
+      --chart-line: #fafafa;
+      --chart-grid: #232329;
+      --chart-axis: #a1a1aa;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Reset dasar agar layout selalu presisi dan bebas scroll horizontal */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    /* Penyeragaman ukuran & gaya stroke seluruh ikon SVG (Lucide-style) */
+    svg.ui-icon,
+    svg.ui-icon-sm,
+    svg.ui-icon-xs,
+    svg.ui-icon-lg {
+      flex-shrink: 0;
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    svg.ui-icon-xs { width: 13px; height: 13px; }
+    svg.ui-icon-sm { width: 14px; height: 14px; }
+    svg.ui-icon    { width: 16px; height: 16px; }
+    svg.ui-icon-lg { width: 20px; height: 20px; }
+
+    /* Permukaan & Warna Teks */
+    .surface-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+    }
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border-color: var(--border);
+    }
+    .surface-muted {
+      background-color: var(--bg-muted);
+    }
+    .border-hairline { border-color: var(--border); }
+    .border-hairline-soft { border-color: var(--border-soft); }
+    .text-main { color: var(--text-primary); }
+    .text-sub { color: var(--text-secondary); }
+    .text-dim { color: var(--text-muted); }
+
+    /* Sidebar & Navigasi */
+    .sidebar-panel {
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border);
+    }
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .nav-item:hover {
+      background-color: var(--bg-muted);
+      color: var(--text-primary);
+    }
+    .nav-item.is-active {
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 600;
+    }
+    .nav-item.is-active:hover {
+      background-color: var(--accent-hover);
+      color: var(--accent-fg);
+    }
+    .nav-item-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .nav-badge {
+      padding: 2px 7px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+      background-color: var(--bg-muted);
+      color: var(--text-secondary);
+    }
+    .nav-item.is-active .nav-badge {
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+    html.dark .nav-item.is-active .nav-badge {
+      background-color: rgba(9, 9, 11, 0.16);
+      color: #09090b;
+    }
+
+    /* Header sticky */
+    .top-header {
+      background-color: var(--bg-page);
+      background-color: color-mix(in srgb, var(--bg-page) 92%, transparent);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Animasi Skeleton Shimmer */
+    .skeleton {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--skel-a);
+      background-image: linear-gradient(
+        90deg,
+        var(--skel-a) 0%,
+        var(--skel-b) 50%,
+        var(--skel-a) 100%
+      );
+      background-size: 220% 100%;
+      animation: skel-shimmer 1.35s ease-in-out infinite;
+    }
+    @keyframes skel-shimmer {
+      0% { background-position: 120% 0; }
+      100% { background-position: -120% 0; }
+    }
+
+    /* Animasi Masuk & Putar */
+    .fade-in {
+      animation: content-fade 0.26s ease-out both;
+    }
+    @keyframes content-fade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .spin-anim {
+      animation: icon-spin 0.7s linear infinite;
+      transform-origin: center;
+    }
+    @keyframes icon-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Hover & Sortir Tabel */
+    .table-row {
+      transition: background-color 0.14s ease;
+    }
+    .table-row:hover {
+      background-color: var(--bg-subtle);
+    }
+    .th-sortable {
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.14s ease;
+    }
+    .th-sortable:hover {
+      color: var(--text-primary);
+    }
+    .th-sort-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      line-height: 1;
+    }
+    .sort-icon-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      opacity: 0.55;
+      transition: opacity 0.15s ease, color 0.15s ease;
+    }
+    .sort-icon-slot.is-active {
+      opacity: 1;
+      color: var(--text-primary);
+    }
+
+    /* Badge Status */
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.25;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+    .badge-online  { background-color: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .badge-online .badge-dot  { background-color: #10b981; }
+    .badge-ssl     { background-color: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .badge-ssl .badge-dot     { background-color: #f59e0b; }
+    .badge-maint   { background-color: #f4f4f5; color: #3f3f46; border-color: #e4e4e7; }
+    .badge-maint .badge-dot   { background-color: #71717a; }
+    .badge-suspend { background-color: #fff1f2; color: #be123c; border-color: #fecdd3; }
+    .badge-suspend .badge-dot { background-color: #f43f5e; }
+    html.dark .badge-online  { background-color: rgba(16, 185, 129, 0.14); color: #34d399; border-color: rgba(16, 185, 129, 0.28); }
+    html.dark .badge-ssl     { background-color: rgba(245, 158, 11, 0.14); color: #fbbf24; border-color: rgba(245, 158, 11, 0.28); }
+    html.dark .badge-maint   { background-color: rgba(161, 161, 170, 0.14); color: #d4d4d8; border-color: rgba(161, 161, 170, 0.24); }
+    html.dark .badge-suspend { background-color: rgba(244, 63, 94, 0.14); color: #fb7185; border-color: rgba(244, 63, 94, 0.28); }
+
+    /* Counter pill tab filter status */
+    .tab-count-pill {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      background-color: var(--bg-muted);
+      color: var(--text-secondary);
+    }
+    .tab-count-active {
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+    html.dark .tab-count-active {
+      background-color: rgba(9, 9, 11, 0.15);
+      color: #09090b;
+    }
+
+    /* Bar Aksi Massal */
+    .bulk-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: inherit;
+      background-color: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+    .bulk-btn:hover { background-color: rgba(255, 255, 255, 0.12); }
+    html.dark .bulk-btn { border-color: rgba(9, 9, 11, 0.24); }
+    html.dark .bulk-btn:hover { background-color: rgba(9, 9, 11, 0.08); }
+    .bulk-btn-danger {
+      background-color: #e11d48;
+      border-color: #e11d48;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .bulk-btn-danger:hover { background-color: #be123c; border-color: #be123c; }
+
+    /* Sistem Tombol */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { height: 32px; padding: 0 11px; }
+    .btn-md { height: 36px; padding: 0 14px; font-size: 13px; }
+    .btn-icon { width: 32px; height: 32px; padding: 0; line-height: 0; flex-shrink: 0; }
+    .btn-icon-xs { width: 28px; height: 28px; padding: 0; border-radius: 6px; line-height: 0; flex-shrink: 0; }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      border: 1px solid var(--accent);
+      font-weight: 600;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-outline {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover:not(:disabled) { background-color: var(--bg-muted); }
+    .btn-soft {
+      background-color: var(--bg-muted);
+      color: var(--text-primary);
+      border: 1px solid transparent;
+    }
+    .btn-soft:hover:not(:disabled) { border-color: var(--border); }
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background-color: var(--bg-muted);
+      color: var(--text-primary);
+    }
+    .btn-danger-outline {
+      background-color: var(--bg-surface);
+      color: #be123c;
+      border: 1px solid #fecdd3;
+    }
+    .btn-danger-outline:hover:not(:disabled) { background-color: #fff1f2; }
+    html.dark .btn-danger-outline {
+      color: #fb7185;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+    html.dark .btn-danger-outline:hover:not(:disabled) {
+      background-color: rgba(244, 63, 94, 0.12);
+    }
+    .btn-danger {
+      background-color: #e11d48;
+      color: #ffffff;
+      border: 1px solid #e11d48;
+      font-weight: 600;
+    }
+    .btn-danger:hover:not(:disabled) { background-color: #be123c; border-color: #be123c; }
+
+    .btn-ssl-warn {
+      color: #b45309;
+      background-color: #fffbeb;
+      border-color: #fde68a;
+    }
+    .btn-ssl-warn:hover:not(:disabled) { background-color: #fef3c7; }
+    html.dark .btn-ssl-warn {
+      color: #fbbf24;
+      background-color: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.28);
+    }
+    html.dark .btn-ssl-warn:hover:not(:disabled) { background-color: rgba(245, 158, 11, 0.22); }
+
+    .btn-icon-danger:hover:not(:disabled) {
+      color: #e11d48;
+      background-color: #fff1f2;
+    }
+    html.dark .btn-icon-danger:hover:not(:disabled) {
+      color: #fb7185;
+      background-color: rgba(244, 63, 94, 0.14);
+    }
+
+    .btn-icon-inline {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-icon-inline:hover {
+      background-color: var(--bg-muted);
+      color: var(--text-primary);
+    }
+
+    /* Badge Ikon */
+    .icon-pill-neutral { background-color: var(--bg-muted); color: var(--text-primary); }
+    .icon-pill-emerald { background-color: #ecfdf5; color: #059669; }
+    .icon-pill-amber   { background-color: #fffbeb; color: #d97706; }
+    html.dark .icon-pill-emerald { background-color: rgba(16, 185, 129, 0.15); color: #34d399; }
+    html.dark .icon-pill-amber   { background-color: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+
+    /* Titik notifikasi lonceng */
+    .notif-dot {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: #e11d48;
+      box-shadow: 0 0 0 2px var(--bg-surface);
+    }
+
+    /* Input, Select, Textarea */
+    .field-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field-input::placeholder { color: var(--text-muted); opacity: 0.78; }
+    .field-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(9, 9, 11, 0.08);
+    }
+    html.dark .field-input:focus {
+      box-shadow: 0 0 0 3px rgba(250, 250, 250, 0.14);
+    }
+
+    select.field-input {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 32px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 14px 14px;
+    }
+    html.dark select.field-input {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    textarea.field-input {
+      height: auto;
+      padding: 10px 12px;
+      line-height: 1.5;
+      resize: none;
+    }
+
+    .field-group {
+      display: flex;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field-group:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(9, 9, 11, 0.08);
+    }
+    html.dark .field-group:focus-within {
+      box-shadow: 0 0 0 3px rgba(250, 250, 250, 0.14);
+    }
+
+    /* Toggle Switch */
+    .switch-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .switch-wrap input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #d4d4d8;
+      transition: background-color 0.18s ease;
+    }
+    html.dark .switch-track { background-color: #3f3f46; }
+    .switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s ease;
+    }
+    .switch-wrap input:checked + .switch-track { background-color: var(--accent); }
+    .switch-wrap input:checked + .switch-track .switch-thumb {
+      transform: translateX(16px);
+      background-color: var(--accent-fg);
+    }
+
+    /* Radio Card */
+    .choice-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    .choice-card:hover { background-color: var(--bg-subtle); }
+    .choice-card input[type="radio"] {
+      accent-color: var(--accent);
+      margin: 0;
+      flex-shrink: 0;
+    }
+    .choice-card.is-selected {
+      border-color: var(--accent);
+      background-color: var(--bg-muted);
+    }
+
+    /* Range Slider Obsidian */
+    .obsidian-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+    .obsidian-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: var(--accent);
+      border: 2px solid var(--bg-surface);
+      box-shadow: 0 1px 3px rgba(9, 9, 11, 0.28);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .obsidian-range::-webkit-slider-thumb:hover { transform: scale(1.08); }
+    .obsidian-range::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: var(--accent);
+      border: 2px solid var(--bg-surface);
+      box-shadow: 0 1px 3px rgba(9, 9, 11, 0.28);
+      cursor: pointer;
+    }
+
+    /* Checkbox Kustom Seragam Lintas Browser */
+    .chk-obsidian {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      flex-shrink: 0;
+      border-radius: 4px;
+      border: 1.5px solid #a1a1aa;
+      background-color: var(--bg-surface);
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: 11px 11px;
+      cursor: pointer;
+      vertical-align: middle;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    html.dark .chk-obsidian { border-color: #52525b; }
+    .chk-obsidian:hover { border-color: var(--accent); }
+    .chk-obsidian:checked {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    }
+    html.dark .chk-obsidian:checked {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    }
+
+    /* Modal Panel */
+    .modal-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-float);
+      animation: modal-pop 0.18s ease-out;
+    }
+    @keyframes modal-pop {
+      from { opacity: 0; transform: scale(0.97) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Toast Item */
+    .toast-item {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-float);
+      overflow: hidden;
+      animation: toast-in 0.2s ease-out;
+    }
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-bar {
+      width: 100%;
+      animation: toast-shrink 4.5s linear forwards;
+    }
+    @keyframes toast-shrink {
+      from { width: 100%; }
+      to { width: 0%; }
+    }
+
+    /* Tooltip Grafik D3 */
+    #chart-tooltip {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      opacity: 0;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      font-size: 11px;
+      line-height: 1.4;
+      box-shadow: var(--shadow-float);
+      transition: opacity 0.12s ease;
+    }
+
+    /* Scrollbar rapi */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .thin-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Tooltip melayang untuk grafik D3 -->
+  <div id="chart-tooltip"></div>
+
+  <!-- Backdrop Mobile Drawer -->
+  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 z-30 hidden bg-black/40 backdrop-blur-[1px] lg:hidden"></div>
+
+  <div class="min-h-screen flex w-full">
+
+    <!-- =================================================================
+         SIDEBAR NAVIGASI (Sticky Desktop / Slide Drawer Mobile)
+         ================================================================= -->
+    <aside id="sidebar" class="sidebar-panel fixed inset-y-0 left-0 z-40 w-64 -translate-x-full transition-transform duration-200 ease-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen flex flex-col shrink-0">
+
+      <!-- Brand Header (56px sejajar Top Header) -->
+      <div class="h-14 px-4 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
+        <button type="button" onclick="switchView('dashboard')" class="flex items-center gap-2.5 text-left cursor-pointer bg-transparent border-0 p-0">
+          <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:var(--accent); color:var(--accent-fg);">
+            <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </span>
+          <span class="leading-tight">
+            <span class="block text-sm font-bold tracking-tight text-main">NusaPanel</span>
+            <span class="block text-[10px] font-medium text-dim">Cloud Console v2.4</span>
+          </span>
+        </button>
+        <button type="button" onclick="toggleSidebar(false)" class="lg:hidden btn btn-ghost btn-icon-xs" aria-label="Tutup menu">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Menu Navigasi -->
+      <nav class="flex-1 overflow-y-auto thin-scroll p-3 space-y-5" aria-label="Navigasi utama">
+        <div class="space-y-1">
+          <div class="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">Menu Utama</div>
+          <button type="button" data-nav="dashboard" onclick="switchView('dashboard')" class="nav-item is-active">
+            <span class="nav-item-label">
+              <svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
+              <span>Ringkasan</span>
+            </span>
+          </button>
+          <button type="button" data-nav="websites" onclick="switchView('websites')" class="nav-item">
+            <span class="nav-item-label">
+              <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 0 0 18"/><path d="M12 3a13.5 13.5 0 0 1 0 18"/></svg>
+              <span>Website &amp; Domain</span>
+            </span>
+            <span id="sidebar-site-count" class="nav-badge">10</span>
+          </button>
+          <button type="button" data-nav="analytics" onclick="switchView('analytics')" class="nav-item">
+            <span class="nav-item-label">
+              <svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
+              <span>Analitik &amp; Trafik</span>
+            </span>
+          </button>
+          <button type="button" data-nav="forms" onclick="switchView('forms')" class="nav-item">
+            <span class="nav-item-label">
+              <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+              <span>Form</span>
+            </span>
+            <span class="nav-badge">3</span>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">Sistem &amp; UI</div>
+          <button type="button" data-nav="components" onclick="switchView('components')" class="nav-item">
+            <span class="nav-item-label">
+              <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+              <span>Komponen UI</span>
+            </span>
+          </button>
+          <button type="button" data-nav="settings" onclick="switchView('settings')" class="nav-item">
+            <span class="nav-item-label">
+              <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51.17.07.35.1.54.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Pengaturan</span>
+            </span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Profil Footer Sidebar -->
+      <div class="p-3 border-t border-hairline shrink-0">
+        <div class="p-2.5 rounded-xl surface-subtle border border-hairline flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background:var(--accent); color:var(--accent-fg);">AP</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-semibold text-main truncate">Andi Pratama</div>
+            <div class="text-[11px] text-dim truncate">admin@nusacorp.id</div>
+          </div>
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Online"></span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =================================================================
+         KOLOM KANAN (HEADER + KONTEN + FOOTER)
+         ================================================================= -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-screen">
+
+      <!-- TOP HEADER STICKY (56px) -->
+      <header class="top-header sticky top-0 z-20 h-14 border-b border-hairline flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="toggleSidebar(true)" class="lg:hidden btn btn-outline btn-icon shrink-0" aria-label="Buka menu">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+          </button>
+          <div class="flex items-center gap-2 text-xs min-w-0">
+            <span class="hidden sm:inline text-dim">NusaPanel</span>
+            <span class="hidden sm:inline text-dim">/</span>
+            <span id="breadcrumb-current" class="font-semibold text-main truncate">Ringkasan</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="triggerSkeletonReload(true)" class="btn btn-outline btn-sm" title="Putar ulang animasi skeleton loading">
+            <svg id="header-skel-icon" class="ui-icon-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+            <span class="hidden sm:inline">Muat Skeleton</span>
+          </button>
+          <button type="button" onclick="toggleTheme()" class="btn btn-outline btn-icon" aria-label="Ganti tema terang/gelap" title="Ganti tema">
+            <svg id="icon-moon" class="ui-icon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+            <svg id="icon-sun" class="ui-icon hidden" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </button>
+          <button type="button" onclick="showToast('info', 'Notifikasi Sistem', 'Seluruh 4 node server aktif. Tidak ada alert kritis.')" class="btn btn-outline btn-icon relative" aria-label="Notifikasi">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span class="notif-dot"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- AREA KONTEN UTAMA -->
+      <main class="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Judul Halaman Bersih -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div class="min-w-0">
+            <h1 id="page-title" class="text-xl sm:text-2xl font-bold tracking-tight text-main leading-tight">Ringkasan Panel</h1>
+            <p id="page-subtitle" class="text-xs sm:text-[13px] text-dim mt-1">Pantau kesehatan server, trafik domain, dan kelola seluruh website dalam satu panel.</p>
+          </div>
+          <div class="self-start sm:self-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-full surface-subtle border border-hairline text-[11px] font-medium text-sub whitespace-nowrap">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span class="tabular-nums">99.98% Uptime • 4 Node Aktif</span>
+          </div>
+        </div>
+
+        <!-- =========================================================
+             SKELETON SHIMMER LOADER (Sinkron dengan layout tiap menu)
+             ========================================================= -->
+        <div id="skeleton-wrapper" class="space-y-5" aria-hidden="true">
+
+          <!-- Skeleton KPI -->
+          <div id="skel-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="rounded-xl p-5 surface-card space-y-3">
+              <div class="flex justify-between items-center"><div class="skeleton h-3 w-24 rounded"></div><div class="skeleton h-7 w-7 rounded-lg"></div></div>
+              <div class="skeleton h-7 w-20 rounded"></div>
+              <div class="flex justify-between items-center pt-1"><div class="skeleton h-3 w-28 rounded"></div><div class="skeleton h-5 w-16 rounded"></div></div>
+            </div>
+            <div class="rounded-xl p-5 surface-card space-y-3">
+              <div class="flex justify-between items-center"><div class="skeleton h-3 w-28 rounded"></div><div class="skeleton h-7 w-7 rounded-lg"></div></div>
+              <div class="skeleton h-7 w-24 rounded"></div>
+              <div class="flex justify-between items-center pt-1"><div class="skeleton h-3 w-24 rounded"></div><div class="skeleton h-5 w-16 rounded"></div></div>
+            </div>
+            <div class="rounded-xl p-5 surface-card space-y-3">
+              <div class="flex justify-between items-center"><div class="skeleton h-3 w-20 rounded"></div><div class="skeleton h-7 w-7 rounded-lg"></div></div>
+              <div class="skeleton h-7 w-24 rounded"></div>
+              <div class="flex justify-between items-center pt-1"><div class="skeleton h-3 w-28 rounded"></div><div class="skeleton h-5 w-16 rounded"></div></div>
+            </div>
+            <div class="rounded-xl p-5 surface-card space-y-3">
+              <div class="flex justify-between items-center"><div class="skeleton h-3 w-24 rounded"></div><div class="skeleton h-7 w-7 rounded-lg"></div></div>
+              <div class="skeleton h-7 w-20 rounded"></div>
+              <div class="flex justify-between items-center pt-1"><div class="skeleton h-3 w-24 rounded"></div><div class="skeleton h-5 w-16 rounded"></div></div>
+            </div>
+          </div>
+
+          <!-- Skeleton Charts -->
+          <div id="skel-charts" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 rounded-xl p-5 surface-card space-y-4">
+              <div class="flex justify-between items-center gap-3"><div class="space-y-2"><div class="skeleton h-4 w-36 rounded"></div><div class="skeleton h-3 w-52 max-w-full rounded"></div></div><div class="skeleton h-8 w-40 rounded-lg shrink-0"></div></div>
+              <div class="skeleton h-56 w-full rounded-lg"></div>
+            </div>
+            <div class="rounded-xl p-5 surface-card space-y-4">
+              <div class="space-y-2"><div class="skeleton h-4 w-32 rounded"></div><div class="skeleton h-3 w-40 rounded"></div></div>
+              <div class="flex justify-center py-2"><div class="skeleton h-40 w-40 rounded-full"></div></div>
+              <div class="space-y-2"><div class="skeleton h-3 w-full rounded"></div><div class="skeleton h-3 w-5/6 rounded"></div></div>
+            </div>
+          </div>
+
+          <!-- Skeleton Table -->
+          <div id="skel-table" class="rounded-xl p-5 surface-card space-y-4">
+            <div class="flex flex-wrap justify-between gap-3"><div class="skeleton h-5 w-44 rounded"></div><div class="flex gap-2"><div class="skeleton h-8 w-24 rounded-lg"></div><div class="skeleton h-8 w-32 rounded-lg"></div></div></div>
+            <div class="skeleton h-9 w-full rounded-lg"></div>
+            <div class="space-y-3 pt-2">
+              <div class="skeleton h-10 w-full rounded-lg"></div>
+              <div class="skeleton h-10 w-full rounded-lg"></div>
+              <div class="skeleton h-10 w-full rounded-lg"></div>
+              <div class="skeleton h-10 w-full rounded-lg"></div>
+              <div class="skeleton h-10 w-full rounded-lg"></div>
+            </div>
+          </div>
+
+          <!-- Skeleton Form -->
+          <div id="skel-form" class="hidden space-y-4">
+            <div class="skeleton h-9 w-80 max-w-full rounded-lg"></div>
+            <div class="rounded-xl p-5 surface-card space-y-4">
+              <div class="space-y-2"><div class="skeleton h-4 w-52 rounded"></div><div class="skeleton h-3 w-72 max-w-full rounded"></div></div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-2"><div class="skeleton h-3 w-24 rounded"></div><div class="skeleton h-9 w-full rounded-lg"></div></div>
+                <div class="space-y-2"><div class="skeleton h-3 w-28 rounded"></div><div class="skeleton h-9 w-full rounded-lg"></div></div>
+                <div class="space-y-2"><div class="skeleton h-3 w-24 rounded"></div><div class="skeleton h-9 w-full rounded-lg"></div></div>
+                <div class="space-y-2"><div class="skeleton h-3 w-24 rounded"></div><div class="skeleton h-9 w-full rounded-lg"></div></div>
+              </div>
+              <div class="skeleton h-16 w-full rounded-lg"></div>
+              <div class="flex justify-end gap-2"><div class="skeleton h-9 w-20 rounded-lg"></div><div class="skeleton h-9 w-40 rounded-lg"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =========================================================
+             KONTEN AKTUAL (Tampil halus setelah skeleton selesai)
+             ========================================================= -->
+        <div id="real-content" class="hidden space-y-5">
+
+          <!-- ===================== VIEW 1: DASHBOARD ===================== -->
+          <div id="dashboard-content" class="space-y-5">
+
+            <!-- 4 KPI Cards Sejajar -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-label="Metrik Utama">
+              <div class="surface-card rounded-xl p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-dim">Total Website</span>
+                  <span class="w-8 h-8 rounded-lg icon-pill-neutral flex items-center justify-center shrink-0">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 0 0 18"/><path d="M12 3a13.5 13.5 0 0 1 0 18"/></svg>
+                  </span>
+                </div>
+                <div id="kpi-total" class="text-2xl font-bold tracking-tight text-main tabular-nums">10</div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-medium text-emerald-600 tabular-nums">+2 bulan ini</span>
+                  <div id="spark-1" class="w-20 h-6"></div>
+                </div>
+              </div>
+
+              <div class="surface-card rounded-xl p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-dim">Domain Online</span>
+                  <span class="w-8 h-8 rounded-lg icon-pill-neutral flex items-center justify-center shrink-0">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+                  </span>
+                </div>
+                <div id="kpi-online" class="text-2xl font-bold tracking-tight text-main tabular-nums">7</div>
+                <div class="flex items-center justify-between gap-2">
+                  <span id="kpi-ssl-note" class="text-[11px] font-medium text-amber-600 tabular-nums">1 perlu SSL</span>
+                  <div id="spark-2" class="w-20 h-6"></div>
+                </div>
+              </div>
+
+              <div class="surface-card rounded-xl p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-dim">Total Trafik (7H)</span>
+                  <span class="w-8 h-8 rounded-lg icon-pill-neutral flex items-center justify-center shrink-0">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M22 12h-4l-3 8-4-16-3 8H2"/></svg>
+                  </span>
+                </div>
+                <div id="kpi-traffic" class="text-2xl font-bold tracking-tight text-main tabular-nums">482.6k</div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-medium text-emerald-600 tabular-nums">+14.2% vs lalu</span>
+                  <div id="spark-3" class="w-20 h-6"></div>
+                </div>
+              </div>
+
+              <div class="surface-card rounded-xl p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-dim">SSD NVMe Terpakai</span>
+                  <span class="w-8 h-8 rounded-lg icon-pill-neutral flex items-center justify-center shrink-0">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+                  </span>
+                </div>
+                <div id="kpi-storage" class="text-2xl font-bold tracking-tight text-main tabular-nums">64.2 GB</div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] text-dim tabular-nums">dari 120 GB kuota</span>
+                  <div id="spark-4" class="w-20 h-6"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Baris Grafik 2:1 (Area Trafik + Donut Storage) -->
+            <section class="grid grid-cols-1 lg:grid-cols-3 gap-4" aria-label="Visualisasi Grafik">
+              <div class="lg:col-span-2 surface-card rounded-xl p-5 flex flex-col min-w-0">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <div>
+                    <h2 class="text-sm font-semibold text-main">Trafik &amp; Permintaan HTTP</h2>
+                    <p class="text-xs text-dim mt-0.5">Ringkasan request di seluruh domain aktif</p>
+                  </div>
+                  <div class="inline-flex p-1 rounded-lg surface-muted self-start sm:self-auto" role="group" aria-label="Rentang waktu">
+                    <button type="button" data-range="24h" onclick="setTrafficRange('24h')" class="range-btn h-7 px-2.5 rounded-md text-[11px] font-medium text-dim transition-colors cursor-pointer">24 Jam</button>
+                    <button type="button" data-range="7d" onclick="setTrafficRange('7d')" class="range-btn h-7 px-2.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer" style="background:var(--accent); color:var(--accent-fg);">7 Hari</button>
+                    <button type="button" data-range="30d" onclick="setTrafficRange('30d')" class="range-btn h-7 px-2.5 rounded-md text-[11px] font-medium text-dim transition-colors cursor-pointer">30 Hari</button>
+                  </div>
+                </div>
+                <div id="traffic-chart" class="w-full h-60 min-w-0"></div>
+              </div>
+
+              <div class="surface-card rounded-xl p-5 flex flex-col min-w-0">
+                <div class="mb-3">
+                  <h2 class="text-sm font-semibold text-main">Alokasi Penyimpanan</h2>
+                  <p class="text-xs text-dim mt-0.5">Distribusi SSD NVMe klaster aktif</p>
+                </div>
+                <div id="storage-donut" class="w-full h-44 flex items-center justify-center"></div>
+                <div id="storage-legend" class="mt-3 space-y-2 text-xs"></div>
+              </div>
+            </section>
+          </div>
+
+          <!-- ========= RINGKASAN KHUSUS VIEW WEBSITE & DOMAIN ========= -->
+          <div id="websites-summary" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="surface-card rounded-xl p-4 flex items-center justify-between">
+              <div>
+                <div class="text-xs text-dim">Total Domain Terdaftar</div>
+                <div id="ws-total" class="text-xl font-bold text-main tabular-nums mt-0.5">10</div>
+              </div>
+              <span class="w-9 h-9 rounded-lg icon-pill-neutral flex items-center justify-center shrink-0">
+                <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 0 0 18"/><path d="M12 3a13.5 13.5 0 0 1 0 18"/></svg>
+              </span>
+            </div>
+            <div class="surface-card rounded-xl p-4 flex items-center justify-between">
+              <div>
+                <div class="text-xs text-dim">SSL Aktif &amp; Aman</div>
+                <div id="ws-online" class="text-xl font-bold text-emerald-600 tabular-nums mt-0.5">7</div>
+              </div>
+              <span class="w-9 h-9 rounded-lg icon-pill-emerald flex items-center justify-center shrink-0">
+                <svg class="ui-icon" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              </span>
+            </div>
+            <div class="surface-card rounded-xl p-4 flex items-center justify-between">
+              <div>
+                <div class="text-xs text-dim">Perlu Tindakan Segera</div>
+                <div id="ws-attention" class="text-xl font-bold text-amber-600 tabular-nums mt-0.5">3</div>
+              </div>
+              <span class="w-9 h-9 rounded-lg icon-pill-amber flex items-center justify-center shrink-0">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- =========================================================
+               CARD DATA TABLE (Semua tombol aksi terpusat rapi di sini)
+               ========================================================= -->
+          <section id="sites-table-section" class="surface-card rounded-xl overflow-hidden" aria-label="Daftar Website">
+
+            <!-- Tier 1: Header Judul + Tombol Utama -->
+            <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-hairline">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <h2 class="text-sm font-semibold text-main truncate">Daftar Website &amp; Domain</h2>
+                <span id="table-count-pill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold surface-muted text-sub tabular-nums">10</span>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+                <button type="button" onclick="refreshTableWithSkeleton(this)" class="btn btn-outline btn-icon" title="Refresh tabel" aria-label="Refresh tabel">
+                  <svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+                </button>
+                <button type="button" onclick="exportCSV()" class="btn btn-outline btn-sm">
+                  <svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                  <span>Export CSV</span>
+                </button>
+                <button type="button" onclick="openModal('modal-add')" class="btn btn-primary btn-sm">
+                  <svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                  <span>Tambah Website</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tier 2: Bar Aksi Cepat (1 baris rapi, scroll horizontal di layar sempit) -->
+            <div class="px-5 py-2.5 surface-subtle border-b border-hairline overflow-x-auto no-scrollbar">
+              <div class="flex items-center gap-2 min-w-max">
+                <span class="text-[11px] font-medium text-dim pr-1">Aksi Cepat</span>
+                <button type="button" onclick="runQuickAction(this, 'Cache Global Dibersihkan', 'Seluruh edge cache di 4 node berhasil di-purge.')" class="btn btn-outline btn-sm">
+                  <svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                  <span>Bersihkan Cache</span>
+                </button>
+                <button type="button" onclick="runQuickAction(this, 'Backup Server Selesai', 'Snapshot 64.2 GB tersimpan aman di Object Storage.')" class="btn btn-outline btn-sm">
+                  <svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+                  <span>Backup</span>
+                </button>
+                <button type="button" onclick="openModal('modal-invite')" class="btn btn-outline btn-sm">
+                  <svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
+                  <span>Undang Tim</span>
+                </button>
+                <button type="button" onclick="openModal('modal-info')" class="btn btn-outline btn-sm">
+                  <svg class="ui-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                  <span>Info Rilis</span>
+                </button>
+                <button type="button" onclick="openModal('modal-danger')" class="btn btn-danger-outline btn-sm">
+                  <svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                  <span>Reset Cluster</span>
+                </button>
+                <span class="h-4 w-px mx-1" style="background:var(--border);"></span>
+                <button type="button" onclick="switchView('forms')" class="btn btn-soft btn-sm">
+                  <span>Buka Form</span>
+                  <svg class="ui-icon-xs" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tier 3: Tab Filter Status + Search & Page Size -->
+            <div class="px-5 pt-3 pb-3 border-b border-hairline flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div id="status-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar" role="tablist" aria-label="Filter status website"></div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="relative flex-1 sm:w-56 sm:flex-none">
+                  <svg class="ui-icon-sm text-dim pointer-events-none" style="position:absolute; left:10px; top:50%; transform:translateY(-50%);" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  <input id="search-input" type="text" placeholder="Cari domain, stack, region..." oninput="handleSearchInput(this.value)" class="field-input !h-8 !text-xs" style="padding-left:32px;" />
+                </div>
+                <select id="rows-select" onchange="changePageSize(this.value)" class="field-input !h-8 !w-[92px] !pl-2.5 !text-xs cursor-pointer" aria-label="Jumlah baris">
+                  <option value="6" selected>6 / hal</option>
+                  <option value="10">10 / hal</option>
+                  <option value="20">20 / hal</option>
+                </select>
+                <button id="reset-filter-btn" type="button" onclick="resetTableFilters()" class="hidden btn btn-ghost btn-sm text-xs">
+                  <span>Reset</span>
+                  <svg class="ui-icon-xs" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bar Aksi Massal (Tampil hanya saat baris dicentang) -->
+            <div id="bulk-bar" class="hidden px-5 py-2.5 flex flex-wrap items-center justify-between gap-2" style="background:var(--accent); color:var(--accent-fg);">
+              <span id="bulk-count" class="text-xs font-semibold tabular-nums">0 website dipilih</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="bulkPurgeCache()" class="bulk-btn">Purge Cache</button>
+                <button type="button" onclick="bulkActivate()" class="bulk-btn">Aktifkan</button>
+                <button type="button" onclick="bulkExport()" class="bulk-btn">Export</button>
+                <button type="button" onclick="bulkDelete()" class="bulk-btn bulk-btn-danger">Hapus</button>
+                <button type="button" onclick="clearSelection()" class="bulk-btn" style="border-color:transparent; opacity:0.8;">Batal</button>
+              </div>
+            </div>
+
+            <!-- Tabel Data Responsif -->
+            <div class="overflow-x-auto thin-scroll">
+              <table class="w-full min-w-[760px] text-left border-collapse">
+                <thead>
+                  <tr class="surface-subtle border-b border-hairline text-[11px] font-semibold uppercase tracking-wide text-dim">
+                    <th class="w-10 pl-5 pr-2 py-3"><input id="select-all-chk" type="checkbox" onchange="toggleSelectAll(this.checked)" class="chk-obsidian" aria-label="Pilih semua baris" /></th>
+                    <th class="px-3 py-3 th-sortable" onclick="sortTable('domain')">
+                      <span class="th-sort-inner"><span>Website &amp; Stack</span><span id="sort-domain" class="sort-icon-slot"></span></span>
+                    </th>
+                    <th class="px-3 py-3 th-sortable" onclick="sortTable('status')">
+                      <span class="th-sort-inner"><span>Status</span><span id="sort-status" class="sort-icon-slot"></span></span>
+                    </th>
+                    <th class="px-3 py-3">Region</th>
+                    <th class="px-3 py-3 th-sortable text-right" onclick="sortTable('traffic')">
+                      <span class="th-sort-inner justify-end"><span>Trafik &amp; Uptime</span><span id="sort-traffic" class="sort-icon-slot"></span></span>
+                    </th>
+                    <th class="px-3 py-3 th-sortable text-right" onclick="sortTable('storage')">
+                      <span class="th-sort-inner justify-end"><span>Storage</span><span id="sort-storage" class="sort-icon-slot"></span></span>
+                    </th>
+                    <th class="pl-3 pr-5 py-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="sites-tbody" class="text-xs"></tbody>
+              </table>
+            </div>
+
+            <!-- State Kosong -->
+            <div id="table-empty" class="hidden py-12 px-5 text-center space-y-2">
+              <div class="w-10 h-10 rounded-full icon-pill-neutral flex items-center justify-center mx-auto mb-1">
+                <svg class="ui-icon text-dim" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              </div>
+              <div class="text-sm font-semibold text-main">Tidak ada website yang cocok</div>
+              <p class="text-xs text-dim">Ubah kata kunci pencarian atau reset filter status.</p>
+              <button type="button" onclick="resetTableFilters()" class="btn btn-outline btn-sm mt-2">Reset Filter</button>
+            </div>
+
+            <!-- Footer Paginasi -->
+            <div class="px-5 py-3 border-t border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span id="pagination-info" class="text-xs text-dim tabular-nums">Menampilkan 1–6 dari 10 website</span>
+              <div id="pagination-controls" class="flex items-center gap-1"></div>
+            </div>
+          </section>
+
+          <!-- =========================================================
+               VIEW 3: ANALITIK & TRAFIK
+               ========================================================= -->
+          <section id="analytics-content" class="hidden space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="surface-card rounded-xl p-5">
+                <div class="text-xs text-dim">Rata-rata Latensi (TTFB)</div>
+                <div class="text-2xl font-bold text-main tabular-nums mt-1">42 ms</div>
+                <div class="text-[11px] font-medium text-emerald-600 mt-1">-8 ms dibanding minggu lalu</div>
+              </div>
+              <div class="surface-card rounded-xl p-5">
+                <div class="text-xs text-dim">Cache Hit Ratio Edge</div>
+                <div class="text-2xl font-bold text-main tabular-nums mt-1">94.6%</div>
+                <div class="text-[11px] text-dim mt-1">Menghemat 312 GB bandwidth</div>
+              </div>
+              <div class="surface-card rounded-xl p-5">
+                <div class="text-xs text-dim">Ancaman WAF Diblokir</div>
+                <div class="text-2xl font-bold text-main tabular-nums mt-1">1.284</div>
+                <div class="text-[11px] text-dim mt-1">7 hari terakhir (otomatis)</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div class="lg:col-span-2 surface-card rounded-xl p-5 min-w-0">
+                <div class="mb-4">
+                  <h2 class="text-sm font-semibold text-main">Latensi Server per Region (ms)</h2>
+                  <p class="text-xs text-dim mt-0.5">Waktu respons rata-rata antar titik PoP</p>
+                </div>
+                <div id="latency-bar-chart" class="w-full h-60 min-w-0"></div>
+              </div>
+
+              <div class="surface-card rounded-xl p-5 flex flex-col min-w-0">
+                <div class="mb-4">
+                  <h2 class="text-sm font-semibold text-main">Domain Trafik Tertinggi</h2>
+                  <p class="text-xs text-dim mt-0.5">Berdasarkan total kunjungan 7 hari</p>
+                </div>
+                <div id="top-domains-list" class="space-y-3 flex-1"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- =========================================================
+               VIEW 4: FORM (Menu Khusus di Sidebar)
+               ========================================================= -->
+          <section id="forms-content" class="hidden space-y-5">
+
+            <!-- Tab Filter Kategori Form -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="overflow-x-auto no-scrollbar">
+                <div class="inline-flex p-1 rounded-lg surface-muted gap-1 min-w-max" role="tablist" aria-label="Pilih kategori formulir">
+                  <button type="button" data-form-tab="all" onclick="switchFormTab('all')" class="form-tab-btn h-8 px-3 rounded-md text-xs font-semibold cursor-pointer transition-colors" style="background:var(--accent); color:var(--accent-fg);">Semua Form</button>
+                  <button type="button" data-form-tab="deploy" onclick="switchFormTab('deploy')" class="form-tab-btn h-8 px-3 rounded-md text-xs font-medium text-dim cursor-pointer transition-colors">Deploy Website</button>
+                  <button type="button" data-form-tab="server" onclick="switchFormTab('server')" class="form-tab-btn h-8 px-3 rounded-md text-xs font-medium text-dim cursor-pointer transition-colors">Konfigurasi Server</button>
+                  <button type="button" data-form-tab="team" onclick="switchFormTab('team')" class="form-tab-btn h-8 px-3 rounded-md text-xs font-medium text-dim cursor-pointer transition-colors">Akses Tim</button>
+                </div>
+              </div>
+              <button type="button" onclick="switchView('websites')" class="btn btn-outline btn-sm self-start sm:self-auto">
+                <span>Lihat Data Table</span>
+                <svg class="ui-icon-xs" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </button>
+            </div>
+
+            <!-- Form 1: Deploy & Tambah Website -->
+            <div id="form-card-deploy" class="surface-card rounded-xl overflow-hidden">
+              <div class="px-5 py-4 border-b border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-semibold text-main">Form Deploy &amp; Tambah Website</h2>
+                  <p class="text-xs text-dim mt-0.5">Website yang dikirim langsung ditambahkan ke baris teratas Data Table &amp; KPI.</p>
+                </div>
+                <span class="self-start sm:self-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full surface-muted text-[11px] font-medium text-sub whitespace-nowrap">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Otomatis TLS 1.3
+                </span>
+              </div>
+
+              <form id="deploy-form" onsubmit="handleDeploySubmit(event)" class="p-5 space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-medium text-sub mb-1.5" for="dep-domain">Nama Domain <span class="text-rose-500">*</span></label>
+                    <div class="field-group">
+                      <span class="px-3 flex items-center text-xs text-dim surface-subtle border-r border-hairline select-none">https://</span>
+                      <input id="dep-domain" type="text" required placeholder="tokoanda.id" oninput="validateDomainField(this)" class="flex-1 h-9 px-3 text-[13px] bg-transparent text-main outline-none min-w-0" />
+                    </div>
+                    <p id="dep-domain-hint" class="text-[11px] text-dim mt-1">Gunakan domain aktif tanpa spasi.</p>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-medium text-sub mb-1.5" for="dep-email">Email Notifikasi PIC <span class="text-rose-500">*</span></label>
+                    <input id="dep-email" type="email" required placeholder="admin@perusahaan.id" oninput="validateEmailGeneric(this, 'dep-email-hint', 'Menerima alert SSL & downtime.')" class="field-input" />
+                    <p id="dep-email-hint" class="text-[11px] text-dim mt-1">Menerima alert SSL &amp; downtime.</p>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-medium text-sub mb-1.5" for="dep-stack">Stack &amp; Runtime</label>
+                    <select id="dep-stack" class="field-input cursor-pointer">
+                      <option>Laravel 11 • PHP 8.3</option>
+                      <option>Next.js 15 • Node 22</option>
+                      <option>WordPress • PHP 8.2</option>
+                      <option>Go Fiber • v2</option>
+                      <option>Static • Caddy</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-medium text-sub mb-1.5" for="dep-region">Region Node Server</label>
+                    <select id="dep-region" class="field-input cursor-pointer">
+                      <option value="ID-JKT">ID-JKT — Jakarta</option>
+                      <option value="SG-01" selected>SG-01 — Singapura</option>
+                      <option value="ID-SUB">ID-SUB — Surabaya</option>
+                      <option value="JP-TYO">JP-TYO — Tokyo</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <label class="text-xs font-medium text-sub" for="dep-memory">Alokasi Memori</label>
+                      <span id="dep-memory-val" class="text-xs font-semibold text-main tabular-nums">512 MB</span>
+                    </div>
+                    <input id="dep-memory" type="range" min="256" max="4096" step="256" value="512" oninput="document.getElementById('dep-memory-val').textContent=this.value+' MB'" class="obsidian-range" />
+                    <div class="flex justify-between text-[10px] text-dim mt-1.5 tabular-nums"><span>256 MB</span><span>2048 MB</span><span>4096 MB</span></div>
+                  </div>
+
+                  <div>
+                    <span class="block text-xs font-medium text-sub mb-1.5">Environment Target</span>
+                    <div class="grid grid-cols-2 gap-2" data-radio-group="dep-env">
+                      <label class="choice-card is-selected">
+                        <input type="radio" name="dep-env" value="production" checked onchange="syncRadioCards('dep-env')" />
+                        <span>Production</span>
+                      </label>
+                      <label class="choice-card">
+                        <input type="radio" name="dep-env" value="staging" onchange="syncRadioCards('dep-env')" />
+                        <span>Staging</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <span class="block text-xs font-medium text-sub mb-1.5">File Konfigurasi / SSL (Opsional)</span>
+                  <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border border-dashed border-hairline surface-subtle">
+                    <label for="dep-file" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+                      <span class="w-8 h-8 rounded-lg surface-card flex items-center justify-center text-main shrink-0">
+                        <svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+                      </span>
+                      <span id="dep-file-label" class="text-xs text-dim truncate">Pilih file .env, .crt, atau .pem</span>
+                    </label>
+                    <input id="dep-file" type="file" accept=".env,.crt,.pem,.key,.txt" onchange="handleFileSelect(this)" class="sr-only" />
+                    <button id="dep-file-clear" type="button" onclick="clearFileSelect()" class="hidden btn btn-ghost btn-sm text-rose-600">Hapus</button>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-xs font-medium text-sub" for="dep-notes">Catatan Deployment (Opsional)</label>
+                    <span id="dep-notes-count" class="text-[11px] text-dim tabular-nums">0 / 160</span>
+                  </div>
+                  <textarea id="dep-notes" rows="2" maxlength="160" oninput="document.getElementById('dep-notes-count').textContent=this.value.length+' / 160'" placeholder="Contoh: Aktifkan rule WAF khusus endpoint /api/checkout..." class="field-input"></textarea>
+                </div>
+
+                <div class="pt-4 border-t border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="flex flex-wrap items-center gap-5">
+                    <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                      <span class="switch-wrap">
+                        <input id="dep-auto-ssl" type="checkbox" checked />
+                        <span class="switch-track"><span class="switch-thumb"></span></span>
+                      </span>
+                      <span class="text-xs font-medium text-sub">Auto-SSL Let's Encrypt</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs text-sub">
+                      <input type="checkbox" checked class="chk-obsidian" />
+                      <span>Backup harian</span>
+                    </label>
+                  </div>
+                  <div class="flex items-center justify-end gap-2 shrink-0">
+                    <button type="button" onclick="resetDeployForm()" class="btn btn-outline btn-md">Reset</button>
+                    <button type="submit" class="btn btn-primary btn-md">
+                      <svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                      <span>Deploy ke Tabel</span>
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <!-- Grid Form Sekunder -->
+            <div id="form-secondary-grid" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+
+              <!-- Form 2: Konfigurasi Server -->
+              <div id="form-card-server" class="surface-card rounded-xl overflow-hidden flex flex-col">
+                <div class="px-5 py-4 border-b border-hairline">
+                  <h2 class="text-sm font-semibold text-main">Konfigurasi Server &amp; Keamanan</h2>
+                  <p class="text-xs text-dim mt-0.5">Pengaturan hostname, SSH, batas memori PHP, dan proteksi WAF.</p>
+                </div>
+                <form id="server-form" onsubmit="handleServerSubmit(event)" class="p-5 space-y-4 flex-1 flex flex-col">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2">
+                      <label class="block text-xs font-medium text-sub mb-1.5" for="srv-host">Hostname Server</label>
+                      <div class="field-group">
+                        <input id="srv-host" type="text" value="app-prod-01" class="flex-1 h-9 px-3 text-[13px] bg-transparent text-main outline-none min-w-0" />
+                        <span class="px-3 flex items-center text-xs text-dim surface-subtle border-l border-hairline select-none">.nusapanel.id</span>
+                      </div>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                      <label class="block text-xs font-medium text-sub mb-1.5" for="srv-email">Email Alert Sistem</label>
+                      <input id="srv-email" type="email" placeholder="ops@perusahaan.id" oninput="validateEmailGeneric(this, 'srv-email-hint', 'Email aktif untuk menerima laporan insiden.')" class="field-input" />
+                      <p id="srv-email-hint" class="text-[11px] text-dim mt-1">Email aktif untuk menerima laporan insiden.</p>
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-medium text-sub mb-1.5" for="srv-pass">Kata Sandi Root SSH</label>
+                      <div class="relative">
+                        <input id="srv-pass" type="password" value="NusaSecure#2026" class="field-input !pr-10" />
+                        <button type="button" onclick="togglePass('srv-pass', this)" class="btn-icon-inline" aria-label="Tampilkan sandi" title="Tampilkan / sembunyikan sandi">
+                          <svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-medium text-sub mb-1.5" for="srv-port">Port SSH</label>
+                      <input id="srv-port" type="number" min="22" max="65535" value="2222" class="field-input tabular-nums" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                      <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-medium text-sub" for="srv-mem">Batas Memori PHP</label>
+                        <span id="srv-mem-val" class="text-xs font-semibold text-main tabular-nums">512 MB</span>
+                      </div>
+                      <input id="srv-mem" type="range" min="128" max="2048" step="128" value="512" oninput="document.getElementById('srv-mem-val').textContent=this.value+' MB'" class="obsidian-range" />
+                    </div>
+                  </div>
+
+                  <div class="space-y-3 pt-1">
+                    <div class="flex items-center justify-between gap-3">
+                      <span class="text-xs text-sub">Firewall WAF &amp; Proteksi DDoS L7</span>
+                      <label class="switch-wrap">
+                        <input type="checkbox" checked />
+                        <span class="switch-track"><span class="switch-thumb"></span></span>
+                      </label>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                      <span class="text-xs text-sub">Aktifkan Protokol HTTP/3 QUIC</span>
+                      <label class="switch-wrap">
+                        <input type="checkbox" checked />
+                        <span class="switch-track"><span class="switch-thumb"></span></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="mt-auto pt-4 border-t border-hairline flex justify-end gap-2">
+                    <button type="button" onclick="resetServerForm()" class="btn btn-outline btn-md">Reset</button>
+                    <button type="submit" class="btn btn-primary btn-md">Simpan Konfigurasi</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Form 3: Akses Tim & Peran -->
+              <div id="form-card-team" class="surface-card rounded-xl overflow-hidden flex flex-col">
+                <div class="px-5 py-4 border-b border-hairline">
+                  <h2 class="text-sm font-semibold text-main">Akses Tim &amp; Peran</h2>
+                  <p class="text-xs text-dim mt-0.5">Undang anggota developer atau admin beserta izin modul.</p>
+                </div>
+                <form id="team-form" onsubmit="handleTeamSubmit(event)" class="p-5 space-y-4 flex-1 flex flex-col">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs font-medium text-sub mb-1.5" for="team-name">Nama Lengkap <span class="text-rose-500">*</span></label>
+                      <input id="team-name" type="text" required placeholder="Budi Santoso" class="field-input" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-sub mb-1.5" for="team-email">Email Kerja <span class="text-rose-500">*</span></label>
+                      <input id="team-email" type="email" required placeholder="budi@nusacorp.id" oninput="validateEmailGeneric(this, 'team-email-hint', 'Tautan aktivasi dikirim ke email ini.')" class="field-input" />
+                      <p id="team-email-hint" class="text-[11px] text-dim mt-1">Tautan aktivasi dikirim ke email ini.</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span class="block text-xs font-medium text-sub mb-1.5">Peran Akses</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" data-radio-group="team-role">
+                      <label class="choice-card">
+                        <input type="radio" name="team-role" value="Admin" onchange="syncRadioCards('team-role')" />
+                        <span>Admin</span>
+                      </label>
+                      <label class="choice-card is-selected">
+                        <input type="radio" name="team-role" value="DevOps" checked onchange="syncRadioCards('team-role')" />
+                        <span>DevOps</span>
+                      </label>
+                      <label class="choice-card">
+                        <input type="radio" name="team-role" value="Viewer" onchange="syncRadioCards('team-role')" />
+                        <span>Viewer</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span class="block text-xs font-medium text-sub mb-2">Izin Modul Panel</span>
+                    <div class="grid grid-cols-2 gap-2.5 text-xs text-sub">
+                      <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="chk-obsidian" /><span>Deploy Website</span></label>
+                      <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="chk-obsidian" /><span>Kelola SSL</span></label>
+                      <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" class="chk-obsidian" /><span>Edit DNS</span></label>
+                      <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" class="chk-obsidian" /><span>Backup &amp; Restore</span></label>
+                    </div>
+                  </div>
+
+                  <div class="space-y-2 pt-1">
+                    <div class="text-[11px] font-semibold uppercase tracking-wide text-dim">Undangan Terbaru</div>
+                    <div id="team-recent-list" class="space-y-1.5"></div>
+                  </div>
+
+                  <div class="mt-auto pt-4 border-t border-hairline flex justify-end gap-2">
+                    <button type="button" onclick="resetTeamForm()" class="btn btn-outline btn-md">Reset</button>
+                    <button type="submit" class="btn btn-primary btn-md">Kirim Undangan</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <!-- =========================================================
+               VIEW 5: KOMPONEN UI
+               ========================================================= -->
+          <section id="components-content" class="hidden space-y-5">
+
+            <div class="surface-card rounded-xl p-5 space-y-4">
+              <div>
+                <h2 class="text-sm font-semibold text-main">Varian Button</h2>
+                <p class="text-xs text-dim mt-0.5">Hierarki tombol konsisten berbasis warna primary obsidian.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button type="button" onclick="showToast('success', 'Primary Button', 'Aksi utama berhasil dijalankan.')" class="btn btn-primary btn-md">Primary</button>
+                <button type="button" onclick="showToast('info', 'Outline Button', 'Varian sekunder netral.')" class="btn btn-outline btn-md">Outline</button>
+                <button type="button" onclick="showToast('info', 'Soft Button', 'Varian lembut dengan latar tipis.')" class="btn btn-soft btn-md">Soft</button>
+                <button type="button" onclick="showToast('info', 'Ghost Button', 'Varian minimal tanpa border.')" class="btn btn-ghost btn-md">Ghost</button>
+                <button type="button" onclick="showToast('warning', 'Danger Outline', 'Aksi berisiko sedang.')" class="btn btn-danger-outline btn-md">Danger Outline</button>
+                <button type="button" onclick="showToast('error', 'Danger Solid', 'Aksi penghapusan permanen.')" class="btn btn-danger btn-md">Danger</button>
+                <button type="button" disabled class="btn btn-primary btn-md">Disabled</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              <div class="surface-card rounded-xl p-5 space-y-5">
+                <div>
+                  <h2 class="text-sm font-semibold text-main">Tab Button (3 Varian)</h2>
+                  <p class="text-xs text-dim mt-0.5">Underline, Segmented Pill, dan Boxed Tab.</p>
+                </div>
+
+                <div class="space-y-2">
+                  <div class="text-[11px] font-medium text-dim">Underline Tab</div>
+                  <div class="flex border-b border-hairline gap-4 overflow-x-auto no-scrollbar">
+                    <button type="button" data-demo-tab="u1" onclick="setDemoTab('u', 'u1')" class="demo-u pb-2.5 text-xs font-semibold text-main border-b-2 cursor-pointer whitespace-nowrap" style="border-color:var(--accent);">Ringkasan</button>
+                    <button type="button" data-demo-tab="u2" onclick="setDemoTab('u', 'u2')" class="demo-u pb-2.5 text-xs font-medium text-dim border-b-2 border-transparent cursor-pointer whitespace-nowrap">Log Server</button>
+                    <button type="button" data-demo-tab="u3" onclick="setDemoTab('u', 'u3')" class="demo-u pb-2.5 text-xs font-medium text-dim border-b-2 border-transparent cursor-pointer whitespace-nowrap">DNS Records</button>
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <div class="text-[11px] font-medium text-dim">Segmented Pill Tab</div>
+                  <div class="inline-flex p-1 rounded-lg surface-muted gap-1">
+                    <button type="button" data-demo-tab="p1" onclick="setDemoTab('p', 'p1')" class="demo-p h-7 px-3 rounded-md text-xs font-semibold cursor-pointer" style="background:var(--accent); color:var(--accent-fg);">Harian</button>
+                    <button type="button" data-demo-tab="p2" onclick="setDemoTab('p', 'p2')" class="demo-p h-7 px-3 rounded-md text-xs font-medium text-dim cursor-pointer">Mingguan</button>
+                    <button type="button" data-demo-tab="p3" onclick="setDemoTab('p', 'p3')" class="demo-p h-7 px-3 rounded-md text-xs font-medium text-dim cursor-pointer">Bulanan</button>
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <div class="text-[11px] font-medium text-dim">Boxed Card Tab</div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-demo-tab="b1" onclick="setDemoTab('b', 'b1')" class="demo-b p-2.5 rounded-lg border text-left cursor-pointer" style="border-color:var(--accent); background:var(--bg-muted);">
+                      <div class="text-xs font-semibold text-main">Basic</div>
+                      <div class="text-[10px] text-dim mt-0.5">2 vCPU</div>
+                    </button>
+                    <button type="button" data-demo-tab="b2" onclick="setDemoTab('b', 'b2')" class="demo-b p-2.5 rounded-lg border border-hairline text-left cursor-pointer">
+                      <div class="text-xs font-medium text-main">Pro</div>
+                      <div class="text-[10px] text-dim mt-0.5">4 vCPU</div>
+                    </button>
+                    <button type="button" data-demo-tab="b3" onclick="setDemoTab('b', 'b3')" class="demo-b p-2.5 rounded-lg border border-hairline text-left cursor-pointer">
+                      <div class="text-xs font-medium text-main">Cluster</div>
+                      <div class="text-[10px] text-dim mt-0.5">8 vCPU</div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="surface-card rounded-xl p-5 space-y-5">
+                <div>
+                  <h2 class="text-sm font-semibold text-main">Label, Badge &amp; Tag Interaktif</h2>
+                  <p class="text-xs text-dim mt-0.5">Beragam gaya penanda status serta tag yang bisa ditambah/hapus.</p>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background:var(--accent); color:var(--accent-fg);">Solid Primary</span>
+                  <span class="badge-status badge-online"><span class="badge-dot"></span>Online</span>
+                  <span class="badge-status badge-ssl"><span class="badge-dot"></span>Perlu SSL</span>
+                  <span class="badge-status badge-maint"><span class="badge-dot"></span>Maintenance</span>
+                  <span class="badge-status badge-suspend"><span class="badge-dot"></span>Suspended</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-medium surface-card text-sub">Outline</span>
+                </div>
+
+                <div class="pt-3 border-t border-hairline space-y-3">
+                  <div class="text-[11px] font-medium text-dim">Tag Interaktif (Ketik lalu tekan Tambah)</div>
+                  <div class="flex gap-2">
+                    <input id="tag-input" type="text" placeholder="Tambah tag baru..." onkeydown="if(event.key==='Enter'){event.preventDefault();addTag();}" class="field-input !h-8 !text-xs flex-1" />
+                    <button type="button" onclick="addTag()" class="btn btn-primary btn-sm">Tambah</button>
+                  </div>
+                  <div id="tags-list" class="flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              <div class="surface-card rounded-xl p-5 space-y-3">
+                <div>
+                  <h2 class="text-sm font-semibold text-main">Modal Dialog</h2>
+                  <p class="text-xs text-dim mt-0.5">Mendukung tombol Escape dan klik area luar untuk menutup.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="openModal('modal-invite')" class="btn btn-outline btn-sm">Modal Form Undang</button>
+                  <button type="button" onclick="openModal('modal-info')" class="btn btn-outline btn-sm">Modal Info Rilis</button>
+                  <button type="button" onclick="openModal('modal-success')" class="btn btn-outline btn-sm">Modal Sukses</button>
+                  <button type="button" onclick="openModal('modal-danger')" class="btn btn-danger-outline btn-sm">Modal Kritis</button>
+                </div>
+              </div>
+
+              <div class="surface-card rounded-xl p-5 space-y-3">
+                <div>
+                  <h2 class="text-sm font-semibold text-main">Toast Notification</h2>
+                  <p class="text-xs text-dim mt-0.5">Notifikasi otomatis dengan indikator waktu dan aksi Undo.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="showToast('success', 'Berhasil Disimpan', 'Konfigurasi domain diperbarui.')" class="btn btn-outline btn-sm">Success</button>
+                  <button type="button" onclick="showToast('info', 'Sinkronisasi', 'Memeriksa status DNS di 4 region.')" class="btn btn-outline btn-sm">Info</button>
+                  <button type="button" onclick="showToast('warning', 'SSL Hampir Habis', 'Sertifikat api.nusacorp.id tersisa 3 hari.')" class="btn btn-outline btn-sm">Warning</button>
+                  <button type="button" onclick="showToast('error', 'Koneksi Gagal', 'Node ID-SUB tidak merespons.', {label:'Coba Lagi', onClick:function(){showToast('success','Terhubung Kembali','Node ID-SUB online.');}})" class="btn btn-danger-outline btn-sm">Error + Aksi</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="surface-card rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-semibold text-main">Formulir Tersedia di Menu Sidebar “Form”</h2>
+                <p class="text-xs text-dim mt-0.5">Seluruh form (Deploy Website, Konfigurasi Server, dan Akses Tim) terorganisir di halaman khusus.</p>
+              </div>
+              <button type="button" onclick="switchView('forms')" class="btn btn-primary btn-md self-start sm:self-auto">
+                <span>Buka Menu Form</span>
+                <svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </button>
+            </div>
+          </section>
+
+          <!-- =========================================================
+               VIEW 6: PENGATURAN PANEL
+               ========================================================= -->
+          <section id="settings-content" class="hidden grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div class="surface-card rounded-xl p-5 space-y-5">
+              <div>
+                <h2 class="text-sm font-semibold text-main">Tampilan &amp; Animasi Skeleton</h2>
+                <p class="text-xs text-dim mt-0.5">Atur mode warna dan durasi efek skeleton loading.</p>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 pb-4 border-b border-hairline">
+                <div>
+                  <div class="text-xs font-medium text-main">Mode Gelap</div>
+                  <div class="text-[11px] text-dim mt-0.5">Default selalu putih bersih dengan primary obsidian.</div>
+                </div>
+                <label class="switch-wrap">
+                  <input id="setting-dark-toggle" type="checkbox" onchange="setTheme(this.checked)" />
+                  <span class="switch-track"><span class="switch-thumb"></span></span>
+                </label>
+              </div>
+
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <label for="setting-skel-range" class="font-medium text-main">Durasi Skeleton Shimmer</label>
+                  <span id="setting-skel-val" class="font-semibold text-main tabular-nums">650 ms</span>
+                </div>
+                <input id="setting-skel-range" type="range" min="300" max="2000" step="50" value="650" oninput="setSkeletonDuration(this.value)" class="obsidian-range" />
+                <div class="flex justify-between text-[10px] text-dim tabular-nums"><span>Cepat (300ms)</span><span>Lambat (2000ms)</span></div>
+              </div>
+
+              <button type="button" onclick="triggerSkeletonReload(true)" class="btn btn-outline btn-md w-full">Uji Animasi Skeleton Sekarang</button>
+            </div>
+
+            <div class="surface-card rounded-xl p-5 space-y-5">
+              <div>
+                <h2 class="text-sm font-semibold text-main">Kunci API Panel</h2>
+                <p class="text-xs text-dim mt-0.5">Gunakan untuk integrasi CI/CD dan otomasi deployment.</p>
+              </div>
+
+              <div class="space-y-2">
+                <label class="block text-xs font-medium text-sub" for="api-key-input">Secret Key Produksi</label>
+                <div class="flex gap-2">
+                  <input id="api-key-input" type="text" readonly value="np_live_84k2m9vQxL7pR3tW6nZ0bY1c" class="field-input font-mono !text-xs flex-1" />
+                  <button type="button" onclick="copyApiKey()" class="btn btn-primary btn-md shrink-0">Salin</button>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-lg surface-subtle border border-hairline text-xs text-dim leading-relaxed">
+                Jaga kerahasiaan kunci API Anda. Jangan pernah menyimpan kunci produksi langsung di repositori publik.
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer class="border-t border-hairline px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-dim">
+        <span>© 2026 NusaPanel Cloud Infrastructure</span>
+        <span class="tabular-nums">Latency Global: 42ms • Semua sistem beroperasi normal</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL DIALOGS
+       ================================================================= -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]" onclick="if(event.target===this)closeModal()">
+
+    <div id="modal-add" class="modal-box modal-panel hidden w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-hairline flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-main">Tambah Website Baru</h3>
+        <button type="button" onclick="closeModal()" class="btn btn-ghost btn-icon-xs" aria-label="Tutup">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="handleQuickAddSite(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-sub mb-1.5" for="add-domain">Nama Domain <span class="text-rose-500">*</span></label>
+          <input id="add-domain" type="text" required placeholder="contoh: karya.id" class="field-input" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-sub mb-1.5" for="add-stack">Stack</label>
+            <select id="add-stack" class="field-input cursor-pointer">
+              <option>Laravel 11 • PHP 8.3</option>
+              <option>Next.js 15 • Node 22</option>
+              <option>WordPress • PHP 8.2</option>
+              <option>Go Fiber • v2</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-sub mb-1.5" for="add-region">Region</label>
+            <select id="add-region" class="field-input cursor-pointer">
+              <option>SG-01</option>
+              <option>ID-JKT</option>
+              <option>ID-SUB</option>
+              <option>JP-TYO</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-3 border-t border-hairline flex justify-end gap-2">
+          <button type="button" onclick="closeModal()" class="btn btn-outline btn-md">Batal</button>
+          <button type="submit" class="btn btn-primary btn-md">Tambahkan</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="modal-detail" class="modal-box modal-panel hidden w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-hairline flex items-center justify-between">
+        <h3 id="detail-title" class="text-sm font-semibold text-main">Detail Website</h3>
+        <button type="button" onclick="closeModal()" class="btn btn-ghost btn-icon-xs" aria-label="Tutup">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="detail-body" class="p-5 space-y-3 text-xs"></div>
+      <div class="px-5 py-3 border-t border-hairline flex justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="btn btn-primary btn-sm">Selesai</button>
+      </div>
+    </div>
+
+    <div id="modal-delete" class="modal-box modal-panel hidden w-full max-w-sm overflow-hidden">
+      <div class="p-5 space-y-3">
+        <h3 class="text-sm font-semibold text-main">Hapus Website?</h3>
+        <p id="delete-desc" class="text-xs text-dim leading-relaxed">Tindakan ini akan menghapus domain beserta data konfigurasinya dari daftar panel.</p>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal()" class="btn btn-outline btn-sm">Batal</button>
+          <button type="button" onclick="confirmDeleteSite()" class="btn btn-danger btn-sm">Ya, Hapus</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-invite" class="modal-box modal-panel hidden w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-hairline flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-main">Undang Anggota Tim</h3>
+        <button type="button" onclick="closeModal()" class="btn btn-ghost btn-icon-xs" aria-label="Tutup">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="handleModalInvite(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-sub mb-1.5" for="inv-email">Email Anggota <span class="text-rose-500">*</span></label>
+          <input id="inv-email" type="email" required placeholder="dev@perusahaan.id" class="field-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-sub mb-1.5" for="inv-role">Peran</label>
+          <select id="inv-role" class="field-input cursor-pointer">
+            <option>DevOps</option>
+            <option>Admin</option>
+            <option>Viewer</option>
+          </select>
+        </div>
+        <div class="pt-3 border-t border-hairline flex justify-end gap-2">
+          <button type="button" onclick="closeModal()" class="btn btn-outline btn-sm">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm">Kirim Undangan</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="modal-info" class="modal-box modal-panel hidden w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-hairline flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-main">Catatan Rilis NusaPanel v2.4</h3>
+        <button type="button" onclick="closeModal()" class="btn btn-ghost btn-icon-xs" aria-label="Tutup">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs text-sub leading-relaxed">
+        <div class="flex items-start gap-2.5"><span class="px-1.5 py-0.5 rounded surface-muted font-semibold text-[10px] shrink-0">BARU</span><span>Menu Form tersendiri di sidebar dengan 3 formulir terintegrasi.</span></div>
+        <div class="flex items-start gap-2.5"><span class="px-1.5 py-0.5 rounded surface-muted font-semibold text-[10px] shrink-0">UI</span><span>Tampilan putih bersih &amp; primary obsidian dengan tata letak lebih lega.</span></div>
+        <div class="flex items-start gap-2.5"><span class="px-1.5 py-0.5 rounded surface-muted font-semibold text-[10px] shrink-0">PERF</span><span>Animasi skeleton shimmer sinkron tanpa lonjakan tata letak.</span></div>
+      </div>
+      <div class="px-5 py-3 border-t border-hairline flex justify-end">
+        <button type="button" onclick="closeModal()" class="btn btn-primary btn-sm">Mengerti</button>
+      </div>
+    </div>
+
+    <div id="modal-success" class="modal-box modal-panel hidden w-full max-w-sm overflow-hidden">
+      <div class="p-6 text-center space-y-3">
+        <div class="w-11 h-11 rounded-full icon-pill-emerald flex items-center justify-center mx-auto">
+          <svg class="ui-icon-lg" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <h3 class="text-sm font-semibold text-main">Operasi Berhasil</h3>
+        <p class="text-xs text-dim">Seluruh perubahan telah diterapkan secara aman di klaster aktif.</p>
+        <button type="button" onclick="closeModal()" class="btn btn-primary btn-sm w-full mt-1">Tutup</button>
+      </div>
+    </div>
+
+    <div id="modal-danger" class="modal-box modal-panel hidden w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-hairline flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-rose-600">Reset Cache &amp; Sesi Cluster</h3>
+        <button type="button" onclick="closeModal()" class="btn btn-ghost btn-icon-xs" aria-label="Tutup">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="handleDangerReset(event)" class="p-5 space-y-4">
+        <p class="text-xs text-dim leading-relaxed">Ketik <strong class="text-main">RESET</strong> untuk mengonfirmasi pembersihan ulang cache edge dan sesi sementara.</p>
+        <input id="danger-confirm-input" type="text" placeholder="Ketik RESET" oninput="document.getElementById('danger-submit-btn').disabled = this.value.trim() !== 'RESET'" class="field-input" />
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal()" class="btn btn-outline btn-sm">Batal</button>
+          <button id="danger-submit-btn" type="submit" disabled class="btn btn-danger btn-sm">Jalankan Reset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- STACK TOAST NOTIFICATION -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 w-[calc(100vw-2rem)] max-w-sm pointer-events-none" aria-live="polite"></div>
+
+  <!-- =================================================================
+       JAVASCRIPT UTAMA (Lengkap & Diekspos Global ke window)
+       ================================================================= -->
+  <script>
+    /* State Aplikasi */
+    const state = {
+      initialized: false,
+      view: 'dashboard',
+      skeletonDuration: 650,
+      skeletonTimer: null,
+      statusFilter: 'all',
+      search: '',
+      sortKey: 'traffic',
+      sortDir: 'desc',
+      page: 1,
+      pageSize: 6,
+      selectedIds: new Set(),
+      pendingDeleteId: null,
+      trafficRange: '7d',
+      formTab: 'all',
+      tags: ['Produksi', 'Cloudflare', 'Auto-SSL', 'Redis'],
+      invitedMembers: [
+        { name: 'Raka Pratama', email: 'raka@nusacorp.id', role: 'DevOps' },
+      ],
+      sites: [
+        { id: 1, domain: 'nusacorp.id', stack: 'Next.js 15 • Node 22', status: 'Online', region: 'SG-01', traffic: 148200, uptime: 99.99, storage: 12.4, ssl: 'Aktif (62h)' },
+        { id: 2, domain: 'tokonusa.com', stack: 'Laravel 11 • PHP 8.3', status: 'Online', region: 'ID-JKT', traffic: 112400, uptime: 99.96, storage: 16.8, ssl: 'Aktif (48h)' },
+        { id: 3, domain: 'api.nusacorp.id', stack: 'Go Fiber • v2', status: 'Perlu SSL', region: 'SG-01', traffic: 84300, uptime: 99.84, storage: 4.2, ssl: 'Berakhir 3h' },
+        { id: 4, domain: 'blog.nusacorp.id', stack: 'WordPress • PHP 8.2', status: 'Online', region: 'ID-JKT', traffic: 42100, uptime: 99.92, storage: 8.6, ssl: 'Aktif (81h)' },
+        { id: 5, domain: 'pay.tokonusa.com', stack: 'Laravel 11 • PHP 8.3', status: 'Online', region: 'SG-01', traffic: 36900, uptime: 100.0, storage: 5.1, ssl: 'Aktif (75h)' },
+        { id: 6, domain: 'cdn-assets.id', stack: 'Static • Caddy', status: 'Online', region: 'JP-TYO', traffic: 28700, uptime: 99.98, storage: 9.4, ssl: 'Aktif (54h)' },
+        { id: 7, domain: 'staging.nusacorp.id', stack: 'Next.js 15 • Node 22', status: 'Maintenance', region: 'ID-SUB', traffic: 12500, uptime: 98.40, storage: 2.3, ssl: 'Aktif (31h)' },
+        { id: 8, domain: 'docs.nusacorp.id', stack: 'Static • Caddy', status: 'Online', region: 'SG-01', traffic: 9800, uptime: 99.99, storage: 1.8, ssl: 'Aktif (66h)' },
+        { id: 9, domain: 'legacy-app.id', stack: 'WordPress • PHP 8.2', status: 'Suspended', region: 'ID-SUB', traffic: 4200, uptime: 91.20, storage: 2.5, ssl: 'Kedaluwarsa' },
+        { id: 10, domain: 'promo.tokonusa.com', stack: 'Next.js 15 • Node 22', status: 'Online', region: 'ID-JKT', traffic: 3500, uptime: 99.95, storage: 1.1, ssl: 'Aktif (42h)' },
+      ],
+    };
+
+    const TRAFFIC_DATA = {
+      '24h': [
+        { label: '00:00', val: 4.1 }, { label: '04:00', val: 2.8 }, { label: '08:00', val: 8.6 },
+        { label: '12:00', val: 14.2 }, { label: '16:00', val: 12.9 }, { label: '20:00', val: 16.4 }, { label: '23:00', val: 9.2 },
+      ],
+      '7d': [
+        { label: 'Sen', val: 58 }, { label: 'Sel', val: 64 }, { label: 'Rab', val: 61 },
+        { label: 'Kam', val: 72 }, { label: 'Jum', val: 84 }, { label: 'Sab', val: 76 }, { label: 'Min', val: 68 },
+      ],
+      '30d': [
+        { label: 'M1', val: 310 }, { label: 'M2', val: 382 }, { label: 'M3', val: 426 }, { label: 'M4', val: 483 },
+      ],
+    };
+
+    const VIEW_META = {
+      dashboard: { crumb: 'Ringkasan', title: 'Ringkasan Panel', subtitle: 'Pantau kesehatan server, trafik domain, dan kelola seluruh website dalam satu panel.' },
+      websites: { crumb: 'Website & Domain', title: 'Website & Domain', subtitle: 'Daftar lengkap domain aktif, status SSL, alokasi node, serta tombol pengelolaan cepat.' },
+      analytics: { crumb: 'Analitik & Trafik', title: 'Analitik & Trafik', subtitle: 'Pantau latensi per region, rasio cache edge, dan domain dengan trafik tertinggi.' },
+      forms: { crumb: 'Form', title: 'Form', subtitle: 'Kelola deploy website baru, konfigurasi server & keamanan, serta undangan akses tim.' },
+      components: { crumb: 'Komponen UI', title: 'Komponen UI', subtitle: 'Koleksi tombol, tab button, label/tag interaktif, modal dialog, dan toast notification.' },
+      settings: { crumb: 'Pengaturan', title: 'Pengaturan Panel', subtitle: 'Atur tema tampilan, durasi efek skeleton shimmer, dan kunci API panel.' },
+    };
+
+    /* Pustaka Ikon SVG Seragam */
+    const ICONS = {
+      x: '<svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+      xXs: '<svg class="ui-icon-xs" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+      eye: '<svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+      eyeOff: '<svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 0 1-4.24-4.24"/><path d="m2 2 20 20"/></svg>',
+      lock: '<svg class="ui-icon-sm" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+      refresh: '<svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>',
+      spinner: '<svg class="ui-icon-sm spin-anim" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
+      trash: '<svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+      sortBoth: '<svg class="ui-icon-xs" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>',
+      sortAsc: '<svg class="ui-icon-xs" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>',
+      sortDesc: '<svg class="ui-icon-xs" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+      chevLeft: '<svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>',
+      chevRight: '<svg class="ui-icon-sm" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>',
+      toastSuccess: '<svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>',
+      toastInfo: '<svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+      toastWarning: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+      toastError: '<svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>',
+    };
+
+    /* Utilitas Aman */
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatCompact(n) {
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+      return String(n);
+    }
+
+    function getCSSVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#09090b';
+    }
+
+    /* Drawer Mobile */
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (!sb || !bd) return;
+      sb.classList.toggle('-translate-x-full', !open);
+      bd.classList.toggle('hidden', !open);
+    }
+
+    /* Tema (Default: Putih Bersih + Primary Obsidian) */
+    function setTheme(isDark) {
+      document.documentElement.classList.toggle('dark', !!isDark);
+      const sun = document.getElementById('icon-sun');
+      const moon = document.getElementById('icon-moon');
+      const chk = document.getElementById('setting-dark-toggle');
+      if (sun) sun.classList.toggle('hidden', !isDark);
+      if (moon) moon.classList.toggle('hidden', !!isDark);
+      if (chk) chk.checked = !!isDark;
+      try { localStorage.setItem('nusapanel-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      renderAllCharts();
+    }
+
+    function toggleTheme() {
+      setTheme(!document.documentElement.classList.contains('dark'));
+    }
+
+    /* Navigasi View + Sinkronisasi Skeleton */
+    function switchView(viewName) {
+      if (!VIEW_META[viewName]) viewName = 'dashboard';
+      state.view = viewName;
+      toggleSidebar(false);
+      applyViewVisibility();
+      triggerSkeletonReload(false);
+    }
+
+    function applyViewVisibility() {
+      const show = (id, flag) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !flag);
+      };
+      show('dashboard-content', state.view === 'dashboard');
+      show('websites-summary', state.view === 'websites');
+      show('sites-table-section', state.view === 'dashboard' || state.view === 'websites');
+      show('analytics-content', state.view === 'analytics');
+      show('forms-content', state.view === 'forms');
+      show('components-content', state.view === 'components');
+      show('settings-content', state.view === 'settings');
+
+      show('skel-kpis', state.view === 'dashboard' || state.view === 'analytics');
+      show('skel-charts', state.view === 'dashboard' || state.view === 'analytics');
+      show('skel-table', state.view === 'dashboard' || state.view === 'websites');
+      show('skel-form', state.view === 'forms' || state.view === 'components' || state.view === 'settings');
+
+      const meta = VIEW_META[state.view];
+      const crumb = document.getElementById('breadcrumb-current');
+      const title = document.getElementById('page-title');
+      const sub = document.getElementById('page-subtitle');
+      if (crumb) crumb.textContent = meta.crumb;
+      if (title) title.textContent = meta.title;
+      if (sub) sub.textContent = meta.subtitle;
+
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.nav === state.view);
+      });
+    }
+
+    function setSkeletonDuration(ms) {
+      state.skeletonDuration = Number(ms) || 650;
+      const lbl = document.getElementById('setting-skel-val');
+      if (lbl) lbl.textContent = state.skeletonDuration + ' ms';
+    }
+
+    function triggerSkeletonReload(showNotice) {
+      const skel = document.getElementById('skeleton-wrapper');
+      const real = document.getElementById('real-content');
+      const icon = document.getElementById('header-skel-icon');
+      if (state.skeletonTimer) clearTimeout(state.skeletonTimer);
+      if (skel) skel.classList.remove('hidden');
+      if (real) real.classList.add('hidden');
+      if (icon) icon.classList.add('spin-anim');
+
+      state.skeletonTimer = setTimeout(() => {
+        if (skel) skel.classList.add('hidden');
+        if (real) {
+          real.classList.remove('hidden');
+          real.classList.remove('fade-in');
+          void real.offsetWidth;
+          real.classList.add('fade-in');
+        }
+        if (icon) icon.classList.remove('spin-anim');
+        renderAllCharts();
+        if (showNotice) showToast('info', 'Skeleton Selesai', 'Data panel berhasil dimuat ulang.');
+      }, state.skeletonDuration);
+    }
+
+    /* Update KPI & Counter */
+    function updateKPIs() {
+      const total = state.sites.length;
+      const online = state.sites.filter((s) => s.status === 'Online').length;
+      const sslWarn = state.sites.filter((s) => s.status === 'Perlu SSL').length;
+      const traffic = state.sites.reduce((a, b) => a + b.traffic, 0);
+      const storage = state.sites.reduce((a, b) => a + b.storage, 0);
+
+      const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setText('kpi-total', total);
+      setText('kpi-online', online);
+      setText('kpi-ssl-note', sslWarn + ' perlu SSL');
+      setText('kpi-traffic', formatCompact(traffic));
+      setText('kpi-storage', storage.toFixed(1) + ' GB');
+      setText('sidebar-site-count', total);
+      setText('table-count-pill', total);
+      setText('ws-total', total);
+      setText('ws-online', online);
+      setText('ws-attention', total - online);
+    }
+
+    /* Badge Status */
+    function statusBadgeHTML(status) {
+      const clsMap = {
+        Online: 'badge-online',
+        'Perlu SSL': 'badge-ssl',
+        Maintenance: 'badge-maint',
+        Suspended: 'badge-suspend',
+      };
+      const cls = clsMap[status] || 'badge-maint';
+      return (
+        '<span class="badge-status ' + cls + '">' +
+        '<span class="badge-dot"></span>' +
+        escapeHtml(status) + '</span>'
+      );
+    }
+
+    /* Status Tabs di Atas Data Table */
+    function renderStatusTabs() {
+      const box = document.getElementById('status-tabs');
+      if (!box) return;
+      const defs = [
+        { key: 'all', label: 'Semua' },
+        { key: 'Online', label: 'Online' },
+        { key: 'Perlu SSL', label: 'Perlu SSL' },
+        { key: 'Maintenance', label: 'Maintenance' },
+        { key: 'Suspended', label: 'Suspended' },
+      ];
+      box.innerHTML = defs.map((d) => {
+        const count = d.key === 'all' ? state.sites.length : state.sites.filter((s) => s.status === d.key).length;
+        const active = state.statusFilter === d.key;
+        return (
+          '<button type="button" onclick="setStatusFilter(\'' + d.key + '\')" role="tab" aria-selected="' + active + '" ' +
+          'class="h-8 px-2.5 rounded-lg text-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ' +
+          (active ? 'font-semibold' : 'font-medium text-dim th-sortable') + '" ' +
+          (active ? 'style="background:var(--accent); color:var(--accent-fg);"' : '') + '>' +
+          '<span>' + d.label + '</span>' +
+          '<span class="tab-count-pill ' + (active ? 'tab-count-active' : '') + '">' + count + '</span></button>'
+        );
+      }).join('');
+    }
+
+    function setStatusFilter(val) {
+      state.statusFilter = val;
+      state.page = 1;
+      renderTable();
+    }
+
+    function handleSearchInput(val) {
+      state.search = val.trim().toLowerCase();
+      state.page = 1;
+      renderTable();
+    }
+
+    function changePageSize(val) {
+      state.pageSize = Number(val) || 6;
+      state.page = 1;
+      renderTable();
+    }
+
+    function resetTableFilters() {
+      state.statusFilter = 'all';
+      state.search = '';
+      state.page = 1;
+      const inp = document.getElementById('search-input');
+      if (inp) inp.value = '';
+      renderTable();
+    }
+
+    function sortTable(key) {
+      if (state.sortKey === key) {
+        state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.sortKey = key;
+        state.sortDir = key === 'domain' || key === 'status' ? 'asc' : 'desc';
+      }
+      renderTable();
+    }
+
+    function getFilteredSites() {
+      return state.sites
+        .filter((s) => {
+          if (state.statusFilter !== 'all' && s.status !== state.statusFilter) return false;
+          if (!state.search) return true;
+          return (s.domain + ' ' + s.stack + ' ' + s.region + ' ' + s.status).toLowerCase().includes(state.search);
+        })
+        .sort((a, b) => {
+          const av = a[state.sortKey];
+          const bv = b[state.sortKey];
+          if (typeof av === 'string') {
+            return state.sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+          }
+          return state.sortDir === 'asc' ? av - bv : bv - av;
+        });
+    }
+
+    function renderTable() {
+      renderStatusTabs();
+      const tbody = document.getElementById('sites-tbody');
+      const empty = document.getElementById('table-empty');
+      const resetBtn = document.getElementById('reset-filter-btn');
+      if (!tbody) return;
+
+      if (resetBtn) resetBtn.classList.toggle('hidden', state.statusFilter === 'all' && !state.search);
+
+      ['domain', 'status', 'traffic', 'storage'].forEach((k) => {
+        const ind = document.getElementById('sort-' + k);
+        if (!ind) return;
+        const isActive = state.sortKey === k;
+        ind.classList.toggle('is-active', isActive);
+        ind.innerHTML = isActive
+          ? (state.sortDir === 'asc' ? ICONS.sortAsc : ICONS.sortDesc)
+          : ICONS.sortBoth;
+      });
+
+      const list = getFilteredSites();
+      const total = list.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+
+      const start = (state.page - 1) * state.pageSize;
+      const slice = list.slice(start, start + state.pageSize);
+
+      if (empty) empty.classList.toggle('hidden', total > 0);
+      tbody.innerHTML = slice.map((s) => {
+        const checked = state.selectedIds.has(s.id) ? 'checked' : '';
+        const sslCls = s.status === 'Perlu SSL' ? 'btn btn-outline btn-icon-xs btn-ssl-warn' : 'btn btn-ghost btn-icon-xs';
+        return (
+          '<tr class="table-row border-b border-hairline-soft">' +
+            '<td class="pl-5 pr-2 py-3.5"><input type="checkbox" class="chk-obsidian" ' + checked + ' onchange="toggleRow(' + s.id + ', this.checked)" aria-label="Pilih ' + escapeHtml(s.domain) + '" /></td>' +
+            '<td class="px-3 py-3.5">' +
+              '<div class="font-semibold text-main leading-snug">' + escapeHtml(s.domain) + '</div>' +
+              '<div class="text-[11px] text-dim mt-0.5">' + escapeHtml(s.stack) + '</div>' +
+            '</td>' +
+            '<td class="px-3 py-3.5">' + statusBadgeHTML(s.status) + '</td>' +
+            '<td class="px-3 py-3.5"><span class="px-2 py-0.5 rounded-md surface-muted text-[11px] font-medium text-sub">' + escapeHtml(s.region) + '</span></td>' +
+            '<td class="px-3 py-3.5 text-right tabular-nums">' +
+              '<div class="font-semibold text-main">' + formatCompact(s.traffic) + '</div>' +
+              '<div class="text-[11px] text-dim mt-0.5">' + s.uptime.toFixed(2) + '% uptime</div>' +
+            '</td>' +
+            '<td class="px-3 py-3.5 text-right tabular-nums font-medium text-main">' + s.storage.toFixed(1) + ' GB</td>' +
+            '<td class="pl-3 pr-5 py-3.5">' +
+              '<div class="flex items-center justify-end gap-1">' +
+                '<button type="button" onclick="openDetailModal(' + s.id + ')" class="btn btn-ghost btn-icon-xs" title="Lihat detail" aria-label="Detail">' + ICONS.eye + '</button>' +
+                '<button type="button" onclick="renewSSL(' + s.id + ')" class="' + sslCls + '" title="Perpanjang SSL" aria-label="Perpanjang SSL">' + ICONS.lock + '</button>' +
+                '<button type="button" onclick="restartSite(this, ' + s.id + ')" class="btn btn-ghost btn-icon-xs" title="Restart layanan" aria-label="Restart">' + ICONS.refresh + '</button>' +
+                '<button type="button" onclick="askDeleteSite(' + s.id + ')" class="btn btn-ghost btn-icon-xs btn-icon-danger" title="Hapus domain" aria-label="Hapus">' + ICONS.trash + '</button>' +
+              '</div>' +
+            '</td>' +
+          '</tr>'
+        );
+      }).join('');
+
+      const info = document.getElementById('pagination-info');
+      if (info) {
+        info.textContent = total === 0
+          ? 'Menampilkan 0 website'
+          : 'Menampilkan ' + (start + 1) + '–' + Math.min(start + state.pageSize, total) + ' dari ' + total + ' website';
+      }
+
+      const ctrl = document.getElementById('pagination-controls');
+      if (ctrl) {
+        let html = '<button type="button" onclick="goPage(' + (state.page - 1) + ')" ' + (state.page <= 1 ? 'disabled' : '') + ' class="btn btn-outline btn-icon-xs" aria-label="Halaman sebelumnya">' + ICONS.chevLeft + '</button>';
+        for (let i = 1; i <= totalPages; i++) {
+          const active = i === state.page;
+          html += '<button type="button" onclick="goPage(' + i + ')" class="btn btn-icon-xs tabular-nums ' + (active ? 'btn-primary' : 'btn-outline') + '">' + i + '</button>';
+        }
+        html += '<button type="button" onclick="goPage(' + (state.page + 1) + ')" ' + (state.page >= totalPages ? 'disabled' : '') + ' class="btn btn-outline btn-icon-xs" aria-label="Halaman berikutnya">' + ICONS.chevRight + '</button>';
+        ctrl.innerHTML = html;
+      }
+
+      updateBulkUI(slice);
+    }
+
+    function goPage(p) {
+      const max = Math.max(1, Math.ceil(getFilteredSites().length / state.pageSize));
+      state.page = Math.max(1, Math.min(max, p));
+      renderTable();
+    }
+
+    /* Seleksi & Aksi Massal */
+    function toggleRow(id, checked) {
+      if (checked) state.selectedIds.add(id); else state.selectedIds.delete(id);
+      const visible = getFilteredSites().slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
+      updateBulkUI(visible);
+    }
+
+    function toggleSelectAll(checked) {
+      const visible = getFilteredSites().slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
+      visible.forEach((s) => { if (checked) state.selectedIds.add(s.id); else state.selectedIds.delete(s.id); });
+      renderTable();
+    }
+
+    function clearSelection() {
+      state.selectedIds.clear();
+      renderTable();
+    }
+
+    function updateBulkUI(visibleSlice) {
+      const bar = document.getElementById('bulk-bar');
+      const cnt = document.getElementById('bulk-count');
+      const allChk = document.getElementById('select-all-chk');
+      if (bar) bar.classList.toggle('hidden', state.selectedIds.size === 0);
+      if (cnt) cnt.textContent = state.selectedIds.size + ' website dipilih';
+      if (allChk) {
+        allChk.checked = visibleSlice.length > 0 && visibleSlice.every((s) => state.selectedIds.has(s.id));
+      }
+    }
+
+    function bulkPurgeCache() {
+      const n = state.selectedIds.size;
+      clearSelection();
+      showToast('success', 'Cache Dibersihkan', 'Edge cache untuk ' + n + ' domain berhasil di-purge.');
+    }
+
+    function bulkActivate() {
+      let count = 0;
+      state.sites.forEach((s) => {
+        if (state.selectedIds.has(s.id)) { s.status = 'Online'; count++; }
+      });
+      clearSelection();
+      updateKPIs();
+      showToast('success', 'Status Diperbarui', count + ' domain diaktifkan kembali ke Online.');
+    }
+
+    function bulkExport() {
+      const rows = state.sites.filter((s) => state.selectedIds.has(s.id));
+      downloadCSV(rows, 'nusapanel-terpilih.csv');
+      showToast('info', 'Export Selesai', rows.length + ' baris terpilih diunduh sebagai CSV.');
+    }
+
+    function bulkDelete() {
+      const n = state.selectedIds.size;
+      state.sites = state.sites.filter((s) => !state.selectedIds.has(s.id));
+      clearSelection();
+      updateKPIs();
+      renderTable();
+      showToast('warning', 'Domain Dihapus', n + ' domain dihapus dari daftar.');
+    }
+
+    /* Aksi Tombol di Dalam Card Data Table */
+    function refreshTableWithSkeleton(btn) {
+      const svg = btn ? btn.querySelector('svg') : null;
+      if (svg) svg.classList.add('spin-anim');
+      setTimeout(() => {
+        if (svg) svg.classList.remove('spin-anim');
+        renderTable();
+        showToast('info', 'Data Disegarkan', 'Daftar domain telah diperbarui.');
+      }, 450);
+    }
+
+    function runQuickAction(btn, title, desc) {
+      btn.disabled = true;
+      const old = btn.innerHTML;
+      btn.innerHTML = ICONS.spinner + '<span>Memproses...</span>';
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.innerHTML = old;
+        showToast('success', title, desc);
+      }, 700);
+    }
+
+    function renewSSL(id) {
+      const s = state.sites.find((x) => x.id === id);
+      if (!s) return;
+      s.status = 'Online';
+      s.ssl = 'Aktif (90h)';
+      updateKPIs();
+      renderTable();
+      showToast('success', 'SSL Diperpanjang', 'Sertifikat TLS untuk ' + s.domain + ' aktif selama 90 hari.');
+    }
+
+    function togglePass(id, btn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const showText = el.type === 'password';
+      el.type = showText ? 'text' : 'password';
+      if (btn) btn.innerHTML = showText ? ICONS.eyeOff : ICONS.eye;
+    }
+
+    function restartSite(btn, id) {
+      const s = state.sites.find((x) => x.id === id);
+      if (!s) return;
+      const svg = btn.querySelector('svg');
+      if (svg) svg.classList.add('spin-anim');
+      setTimeout(() => {
+        if (svg) svg.classList.remove('spin-anim');
+        showToast('info', 'Layanan Direstart', 'Container ' + s.domain + ' kembali aktif.');
+      }, 650);
+    }
+
+    function openDetailModal(id) {
+      const s = state.sites.find((x) => x.id === id);
+      if (!s) return;
+      document.getElementById('detail-title').textContent = s.domain;
+      document.getElementById('detail-body').innerHTML =
+        '<div class="grid grid-cols-2 gap-3">' +
+          '<div class="p-3 rounded-lg surface-subtle border border-hairline"><div class="text-dim">Status</div><div class="mt-1">' + statusBadgeHTML(s.status) + '</div></div>' +
+          '<div class="p-3 rounded-lg surface-subtle border border-hairline"><div class="text-dim">Region Node</div><div class="font-semibold text-main mt-1">' + escapeHtml(s.region) + '</div></div>' +
+          '<div class="p-3 rounded-lg surface-subtle border border-hairline"><div class="text-dim">Trafik (7H)</div><div class="font-semibold text-main tabular-nums mt-1">' + s.traffic.toLocaleString('id-ID') + '</div></div>' +
+          '<div class="p-3 rounded-lg surface-subtle border border-hairline"><div class="text-dim">Storage SSD</div><div class="font-semibold text-main tabular-nums mt-1">' + s.storage.toFixed(1) + ' GB</div></div>' +
+          '<div class="col-span-2 p-3 rounded-lg surface-subtle border border-hairline"><div class="text-dim">Runtime &amp; SSL</div><div class="font-semibold text-main mt-1">' + escapeHtml(s.stack) + ' • SSL ' + escapeHtml(s.ssl) + '</div></div>' +
+        '</div>';
+      openModal('modal-detail');
+    }
+
+    function askDeleteSite(id) {
+      const s = state.sites.find((x) => x.id === id);
+      if (!s) return;
+      state.pendingDeleteId = id;
+      document.getElementById('delete-desc').textContent = 'Domain ' + s.domain + ' akan dihapus dari daftar NusaPanel. Anda dapat mengembalikannya lewat tombol Batalkan.';
+      openModal('modal-delete');
+    }
+
+    function confirmDeleteSite() {
+      const idx = state.sites.findIndex((x) => x.id === state.pendingDeleteId);
+      if (idx === -1) { closeModal(); return; }
+      const removed = state.sites.splice(idx, 1)[0];
+      state.selectedIds.delete(removed.id);
+      closeModal();
+      updateKPIs();
+      renderTable();
+      showToast('warning', 'Website Dihapus', removed.domain + ' telah dihapus.', {
+        label: 'Batalkan',
+        onClick: () => {
+          state.sites.splice(idx, 0, removed);
+          updateKPIs();
+          renderTable();
+          showToast('success', 'Dipulihkan', removed.domain + ' kembali ke tabel.');
+        },
+      });
+    }
+
+    function downloadCSV(rows, filename) {
+      const header = ['Domain', 'Stack', 'Status', 'Region', 'Trafik', 'Uptime', 'StorageGB', 'SSL'];
+      const lines = [header.join(',')].concat(rows.map((s) => [s.domain, '"' + s.stack + '"', s.status, s.region, s.traffic, s.uptime, s.storage, s.ssl].join(',')));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCSV() {
+      downloadCSV(getFilteredSites(), 'nusapanel-websites.csv');
+      showToast('success', 'Export CSV Berhasil', 'Data tabel telah diunduh.');
+    }
+
+    /* =================================================================
+       MENU FORM
+       ================================================================= */
+    function switchFormTab(tab) {
+      state.formTab = tab;
+      document.querySelectorAll('.form-tab-btn').forEach((btn) => {
+        const active = btn.dataset.formTab === tab;
+        btn.style.background = active ? 'var(--accent)' : 'transparent';
+        btn.style.color = active ? 'var(--accent-fg)' : 'var(--text-muted)';
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('font-medium', !active);
+      });
+      const deploy = document.getElementById('form-card-deploy');
+      const server = document.getElementById('form-card-server');
+      const team = document.getElementById('form-card-team');
+      const secGrid = document.getElementById('form-secondary-grid');
+      if (deploy) deploy.classList.toggle('hidden', tab !== 'all' && tab !== 'deploy');
+      if (server) server.classList.toggle('hidden', tab !== 'all' && tab !== 'server');
+      if (team) team.classList.toggle('hidden', tab !== 'all' && tab !== 'team');
+      if (secGrid) {
+        secGrid.classList.toggle('hidden', tab === 'deploy');
+        secGrid.classList.toggle('xl:grid-cols-2', tab === 'all');
+        secGrid.classList.toggle('xl:grid-cols-1', tab === 'server' || tab === 'team');
+      }
+    }
+
+    function syncRadioCards(name) {
+      document.querySelectorAll('input[name="' + name + '"]').forEach((inp) => {
+        const label = inp.closest('.choice-card');
+        if (label) label.classList.toggle('is-selected', inp.checked);
+      });
+    }
+
+    function validateDomainField(input) {
+      const hint = document.getElementById('dep-domain-hint');
+      if (!hint) return;
+      const v = input.value.trim();
+      if (!v) {
+        hint.className = 'text-[11px] text-dim mt-1';
+        hint.textContent = 'Gunakan domain aktif tanpa spasi.';
+        return;
+      }
+      const ok = /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v);
+      hint.className = 'text-[11px] mt-1 ' + (ok ? 'text-emerald-600' : 'text-rose-600');
+      hint.textContent = ok ? 'Format domain valid dan siap dideploy.' : 'Contoh format benar: tokoanda.id';
+    }
+
+    function validateEmailGeneric(input, hintId, defaultMsg) {
+      const hint = document.getElementById(hintId);
+      if (!hint) return;
+      const v = input.value.trim();
+      if (!v) {
+        hint.className = 'text-[11px] text-dim mt-1';
+        hint.textContent = defaultMsg;
+        return;
+      }
+      const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+      hint.className = 'text-[11px] mt-1 ' + (ok ? 'text-emerald-600' : 'text-rose-600');
+      hint.textContent = ok ? 'Email valid.' : 'Format email belum valid.';
+    }
+
+    function handleFileSelect(inp) {
+      const lbl = document.getElementById('dep-file-label');
+      const clr = document.getElementById('dep-file-clear');
+      if (!lbl) return;
+      if (inp.files && inp.files.length > 0) {
+        const f = inp.files[0];
+        lbl.textContent = f.name + ' (' + Math.max(1, Math.round(f.size / 1024)) + ' KB)';
+        lbl.className = 'text-xs font-medium text-main truncate';
+        if (clr) clr.classList.remove('hidden');
+      } else {
+        clearFileSelect();
+      }
+    }
+
+    function clearFileSelect() {
+      const inp = document.getElementById('dep-file');
+      const lbl = document.getElementById('dep-file-label');
+      const clr = document.getElementById('dep-file-clear');
+      if (inp) inp.value = '';
+      if (lbl) { lbl.textContent = 'Pilih file .env, .crt, atau .pem'; lbl.className = 'text-xs text-dim truncate'; }
+      if (clr) clr.classList.add('hidden');
+    }
+
+    function resetDeployForm(silent) {
+      const form = document.getElementById('deploy-form');
+      if (form) form.reset();
+      clearFileSelect();
+      syncRadioCards('dep-env');
+      document.getElementById('dep-memory-val').textContent = '512 MB';
+      document.getElementById('dep-notes-count').textContent = '0 / 160';
+      document.getElementById('dep-domain-hint').className = 'text-[11px] text-dim mt-1';
+      document.getElementById('dep-domain-hint').textContent = 'Gunakan domain aktif tanpa spasi.';
+      document.getElementById('dep-email-hint').className = 'text-[11px] text-dim mt-1';
+      document.getElementById('dep-email-hint').textContent = 'Menerima alert SSL & downtime.';
+      if (!silent) showToast('info', 'Form Direset', 'Semua input deploy dikembalikan ke awal.');
+    }
+
+    function handleDeploySubmit(e) {
+      e.preventDefault();
+      const domain = (document.getElementById('dep-domain').value || '').trim().toLowerCase().replace(/^https?:\/\//, '');
+      const email = (document.getElementById('dep-email').value || '').trim();
+      const stack = document.getElementById('dep-stack').value;
+      const region = document.getElementById('dep-region').value;
+      const autoSsl = document.getElementById('dep-auto-ssl').checked;
+      if (!/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(domain)) {
+        showToast('warning', 'Domain Belum Valid', 'Masukkan format domain yang benar, contoh: tokoanda.id.');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('warning', 'Email Belum Valid', 'Masukkan alamat email PIC yang aktif.');
+        return;
+      }
+      const env = document.querySelector('input[name="dep-env"]:checked');
+      const status = env && env.value === 'staging' ? 'Maintenance' : (autoSsl ? 'Online' : 'Perlu SSL');
+      state.sites.unshift({
+        id: Date.now(),
+        domain,
+        stack,
+        status,
+        region,
+        traffic: 0,
+        uptime: 100.0,
+        storage: 0.4,
+        ssl: autoSsl ? 'Aktif (90h)' : 'Menunggu SSL',
+      });
+      resetDeployForm(true);
+      state.page = 1;
+      setStatusFilter('all');
+      updateKPIs();
+      renderTable();
+      showToast('success', 'Website Dideploy', domain + ' ditambahkan ke Data Table.', {
+        label: 'Lihat Tabel',
+        onClick: () => switchView('websites'),
+      });
+    }
+
+    function resetServerForm() {
+      const f = document.getElementById('server-form');
+      if (f) f.reset();
+      document.getElementById('srv-mem-val').textContent = '512 MB';
+      document.getElementById('srv-email-hint').className = 'text-[11px] text-dim mt-1';
+      document.getElementById('srv-email-hint').textContent = 'Email aktif untuk menerima laporan insiden.';
+      showToast('info', 'Form Direset', 'Pengaturan server kembali ke nilai default.');
+    }
+
+    function handleServerSubmit(e) {
+      e.preventDefault();
+      const host = document.getElementById('srv-host').value.trim() || 'app-prod-01';
+      showToast('success', 'Konfigurasi Disimpan', 'Perubahan untuk ' + host + '.nusapanel.id berhasil diterapkan.');
+    }
+
+    function renderInvitedMembers() {
+      const box = document.getElementById('team-recent-list');
+      if (!box) return;
+      if (!state.invitedMembers.length) {
+        box.innerHTML = '<div class="text-[11px] text-dim">Belum ada undangan terbaru.</div>';
+        return;
+      }
+      box.innerHTML = state.invitedMembers.map((m, i) => (
+        '<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg surface-subtle border border-hairline">' +
+          '<div class="min-w-0">' +
+            '<div class="text-xs font-medium text-main truncate">' + escapeHtml(m.name) + ' <span class="text-dim font-normal">(' + escapeHtml(m.role) + ')</span></div>' +
+            '<div class="text-[11px] text-dim truncate">' + escapeHtml(m.email) + '</div>' +
+          '</div>' +
+          '<button type="button" onclick="removeInvitedMember(' + i + ')" class="btn btn-ghost btn-icon-xs btn-icon-danger" aria-label="Batalkan">' + ICONS.x + '</button>' +
+        '</div>'
+      )).join('');
+    }
+
+    function removeInvitedMember(idx) {
+      const rem = state.invitedMembers.splice(idx, 1)[0];
+      renderInvitedMembers();
+      if (rem) showToast('info', 'Undangan Dibatalkan', rem.email + ' dihapus dari antrean.');
+    }
+
+    function resetTeamForm(silent) {
+      const f = document.getElementById('team-form');
+      if (f) f.reset();
+      syncRadioCards('team-role');
+      document.getElementById('team-email-hint').className = 'text-[11px] text-dim mt-1';
+      document.getElementById('team-email-hint').textContent = 'Tautan aktivasi dikirim ke email ini.';
+      if (!silent) showToast('info', 'Form Direset', 'Input undangan tim dikosongkan.');
+    }
+
+    function handleTeamSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('team-name').value.trim();
+      const email = document.getElementById('team-email').value.trim();
+      const role = document.querySelector('input[name="team-role"]:checked');
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('warning', 'Data Belum Lengkap', 'Pastikan nama dan email kerja valid.');
+        return;
+      }
+      state.invitedMembers.unshift({ name, email, role: role ? role.value : 'DevOps' });
+      renderInvitedMembers();
+      resetTeamForm(true);
+      showToast('success', 'Undangan Terkirim', 'Tautan akses dikirim ke ' + email + '.');
+    }
+
+    /* Komponen UI Showcase */
+    function setDemoTab(group, id) {
+      if (group === 'u') {
+        document.querySelectorAll('.demo-u').forEach((b) => {
+          const active = b.dataset.demoTab === id;
+          b.style.borderColor = active ? 'var(--accent)' : 'transparent';
+          b.className = 'demo-u pb-2.5 text-xs border-b-2 cursor-pointer whitespace-nowrap ' + (active ? 'font-semibold text-main' : 'font-medium text-dim');
+        });
+      } else if (group === 'p') {
+        document.querySelectorAll('.demo-p').forEach((b) => {
+          const active = b.dataset.demoTab === id;
+          b.style.background = active ? 'var(--accent)' : 'transparent';
+          b.style.color = active ? 'var(--accent-fg)' : 'var(--text-muted)';
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('font-medium', !active);
+        });
+      } else if (group === 'b') {
+        document.querySelectorAll('.demo-b').forEach((b) => {
+          const active = b.dataset.demoTab === id;
+          b.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+          b.style.background = active ? 'var(--bg-muted)' : 'var(--bg-surface)';
+        });
+      }
+    }
+
+    function renderTags() {
+      const box = document.getElementById('tags-list');
+      if (!box) return;
+      box.innerHTML = state.tags.map((t, i) => (
+        '<span class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full surface-muted text-[11px] font-medium text-main border border-hairline">' +
+        '<span>' + escapeHtml(t) + '</span>' +
+        '<button type="button" onclick="removeTag(' + i + ')" class="inline-flex items-center justify-center w-4 h-4 rounded-full text-dim hover:text-rose-600 cursor-pointer transition-colors" aria-label="Hapus tag">' + ICONS.xXs + '</button></span>'
+      )).join('');
+    }
+
+    function addTag() {
+      const inp = document.getElementById('tag-input');
+      const v = (inp ? inp.value : '').trim();
+      if (!v) return;
+      if (!state.tags.includes(v)) {
+        state.tags.push(v);
+        renderTags();
+        showToast('success', 'Tag Ditambahkan', 'Label "' + v + '" siap digunakan.');
+      }
+      if (inp) inp.value = '';
+    }
+
+    function removeTag(i) {
+      const removed = state.tags.splice(i, 1)[0];
+      renderTags();
+      showToast('info', 'Tag Dihapus', 'Label "' + removed + '" dihapus.', {
+        label: 'Batalkan',
+        onClick: () => {
+          state.tags.splice(i, 0, removed);
+          renderTags();
+        },
+      });
+    }
+
+    /* Modals */
+    function openModal(id) {
+      const root = document.getElementById('modal-root');
+      if (!root) return;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+      document.querySelectorAll('.modal-box').forEach((m) => m.classList.toggle('hidden', m.id !== id));
+      if (id === 'modal-danger') {
+        const inp = document.getElementById('danger-confirm-input');
+        const btn = document.getElementById('danger-submit-btn');
+        if (inp) inp.value = '';
+        if (btn) btn.disabled = true;
+      }
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      if (root) {
+        root.classList.add('hidden');
+        root.classList.remove('flex');
+      }
+    }
+
+    function handleQuickAddSite(e) {
+      e.preventDefault();
+      const domain = document.getElementById('add-domain').value.trim().toLowerCase().replace(/^https?:\/\//, '');
+      const stack = document.getElementById('add-stack').value;
+      const region = document.getElementById('add-region').value;
+      if (!domain) return;
+      state.sites.unshift({
+        id: Date.now(), domain, stack, status: 'Online', region,
+        traffic: 0, uptime: 100.0, storage: 0.3, ssl: 'Aktif (90h)',
+      });
+      document.getElementById('add-domain').value = '';
+      closeModal();
+      updateKPIs();
+      state.page = 1;
+      renderTable();
+      showToast('success', 'Website Ditambahkan', domain + ' berhasil aktif di ' + region + '.');
+    }
+
+    function handleModalInvite(e) {
+      e.preventDefault();
+      const email = document.getElementById('inv-email').value.trim();
+      const role = document.getElementById('inv-role').value;
+      if (!email) return;
+      state.invitedMembers.unshift({ name: email.split('@')[0], email, role });
+      renderInvitedMembers();
+      document.getElementById('inv-email').value = '';
+      closeModal();
+      showToast('success', 'Undangan Terkirim', 'Tautan akses dikirim ke ' + email + '.');
+    }
+
+    function handleDangerReset(e) {
+      e.preventDefault();
+      closeModal();
+      showToast('success', 'Cluster Direset', 'Cache edge & sesi sementara berhasil dibersihkan.');
+    }
+
+    /* Clipboard Fallback Aman */
+    function copyApiKey() {
+      const inp = document.getElementById('api-key-input');
+      if (!inp) return;
+      try {
+        inp.select();
+        inp.setSelectionRange(0, 99999);
+        document.execCommand('copy');
+        showToast('success', 'API Key Disalin', 'Secret key berhasil disalin ke clipboard.');
+      } catch (err) {
+        showToast('warning', 'Salin Manual', 'Gunakan Ctrl+C untuk menyalin kunci.');
+      }
+    }
+
+    /* Toast Notification Stack */
+    function showToast(type, title, message, action) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        success: '#10b981',
+        info: '#09090b',
+        warning: '#f59e0b',
+        error: '#e11d48',
+      };
+      const iconMap = {
+        success: ICONS.toastSuccess,
+        info: ICONS.toastInfo,
+        warning: ICONS.toastWarning,
+        error: ICONS.toastError,
+      };
+      const accent = type === 'info' && document.documentElement.classList.contains('dark') ? '#fafafa' : (colors[type] || '#09090b');
+      const iconSvg = iconMap[type] || ICONS.toastInfo;
+
+      const el = document.createElement('div');
+      el.className = 'toast-item pointer-events-auto rounded-xl w-full';
+      el.innerHTML =
+        '<div class="p-3.5 flex items-start gap-2.5">' +
+          '<span style="color:' + accent + '; margin-top:1px; flex-shrink:0;">' + iconSvg + '</span>' +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="text-xs font-semibold text-main leading-snug">' + escapeHtml(title) + '</div>' +
+            '<div class="text-[11px] text-dim mt-0.5 leading-snug">' + escapeHtml(message) + '</div>' +
+            (action ? '<button type="button" class="toast-action mt-2 text-[11px] font-semibold underline cursor-pointer text-main">' + escapeHtml(action.label) + '</button>' : '') +
+          '</div>' +
+          '<button type="button" class="toast-close btn btn-ghost btn-icon-xs -mt-1 -mr-1 text-dim hover:text-main" aria-label="Tutup">' + ICONS.x + '</button>' +
+        '</div>' +
+        '<div class="h-0.5 surface-muted"><div class="toast-bar h-full" style="background:' + accent + ';"></div></div>';
+
+      const remove = () => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(12px)';
+        el.style.transition = 'all 0.16s ease';
+        setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 160);
+      };
+      el.querySelector('.toast-close').onclick = remove;
+      if (action && typeof action.onClick === 'function') {
+        el.querySelector('.toast-action').onclick = () => { action.onClick(); remove(); };
+      }
+      container.appendChild(el);
+      setTimeout(remove, 4500);
+    }
+
+    /* =================================================================
+       VISUALISASI GRAFIK D3.JS
+       ================================================================= */
+    function showTooltip(event, html) {
+      const tip = document.getElementById('chart-tooltip');
+      if (!tip) return;
+      tip.innerHTML = html;
+      tip.style.opacity = '1';
+      const x = Math.min(window.innerWidth - 200, Math.max(12, event.clientX + 12));
+      const y = Math.min(window.innerHeight - 70, Math.max(12, event.clientY - 42));
+      tip.style.left = x + 'px';
+      tip.style.top = y + 'px';
+    }
+
+    function hideTooltip() {
+      const tip = document.getElementById('chart-tooltip');
+      if (tip) tip.style.opacity = '0';
+    }
+
+    function setTrafficRange(r) {
+      state.trafficRange = r;
+      document.querySelectorAll('.range-btn').forEach((btn) => {
+        const active = btn.dataset.range === r;
+        btn.style.background = active ? 'var(--accent)' : 'transparent';
+        btn.style.color = active ? 'var(--accent-fg)' : 'var(--text-muted)';
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('font-medium', !active);
+      });
+      renderTrafficChart();
+    }
+
+    function renderSparkline(id, vals) {
+      if (!window.d3) return;
+      const el = document.getElementById(id);
+      if (!el || el.clientWidth < 10) return;
+      el.innerHTML = '';
+      const w = el.clientWidth;
+      const h = el.clientHeight || 24;
+      const x = d3.scaleLinear().domain([0, vals.length - 1]).range([2, w - 2]);
+      const y = d3.scaleLinear().domain([d3.min(vals) * 0.9, d3.max(vals) * 1.05]).range([h - 2, 2]);
+      const line = d3.line().x((_, i) => x(i)).y((d) => y(d)).curve(d3.curveMonotoneX);
+      d3.select(el).append('svg').attr('width', w).attr('height', h)
+        .append('path').datum(vals).attr('fill', 'none')
+        .attr('stroke', getCSSVar('--chart-line')).attr('stroke-width', 1.6).attr('d', line);
+    }
+
+    function renderTrafficChart() {
+      if (!window.d3) return;
+      const el = document.getElementById('traffic-chart');
+      if (!el || el.clientWidth < 40) return;
+      el.innerHTML = '';
+
+      const data = TRAFFIC_DATA[state.trafficRange] || TRAFFIC_DATA['7d'];
+      const margin = { top: 12, right: 12, bottom: 26, left: 38 };
+      const totalH = el.clientHeight || 240;
+      const width = el.clientWidth - margin.left - margin.right;
+      const height = totalH - margin.top - margin.bottom;
+      if (width <= 0 || height <= 0) return;
+
+      const lineColor = getCSSVar('--chart-line');
+      const gridColor = getCSSVar('--chart-grid');
+      const axisColor = getCSSVar('--chart-axis');
+
+      const svg = d3.select(el).append('svg').attr('width', el.clientWidth).attr('height', totalH);
+      const defs = svg.append('defs');
+      const grad = defs.append('linearGradient').attr('id', 'obsidianArea').attr('x1', '0%').attr('y1', '0%').attr('x2', '0%').attr('y2', '100%');
+      grad.append('stop').attr('offset', '0%').attr('stop-color', lineColor).attr('stop-opacity', 0.16);
+      grad.append('stop').attr('offset', '100%').attr('stop-color', lineColor).attr('stop-opacity', 0.01);
+
+      const g = svg.append('g').attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+      const x = d3.scalePoint().domain(data.map((d) => d.label)).range([0, width]);
+      const y = d3.scaleLinear().domain([0, d3.max(data, (d) => d.val) * 1.18]).nice().range([height, 0]);
+
+      g.append('g').call(d3.axisLeft(y).ticks(4).tickSize(-width).tickFormat((d) => d + 'k'))
+        .call((s) => s.select('.domain').remove())
+        .call((s) => s.selectAll('line').attr('stroke', gridColor).attr('stroke-dasharray', '3,3'))
+        .call((s) => s.selectAll('text').attr('fill', axisColor).attr('font-size', 11));
+
+      g.append('g').attr('transform', 'translate(0,' + height + ')').call(d3.axisBottom(x).tickSize(0).tickPadding(10))
+        .call((s) => s.select('.domain').remove())
+        .call((s) => s.selectAll('text').attr('fill', axisColor).attr('font-size', 11));
+
+      const area = d3.area().x((d) => x(d.label)).y0(height).y1((d) => y(d.val)).curve(d3.curveMonotoneX);
+      const line = d3.line().x((d) => x(d.label)).y((d) => y(d.val)).curve(d3.curveMonotoneX);
+
+      g.append('path').datum(data).attr('fill', 'url(#obsidianArea)').attr('d', area);
+      g.append('path').datum(data).attr('fill', 'none').attr('stroke', lineColor).attr('stroke-width', 2).attr('d', line);
+
+      g.selectAll('circle.dot').data(data).enter().append('circle')
+        .attr('cx', (d) => x(d.label)).attr('cy', (d) => y(d.val))
+        .attr('r', 4).attr('fill', getCSSVar('--bg-surface')).attr('stroke', lineColor).attr('stroke-width', 2)
+        .style('cursor', 'pointer')
+        .on('mousemove', (ev, d) => showTooltip(ev, '<div style="font-weight:600">' + d.label + '</div><div>' + d.val + 'k requests</div>'))
+        .on('mouseleave', hideTooltip);
+    }
+
+    function renderStorageDonut() {
+      if (!window.d3) return;
+      const el = document.getElementById('storage-donut');
+      const legend = document.getElementById('storage-legend');
+      if (!el || !legend) return;
+      el.innerHTML = '';
+
+      const used = state.sites.reduce((a, b) => a + b.storage, 0);
+      const quota = 120;
+      const items = [
+        { label: 'Aplikasi Web', val: Math.round(used * 0.56 * 10) / 10, color: getCSSVar('--accent') },
+        { label: 'Database & Cache', val: Math.round(used * 0.28 * 10) / 10, color: '#71717a' },
+        { label: 'Backup & Log', val: Math.round(used * 0.16 * 10) / 10, color: '#a1a1aa' },
+        { label: 'Ruang Tersedia', val: Math.max(0, Math.round((quota - used) * 10) / 10), color: getCSSVar('--chart-grid') },
+      ];
+
+      const size = 160;
+      const svg = d3.select(el).append('svg').attr('width', size).attr('height', size)
+        .append('g').attr('transform', 'translate(' + size / 2 + ',' + size / 2 + ')');
+      const pie = d3.pie().value((d) => d.val).sort(null);
+      const arc = d3.arc().innerRadius(52).outerRadius(72).padAngle(0.02).cornerRadius(3);
+
+      svg.selectAll('path').data(pie(items)).enter().append('path')
+        .attr('d', arc).attr('fill', (d) => d.data.color)
+        .style('cursor', 'pointer')
+        .on('mousemove', (ev, d) => showTooltip(ev, '<div style="font-weight:600">' + d.data.label + '</div><div>' + d.data.val + ' GB</div>'))
+        .on('mouseleave', hideTooltip);
+
+      svg.append('text').attr('text-anchor', 'middle').attr('dy', '-2').attr('font-size', 18).attr('font-weight', 700)
+        .attr('fill', getCSSVar('--text-primary')).text(Math.round((used / quota) * 100) + '%');
+      svg.append('text').attr('text-anchor', 'middle').attr('dy', '14').attr('font-size', 10)
+        .attr('fill', getCSSVar('--text-muted')).text('terpakai');
+
+      legend.innerHTML = items.map((it) => (
+        '<div class="flex items-center justify-between gap-2">' +
+          '<span class="inline-flex items-center gap-2 text-sub"><span style="width:8px;height:8px;border-radius:3px;background:' + it.color + ';display:inline-block;"></span>' + it.label + '</span>' +
+          '<span class="font-semibold text-main tabular-nums">' + it.val + ' GB</span>' +
+        '</div>'
+      )).join('');
+    }
+
+    function renderAnalyticsCharts() {
+      if (!window.d3) return;
+      const barEl = document.getElementById('latency-bar-chart');
+      if (barEl && barEl.clientWidth > 40) {
+        barEl.innerHTML = '';
+        const data = [
+          { region: 'SG-01', ms: 28 },
+          { region: 'ID-JKT', ms: 19 },
+          { region: 'ID-SUB', ms: 31 },
+          { region: 'JP-TYO', ms: 68 },
+          { region: 'US-W', ms: 142 },
+        ];
+        const margin = { top: 14, right: 12, bottom: 28, left: 40 };
+        const totalH = barEl.clientHeight || 240;
+        const w = barEl.clientWidth - margin.left - margin.right;
+        const h = totalH - margin.top - margin.bottom;
+        if (w > 0 && h > 0) {
+          const lineColor = getCSSVar('--chart-line');
+          const gridColor = getCSSVar('--chart-grid');
+          const axisColor = getCSSVar('--chart-axis');
+          const svg = d3.select(barEl).append('svg').attr('width', barEl.clientWidth).attr('height', totalH);
+          const g = svg.append('g').attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+          const x = d3.scaleBand().domain(data.map((d) => d.region)).range([0, w]).padding(0.38);
+          const y = d3.scaleLinear().domain([0, 160]).nice().range([h, 0]);
+
+          g.append('g').call(d3.axisLeft(y).ticks(4).tickSize(-w).tickFormat((d) => d + 'ms'))
+            .call((s) => s.select('.domain').remove())
+            .call((s) => s.selectAll('line').attr('stroke', gridColor).attr('stroke-dasharray', '3,3'))
+            .call((s) => s.selectAll('text').attr('fill', axisColor).attr('font-size', 11));
+
+          g.append('g').attr('transform', 'translate(0,' + h + ')').call(d3.axisBottom(x).tickSize(0).tickPadding(10))
+            .call((s) => s.select('.domain').remove())
+            .call((s) => s.selectAll('text').attr('fill', axisColor).attr('font-size', 11));
+
+          g.selectAll('rect').data(data).enter().append('rect')
+            .attr('x', (d) => x(d.region))
+            .attr('y', (d) => y(d.ms))
+            .attr('width', x.bandwidth())
+            .attr('height', (d) => Math.max(2, h - y(d.ms)))
+            .attr('rx', 6)
+            .attr('fill', lineColor)
+            .style('cursor', 'pointer')
+            .on('mousemove', (ev, d) => showTooltip(ev, '<div style="font-weight:600">' + d.region + '</div><div>' + d.ms + ' ms TTFB</div>'))
+            .on('mouseleave', hideTooltip);
+        }
+      }
+
+      const listEl = document.getElementById('top-domains-list');
+      if (listEl) {
+        const sorted = state.sites.slice().sort((a, b) => b.traffic - a.traffic).slice(0, 5);
+        const maxVal = sorted.length ? Math.max(1, sorted[0].traffic) : 1;
+        listEl.innerHTML = sorted.map((s) => {
+          const pct = Math.round((s.traffic / maxVal) * 100);
+          return (
+            '<div class="space-y-1.5">' +
+              '<div class="flex items-center justify-between gap-2 text-xs">' +
+                '<span class="font-medium text-main truncate">' + escapeHtml(s.domain) + '</span>' +
+                '<span class="font-semibold text-sub tabular-nums shrink-0">' + formatCompact(s.traffic) + '</span>' +
+              '</div>' +
+              '<div class="h-1.5 rounded-full surface-muted overflow-hidden">' +
+                '<div class="h-full rounded-full" style="width:' + pct + '%; background:var(--accent);"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    }
+
+    function renderAllCharts() {
+      try {
+        if (state.view === 'dashboard') {
+          renderSparkline('spark-1', [6, 7, 7, 8, 8, 9, 10]);
+          renderSparkline('spark-2', [5, 6, 5, 6, 7, 7, 7]);
+          renderSparkline('spark-3', [42, 48, 45, 53, 62, 58, 66]);
+          renderSparkline('spark-4', [54, 56, 57, 59, 61, 63, 64]);
+          renderTrafficChart();
+          renderStorageDonut();
+        } else if (state.view === 'analytics') {
+          renderAnalyticsCharts();
+        }
+      } catch (err) {
+        console.error('Chart render error:', err);
+      }
+    }
+
+    /* Ekspos seluruh handler ke global window */
+    Object.assign(window, {
+      toggleSidebar, toggleTheme, setTheme, switchView,
+      setSkeletonDuration, triggerSkeletonReload,
+      setStatusFilter, handleSearchInput, changePageSize, resetTableFilters, sortTable, goPage,
+      toggleRow, toggleSelectAll, clearSelection,
+      bulkPurgeCache, bulkActivate, bulkExport, bulkDelete,
+      refreshTableWithSkeleton, runQuickAction, renewSSL, togglePass, restartSite,
+      openDetailModal, askDeleteSite, confirmDeleteSite, exportCSV,
+      switchFormTab, syncRadioCards, validateDomainField, validateEmailGeneric,
+      handleFileSelect, clearFileSelect, resetDeployForm, handleDeploySubmit,
+      resetServerForm, handleServerSubmit, removeInvitedMember, resetTeamForm, handleTeamSubmit,
+      setDemoTab, addTag, removeTag,
+      openModal, closeModal, handleQuickAddSite, handleModalInvite, handleDangerReset,
+      copyApiKey, showToast, setTrafficRange,
+    });
+
+    /* Inisialisasi Aplikasi Aman */
+    function initApp() {
+      if (state.initialized) return;
+      state.initialized = true;
+
+      let savedTheme = null;
+      try { savedTheme = localStorage.getItem('nusapanel-theme'); } catch (e) {}
+      // Default selalu putih bersih (light) kecuali user memilih dark sebelumnya
+      document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+      const sun = document.getElementById('icon-sun');
+      const moon = document.getElementById('icon-moon');
+      const chk = document.getElementById('setting-dark-toggle');
+      if (sun) sun.classList.toggle('hidden', savedTheme !== 'dark');
+      if (moon) moon.classList.toggle('hidden', savedTheme === 'dark');
+      if (chk) chk.checked = savedTheme === 'dark';
+
+      updateKPIs();
+      renderTable();
+      renderTags();
+      renderInvitedMembers();
+      applyViewVisibility();
+      triggerSkeletonReload(false);
+
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') closeModal();
+      });
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          const real = document.getElementById('real-content');
+          if (real && !real.classList.contains('hidden')) renderAllCharts();
+        }, 160);
+      });
+    }
+
+    if (document.readyState === 'complete') {
+      initApp();
+    } else {
+      window.addEventListener('load', initApp);
+      document.addEventListener('DOMContentLoaded', initApp);
+    }
+  </script>
+</body>
+</html>

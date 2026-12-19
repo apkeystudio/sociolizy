@@ -29,6 +29,21 @@ const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
 const FLASH_STORAGE_KEY = "master_smm_admin_flash_toast";
 
+const TOAST_COLORS: Record<ToastType, string> = {
+  success: "#10b981",
+  info: "#09090b",
+  warning: "#f59e0b",
+  error: "#e11d48",
+};
+
+function ToastIcon({ type }: { type: ToastType }) {
+  const cls = "w-4 h-4";
+  if (type === "success") return <CheckCircle2 className={cls} aria-hidden="true" />;
+  if (type === "error") return <AlertCircle className={cls} aria-hidden="true" />;
+  if (type === "warning") return <AlertTriangle className={cls} aria-hidden="true" />;
+  return <Info className={cls} aria-hidden="true" />;
+}
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const recentToastsRef = React.useRef<Map<string, number>>(new Map());
@@ -38,7 +53,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const showToast = useCallback(
-    (title: string, message?: string, type: ToastType = "info", duration = 4000) => {
+    (title: string, message?: string, type: ToastType = "info", duration = 4500) => {
       // Deduplicate identical toasts fired within 2000ms
       const cleanTitle = (title || "").trim().toLowerCase();
       const cleanMsg = (message || "").trim().toLowerCase();
@@ -51,7 +66,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       }
       recentToastsRef.current.set(dedupeKey, now);
 
-      // Prevent memory growth
       if (recentToastsRef.current.size > 100) {
         recentToastsRef.current.clear();
       }
@@ -60,7 +74,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       const newToast: ToastItem = { id, title, message, type, duration };
 
       setToasts((prev) => {
-        // Prevent duplicate if already in visible stack
         if (prev.some((t) => t.title === title && t.message === message)) {
           return prev;
         }
@@ -130,68 +143,50 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={contextValue}>
       {children}
 
-      {/* Floating Toast Container */}
+      {/* Floating Toast Container — NusaPanel bottom-right stack */}
       <div
         aria-live="polite"
-        className="fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+        className="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 w-[calc(100vw-2rem)] max-w-sm pointer-events-none"
       >
-        {toasts.map((item) => (
-          <div
-            key={item.id}
-            role="status"
-            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-2xl border shadow-xl backdrop-blur-md transition-all duration-300 animate-in slide-in-from-top-4 fade-in ${
-              item.type === "success"
-                ? "bg-white/95 border-emerald-200 text-slate-800 shadow-emerald-500/10"
-                : item.type === "error"
-                ? "bg-white/95 border-rose-200 text-slate-800 shadow-rose-500/10"
-                : item.type === "warning"
-                ? "bg-white/95 border-amber-200 text-slate-800 shadow-amber-500/10"
-                : "bg-white/95 border-blue-200 text-slate-800 shadow-blue-500/10"
-            }`}
-          >
-            <div className="flex-shrink-0 mt-0.5">
-              {item.type === "success" && (
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
-                  <CheckCircle2 className="w-5 h-5" />
+        {toasts.map((item) => {
+          const accent = TOAST_COLORS[item.type] || TOAST_COLORS.info;
+          return (
+            <div key={item.id} role="status" className="adm-toast-item w-full">
+              <div className="p-3.5 flex items-start gap-2.5">
+                <span style={{ color: accent, marginTop: 1 }} className="shrink-0">
+                  <ToastIcon type={item.type} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-semibold text-[#09090b] leading-snug">
+                    {item.title}
+                  </div>
+                  {item.message && (
+                    <div className="text-[11px] text-[#71717a] mt-0.5 leading-snug break-words">
+                      {item.message}
+                    </div>
+                  )}
                 </div>
-              )}
-              {item.type === "error" && (
-                <div className="w-8 h-8 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600">
-                  <AlertCircle className="w-5 h-5" />
-                </div>
-              )}
-              {item.type === "warning" && (
-                <div className="w-8 h-8 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
-                  <AlertTriangle className="w-5 h-5" />
-                </div>
-              )}
-              {item.type === "info" && (
-                <div className="w-8 h-8 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
-                  <Info className="w-5 h-5" />
-                </div>
-              )}
+                <button
+                  onClick={() => removeToast(item.id)}
+                  className="-mt-1 -mr-1 p-1 rounded-md text-[#71717a] hover:text-[#09090b] hover:bg-[#f4f4f5] transition-colors cursor-pointer"
+                  title="Tutup notifikasi"
+                  aria-label="Tutup notifikasi"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="h-0.5 bg-[#f4f4f5]">
+                <div
+                  className="adm-toast-bar"
+                  style={{
+                    background: accent,
+                    animationDuration: `${Math.max(1, (item.duration || 4500) / 1000)}s`,
+                  }}
+                />
+              </div>
             </div>
-
-            <div className="flex-1 min-w-0 pr-1">
-              <h4 className="text-xs font-bold text-slate-900 leading-tight">
-                {item.title}
-              </h4>
-              {item.message && (
-                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed break-words">
-                  {item.message}
-                </p>
-              )}
-            </div>
-
-            <button
-              onClick={() => removeToast(item.id)}
-              className="flex-shrink-0 -mr-1 -mt-1 p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-              title="Tutup notifikasi"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import {
   Coins,
   Key,
@@ -150,378 +151,245 @@ export default function AdminCryptomusSetupPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-200">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shadow-xs">
-            <Coins className="w-5 h-5" />
+    <div className="adm-formpage">
+      <div className="adm-pagehead">
+        <div>
+          <div className="adm-breadcrumb">
+            <Link href="/admin/cryptomus/history">Cryptomus</Link>
+            <span>/</span>
+            <span className="adm-breadcrumb__current">Setup</span>
           </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-              Kredensial Gateway
-            </h1>
-          </div>
+          <h1 className="adm-pagehead__title">Kredensial Gateway</h1>
+          <p className="adm-pagehead__sub">Atur koneksi payment gateway Cryptomus, webhook, kurs, dan batas deposit.</p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
-              isActive
-                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                : "bg-slate-100 text-slate-600 border border-slate-200"
-            }`}
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                isActive ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
-              }`}
-            />
+        <div className="adm-pagehead__actions">
+          <span className={`adm-beacon${isActive ? "" : " adm-beacon--bad"}`}>
             {isActive ? "Gateway Aktif" : "Gateway Non-Aktif"}
           </span>
-
-          <span
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold ${
-              isTestMode
-                ? "bg-amber-50 text-amber-700 border border-amber-200"
-                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-            }`}
-          >
+          <span className={`adm-beacon${isTestMode ? " adm-beacon--warn" : ""}`}>
             {isTestMode ? "Sandbox (Test)" : "Live (Production)"}
           </span>
         </div>
       </div>
 
       {isLoading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-xs">
-          <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mx-auto mb-3" />
-          <p className="text-sm font-semibold text-slate-600">Memuat konfigurasi Cryptomus...</p>
+        <div className="adm-formcard">
+          <div className="adm-loading">
+            <Loader2 className="w-6 h-6 animate-spin" />
+            <p>Memuat konfigurasi Cryptomus...</p>
+          </div>
         </div>
       ) : (
-        <form onSubmit={handleSave} className="space-y-6">
-          {/* 1. Status & Mode Operasional */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
-            <h3 className="font-bold text-slate-900 text-sm pb-3 border-b border-slate-100 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Status & Mode Operasional</span>
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Toggle Aktif */}
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
-                <div>
-                  <label className="text-sm font-bold text-slate-900 block cursor-pointer">
-                    Aktifkan Pembayaran Cryptomus
-                  </label>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Izinkan member melakukan deposit otomatis menggunakan mata uang kripto
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer ml-4">
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-                </label>
+        <form onSubmit={handleSave} className="adm-formpage">
+          <div className="adm-formcard">
+            <div className="adm-formcard__head">
+              <div>
+                <h2 className="adm-formcard__title"><ShieldCheck /><span>Status &amp; Mode Operasional</span></h2>
+                <p className="adm-formcard__sub">Kendalikan aktifnya pembayaran kripto dan lingkungan uji coba.</p>
               </div>
-
-              {/* Toggle Sandbox / Live */}
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
-                <div>
-                  <label className="text-sm font-bold text-slate-900 block cursor-pointer">
-                    Mode Sandbox (Test Payment)
+            </div>
+            <div className="adm-formcard__body">
+              <div className="adm-grid-2">
+                <div className="adm-notice adm-notice--split">
+                  <div>
+                    <b>Aktifkan Pembayaran Cryptomus</b>
+                    <span>Izinkan member melakukan deposit otomatis menggunakan mata uang kripto.</span>
+                  </div>
+                  <label className="adm-switch">
+                    <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+                    <span className="adm-switch__track"><span className="adm-switch__thumb" /></span>
                   </label>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Gunakan lingkungan uji coba Cryptomus sebelum beralih ke transaksi nyata
-                  </p>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer ml-4">
-                  <input
-                    type="checkbox"
-                    checked={isTestMode}
-                    onChange={(e) => setIsTestMode(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
-                </label>
+                <div className="adm-notice adm-notice--split">
+                  <div>
+                    <b>Mode Sandbox (Test Payment)</b>
+                    <span>Gunakan lingkungan uji coba sebelum beralih ke transaksi nyata.</span>
+                  </div>
+                  <label className="adm-switch">
+                    <input type="checkbox" checked={isTestMode} onChange={(e) => setIsTestMode(e.target.checked)} />
+                    <span className="adm-switch__track"><span className="adm-switch__thumb" /></span>
+                  </label>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* 2. Kredensial API Cryptomus */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
-            <h3 className="font-bold text-slate-900 text-sm pb-3 border-b border-slate-100 flex items-center gap-2">
-              <Key className="w-4 h-4 text-emerald-600" />
-              <span>Kredensial API Cryptomus</span>
-            </h3>
-
-            <div className="space-y-4">
-              {/* Merchant ID */}
+          <div className="adm-formcard">
+            <div className="adm-formcard__head">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-                  <span>Merchant ID (UUID)</span>
-                  <span className="text-[11px] font-normal text-slate-400">
-                    Didapat dari dashboard Cryptomus &gt; Settings
-                  </span>
-                </label>
+                <h2 className="adm-formcard__title"><Key /><span>Kredensial API Cryptomus</span></h2>
+                <p className="adm-formcard__sub">Dapatkan Merchant ID dan API key dari dashboard Cryptomus &gt; Settings.</p>
+              </div>
+            </div>
+            <div className="adm-formcard__body">
+              <div>
+                <label className="adm-label">Merchant ID (UUID)</label>
                 <input
                   type="text"
                   value={merchantId}
                   onChange={(e) => setMerchantId(e.target.value)}
                   placeholder="Contoh: a8f7c9e0-1234-5678-9abc-def012345678"
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
+                  className="adm-input is-mono"
                 />
+                <p className="adm-hint">Didapat dari dashboard Cryptomus &gt; Settings.</p>
               </div>
 
-              {/* Payment API Key */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-                  <span>Payment API Key</span>
-                  <span className="text-[11px] font-normal text-slate-400">
-                    Digunakan untuk membuat invoice & verifikasi signature IPN
-                  </span>
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPaymentKey ? "text" : "password"}
-                    value={paymentKey}
-                    onChange={(e) => setPaymentKey(e.target.value)}
-                    placeholder="Masukkan kunci API Payment Cryptomus"
-                    className="w-full pr-10 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPaymentKey(!showPaymentKey)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-                  >
-                    {showPaymentKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+              <div className="adm-grid-2">
+                <div>
+                  <label className="adm-label">Payment API Key</label>
+                  <div className="adm-input-wrap">
+                    <input
+                      type={showPaymentKey ? "text" : "password"}
+                      value={paymentKey}
+                      onChange={(e) => setPaymentKey(e.target.value)}
+                      placeholder="Masukkan kunci API Payment Cryptomus"
+                      className="adm-input is-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPaymentKey(!showPaymentKey)}
+                      className="adm-input-wrap__btn"
+                      aria-label={showPaymentKey ? "Sembunyikan Payment API Key" : "Tampilkan Payment API Key"}
+                    >
+                      {showPaymentKey ? <EyeOff /> : <Eye />}
+                    </button>
+                  </div>
+                  <p className="adm-hint">Digunakan untuk membuat invoice &amp; verifikasi signature IPN.</p>
                 </div>
-              </div>
 
-              {/* Payout API Key */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-                  <span>Payout API Key (Opsional)</span>
-                  <span className="text-[11px] font-normal text-slate-400">
-                    Diperlukan jika mengaktifkan fitur penarikan/refund otomatis
-                  </span>
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPayoutKey ? "text" : "password"}
-                    value={payoutKey}
-                    onChange={(e) => setPayoutKey(e.target.value)}
-                    placeholder="Masukkan kunci API Payout Cryptomus (opsional)"
-                    className="w-full pr-10 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPayoutKey(!showPayoutKey)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-                  >
-                    {showPayoutKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                <div>
+                  <label className="adm-label">Payout API Key (Opsional)</label>
+                  <div className="adm-input-wrap">
+                    <input
+                      type={showPayoutKey ? "text" : "password"}
+                      value={payoutKey}
+                      onChange={(e) => setPayoutKey(e.target.value)}
+                      placeholder="Masukkan kunci API Payout Cryptomus"
+                      className="adm-input is-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPayoutKey(!showPayoutKey)}
+                      className="adm-input-wrap__btn"
+                      aria-label={showPayoutKey ? "Sembunyikan Payout API Key" : "Tampilkan Payout API Key"}
+                    >
+                      {showPayoutKey ? <EyeOff /> : <Eye />}
+                    </button>
+                  </div>
+                  <p className="adm-hint">Diperlukan jika mengaktifkan fitur penarikan/refund otomatis.</p>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 3. URL Webhook Callback & Redirect */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
-            <h3 className="font-bold text-slate-900 text-sm pb-3 border-b border-slate-100 flex items-center gap-2">
-              <Globe className="w-4 h-4 text-emerald-600" />
-              <span>Integrasi Webhook Callback & Pengalihan</span>
-            </h3>
-
-            <div className="grid grid-cols-1 gap-4">
-              {/* Webhook Callback URL */}
+          <div className="adm-formcard">
+            <div className="adm-formcard__head">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                <h2 className="adm-formcard__title"><Globe /><span>Integrasi Webhook Callback &amp; Pengalihan</span></h2>
+                <p className="adm-formcard__sub">Daftarkan URL webhook di dashboard Cryptomus untuk notifikasi status pembayaran.</p>
+              </div>
+            </div>
+            <div className="adm-formcard__body">
+              <div>
+                <div className="adm-label flex items-center justify-between gap-2">
                   <span>Webhook Callback URL (IPN)</span>
-                  <span className="text-[11px] text-amber-600 font-medium">
-                    Wajib didaftarkan di dashboard Cryptomus
-                  </span>
-                </label>
+                  <span className="text-[11px] font-medium text-amber-700">Wajib didaftarkan di dashboard Cryptomus</span>
+                </div>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
                     value={webhookUrl}
                     onChange={(e) => setWebhookUrl(e.target.value)}
                     placeholder="https://domain.com/api/payment/cryptomus/webhook"
-                    className="flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
+                    className="adm-input is-mono flex-1"
                   />
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(webhookUrl, "webhook")}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
-                  >
-                    {copiedWebhook ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                  <button type="button" onClick={() => handleCopy(webhookUrl, "webhook")} className="adm-btn adm-btn--sm shrink-0">
+                    {copiedWebhook ? <Check /> : <Copy />}
                     <span>{copiedWebhook ? "Tersalin" : "Salin"}</span>
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Cryptomus akan mengirimkan notifikasi status pembayaran (paid, expired, failed) ke URL ini.
-                </p>
+                <p className="adm-hint">Cryptomus akan mengirimkan notifikasi status pembayaran (paid, expired, failed) ke URL ini.</p>
               </div>
 
-              {/* Return / Redirect URL */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Return / Success Redirect URL
-                </label>
+                <label className="adm-label">Return / Success Redirect URL</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
                     value={returnUrl}
                     onChange={(e) => setReturnUrl(e.target.value)}
                     placeholder="https://domain.com/member/history/deposit"
-                    className="flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
+                    className="adm-input is-mono flex-1"
                   />
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(returnUrl, "return")}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
-                  >
-                    {copiedReturn ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                  <button type="button" onClick={() => handleCopy(returnUrl, "return")} className="adm-btn adm-btn--sm shrink-0">
+                    {copiedReturn ? <Check /> : <Copy />}
                     <span>{copiedReturn ? "Tersalin" : "Salin"}</span>
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Halaman tujuan member setelah menyelesaikan pembayaran di checkout Cryptomus.
-                </p>
+                <p className="adm-hint">Halaman tujuan member setelah menyelesaikan pembayaran di checkout Cryptomus.</p>
               </div>
             </div>
           </div>
 
-          {/* 4. Mata Uang, Kurs & Batasan Deposit */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
-            <h3 className="font-bold text-slate-900 text-sm pb-3 border-b border-slate-100 flex items-center gap-2">
-              <DollarSign className="w-4 h-4 text-emerald-600" />
-              <span>Mata Uang, Kurs Konversi & Batasan Nominal</span>
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Base Currency */}
+          <div className="adm-formcard">
+            <div className="adm-formcard__head">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Mata Uang Faktur
-                </label>
-                <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-bold focus:bg-white focus:border-emerald-500 focus:outline-none transition-all cursor-pointer"
-                >
-                  <option value="USD">USD (United States Dollar)</option>
-                  <option value="USDT">USDT (Tether USD)</option>
-                  <option value="EUR">EUR (Euro)</option>
-                </select>
-              </div>
-
-              {/* Rate USD */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Kurs Konversi (1 {currency} = Saldo)
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  value={rateUsd}
-                  onChange={(e) => setRateUsd(e.target.value)}
-                  required
-                  placeholder="16000"
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-semibold focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
-                />
-              </div>
-
-              {/* Minimal Deposit */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Minimal Deposit ({currency})
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  value={minDeposit}
-                  onChange={(e) => setMinDeposit(e.target.value)}
-                  required
-                  placeholder="5"
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-semibold focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
-                />
-              </div>
-
-              {/* Maksimal Deposit */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Maksimal Deposit ({currency})
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  value={maxDeposit}
-                  onChange={(e) => setMaxDeposit(e.target.value)}
-                  required
-                  placeholder="5000"
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-semibold focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
-                />
+                <h2 className="adm-formcard__title"><DollarSign /><span>Mata Uang, Kurs Konversi &amp; Batasan Nominal</span></h2>
+                <p className="adm-formcard__sub">Atur mata uang faktur, kurs saldo, batas deposit, dan biaya admin.</p>
               </div>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              {/* Biaya Admin / Fee % */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                  <Percent className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Biaya Admin / Fee Markup (%)</span>
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={feePercent}
-                  onChange={(e) => setFeePercent(e.target.value)}
-                  placeholder="0"
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-semibold focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
-                />
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Masukkan nilai 0 jika tidak mengenakan biaya admin tambahan kepada pengguna.
-                </p>
+            <div className="adm-formcard__body">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label className="adm-label">Mata Uang Faktur</label>
+                  <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="adm-select">
+                    <option value="USD">USD (United States Dollar)</option>
+                    <option value="USDT">USDT (Tether USD)</option>
+                    <option value="EUR">EUR (Euro)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="adm-label">Kurs Konversi (1 {currency} = Saldo)</label>
+                  <input type="number" step="any" value={rateUsd} onChange={(e) => setRateUsd(e.target.value)} required placeholder="16000" className="adm-input" />
+                </div>
+                <div>
+                  <label className="adm-label">Minimal Deposit ({currency})</label>
+                  <input type="number" step="any" value={minDeposit} onChange={(e) => setMinDeposit(e.target.value)} required placeholder="5" className="adm-input" />
+                </div>
+                <div>
+                  <label className="adm-label">Maksimal Deposit ({currency})</label>
+                  <input type="number" step="any" value={maxDeposit} onChange={(e) => setMaxDeposit(e.target.value)} required placeholder="5000" className="adm-input" />
+                </div>
               </div>
 
-              {/* Estimasi Kalkulasi Contoh */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-center text-xs text-slate-600">
-                <span className="font-bold text-slate-800 mb-1">Simulasi Deposit:</span>
-                <span>
-                  Deposit <strong>10 {currency}</strong> = Saldo Masuk:{" "}
-                  <strong className="text-emerald-600">
-                    Rp {(10 * Number(rateUsd || 16000)).toLocaleString("id-ID")}
-                  </strong>
-                </span>
+              <div className="adm-grid-2">
+                <div>
+                  <label className="adm-label flex items-center gap-1.5">
+                    <Percent className="w-3.5 h-3.5" />
+                    <span>Biaya Admin / Fee Markup (%)</span>
+                  </label>
+                  <input type="number" step="0.01" value={feePercent} onChange={(e) => setFeePercent(e.target.value)} placeholder="0" className="adm-input" />
+                  <p className="adm-hint">Masukkan nilai 0 jika tidak mengenakan biaya admin tambahan kepada pengguna.</p>
+                </div>
+                <div className="adm-notice adm-notice--info">
+                  <div>
+                    <b>Simulasi Deposit</b>
+                    Deposit <strong>10 {currency}</strong> = Saldo Masuk:{" "}
+                    <strong>Rp {(10 * Number(rateUsd || 16000)).toLocaleString("id-ID")}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="adm-formcard__foot">
+                <button type="submit" disabled={isSaving} className="adm-btn adm-btn--primary">
+                  {isSaving ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /><span>Menyimpan...</span></>
+                  ) : (
+                    <><Save className="w-4 h-4" /><span>Simpan Konfigurasi</span></>
+                  )}
+                </button>
               </div>
             </div>
-          </div>
-
-          {/* Submit Button Bar */}
-          <div className="flex items-center justify-end gap-3 pt-3">
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-emerald-600/20 disabled:opacity-50 cursor-pointer"
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Menyimpan...</span>
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  <span>Simpan Konfigurasi</span>
-                </>
-              )}
-            </button>
           </div>
         </form>
       )}

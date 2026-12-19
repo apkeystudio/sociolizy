@@ -296,177 +296,66 @@ export default function AdminFinancialReportPage() {
 
   return (
     <div className="space-y-6 pb-12 print:space-y-4 print:pb-0">
-      {/* 1. Header & Executive Filter Toolbar */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs print:shadow-none print:border-none print:p-0">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 shrink-0">
-              <BarChart3 className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  Laporan &amp; Pembukuan Keuangan
-                </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Real-Time
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Rekapitulasi omzet, beban modal (HPP API), laba bersih, arus kas deposit, dan rekonsiliasi vendor.
-                {data?.dateRange && (
-                  <span className="inline-block font-semibold text-slate-700 ml-1">
-                    Periode: {data.dateRange.startLabel} &ndash; {data.dateRange.endLabel}
-                  </span>
-                )}
-              </p>
-            </div>
+      {/* 1. Page Header */}
+      <div className="adm-pagehead print:hidden">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="adm-pagehead__title">Laporan &amp; Pembukuan Keuangan</h1>
+            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+              Real-Time
+            </span>
           </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <button
-              onClick={() => fetchReport()}
-              disabled={isLoading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors shadow-2xs cursor-pointer disabled:opacity-60"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isLoading ? "animate-spin text-emerald-600" : ""}`} />
-              <span>Refresh</span>
-            </button>
-
-            <button
-              onClick={() => handleExportCSV("csv_summary")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 border border-slate-200 transition-colors shadow-2xs cursor-pointer"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Export Rekap CSV</span>
-            </button>
-
-            <button
-              onClick={() => handleExportCSV("csv_orders")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-sky-50 hover:text-sky-700 hover:border-sky-200 border border-slate-200 transition-colors shadow-2xs cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 text-sky-600" />
-              <span>Export Jurnal CSV</span>
-            </button>
-
-            <button
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 transition-colors shadow-2xs cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5 text-slate-500" />
-              <span>Cetak Laporan</span>
-            </button>
-          </div>
+          <p className="adm-pagehead__sub">
+            Rekapitulasi omzet, beban modal (HPP API), laba bersih, arus kas deposit, dan rekonsiliasi vendor.
+            {data?.dateRange && (
+              <span className="ml-1 font-medium text-zinc-700">
+                Periode: {data.dateRange.startLabel} &ndash; {data.dateRange.endLabel}
+              </span>
+            )}
+          </p>
         </div>
 
-        {/* Filter Controls Row */}
-        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-4 print:hidden">
-          {/* Quick Period Buttons */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: "today", label: "Hari Ini" },
-              { id: "yesterday", label: "Kemarin" },
-              { id: "7d", label: "7 Hari" },
-              { id: "30d", label: "30 Hari" },
-              { id: "this_month", label: "Bulan Ini" },
-              { id: "last_month", label: "Bulan Lalu" },
-              { id: "this_year", label: "Tahun Ini" },
-              { id: "custom", label: "Kustom" },
-            ].map((p) => {
-              const active = period === p.id;
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => {
-                    setPeriod(p.id);
-                    setLedgerPage(1);
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs ${
-                    active
-                      ? "bg-slate-900 text-white shadow-slate-900/10 scale-[1.02]"
-                      : "bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200/80"
-                  }`}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Secondary Filters: Server Node & Status */}
-          <div className="flex flex-wrap items-center gap-3">
-            {period === "custom" && (
-              <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-200">
-                <input
-                  type="date"
-                  value={customStart}
-                  onChange={(e) => setCustomStart(e.target.value)}
-                  className="px-2 py-1 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-emerald-500 font-medium"
-                />
-                <span className="text-xs text-slate-400 font-bold">&ndash;</span>
-                <input
-                  type="date"
-                  value={customEnd}
-                  onChange={(e) => setCustomEnd(e.target.value)}
-                  className="px-2 py-1 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-emerald-500 font-medium"
-                />
-                <button
-                  onClick={() => fetchReport()}
-                  className="px-2.5 py-1 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors cursor-pointer"
-                >
-                  Terapkan
-                </button>
-              </div>
-            )}
-
-            {/* Server Node Selection */}
-            <div className="flex items-center gap-1.5">
-              <Server className="w-3.5 h-3.5 text-slate-400" />
-              <select
-                value={serverNode}
-                onChange={(e) => {
-                  setServerNode(e.target.value);
-                  setLedgerPage(1);
-                }}
-                className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:border-slate-300 focus:outline-none focus:border-emerald-500 cursor-pointer shadow-2xs"
-              >
-                <option value="ALL">Semua Node (Cluster Multi-Region)</option>
-                <option value="SG_1">Node SG_1 (Singapura 1)</option>
-                <option value="SG_2">Node SG_2 (Singapura 2)</option>
-                <option value="DC_1">Node DC_1 (Washington DC 1)</option>
-                <option value="DC_2">Node DC_2 (Washington DC 2)</option>
-                <option value="JP_1">Node JP_1 (Tokyo Japan 1)</option>
-              </select>
-            </div>
-
-            {/* Status Filter */}
-            <div className="flex items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5 text-slate-400" />
-              <select
-                value={orderStatus}
-                onChange={(e) => {
-                  setOrderStatus(e.target.value);
-                  setLedgerPage(1);
-                }}
-                className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:border-slate-300 focus:outline-none focus:border-emerald-500 cursor-pointer shadow-2xs"
-              >
-                <option value="ALL">Semua Status Order</option>
-                <option value="Completed">Completed (Selesai)</option>
-                <option value="Processing">Processing (Diproses)</option>
-                <option value="In progress">In Progress (Berjalan)</option>
-                <option value="Pending">Pending (Menunggu)</option>
-                <option value="Partial">Partial (Parsial)</option>
-                <option value="Canceled">Canceled (Batal)</option>
-              </select>
-            </div>
-          </div>
+        <div className="adm-pagehead__actions">
+          <button
+            type="button"
+            onClick={() => fetchReport()}
+            disabled={isLoading}
+            className="adm-btn adm-btn--sm adm-btn--icon"
+            title="Refresh laporan"
+            aria-label="Refresh laporan"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExportCSV("csv_summary")}
+            className="adm-btn adm-btn--sm"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>Rekap CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExportCSV("csv_orders")}
+            className="adm-btn adm-btn--sm"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Jurnal CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="adm-btn adm-btn--sm"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Cetak</span>
+          </button>
         </div>
       </div>
 
       {/* Error Notice */}
       {errorMsg && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between">
+        <div className="adm-notice adm-notice--danger items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{errorMsg}</span>
@@ -480,45 +369,35 @@ export default function AdminFinancialReportPage() {
         </div>
       )}
 
-      {/* 2. Executive KPI Cards (Ringkasan Keuangan Utama) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        {/* Card 1: Omzet Penjualan */}
-        <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-blue-200 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Omzet Penjualan
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <DollarSign className="w-4 h-4" />
-            </div>
+      {/* 2. Executive KPI Cards */}
+      <div className="adm-figures adm-figures--5">
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Omzet Penjualan</p>
+            <span className="adm-figure__icon"><DollarSign /></span>
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-2 font-mono tracking-tight">
+          <div className="adm-figure__value">
             {data ? formatUSD(data.summary.totalOmset) : "..."}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
+          <div className="adm-figure__meta">
             <span>{data ? data.summary.totalOrders.toLocaleString() : "0"} Pesanan</span>
-            <span className="font-semibold text-slate-700">
+            <span className="font-medium text-zinc-700">
               AOV: {data ? formatUSD(data.summary.avgOrderValue) : "$0.00"}
             </span>
           </div>
         </div>
 
-        {/* Card 2: Modal HPP API */}
-        <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-amber-200 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Beban Modal (HPP)
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <CreditCard className="w-4 h-4" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Beban Modal (HPP)</p>
+            <span className="adm-figure__icon"><CreditCard /></span>
           </div>
-          <div className="text-2xl font-black text-amber-600 mt-2 font-mono tracking-tight">
+          <div className="adm-figure__value text-amber-700">
             {data ? formatUSD(data.summary.totalModal) : "..."}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
+          <div className="adm-figure__meta">
             <span>Biaya API Supplier</span>
-            <span className="font-bold text-amber-700">
+            <span className="font-medium text-amber-700">
               {data && data.summary.totalOmset > 0
                 ? `${((data.summary.totalModal / data.summary.totalOmset) * 100).toFixed(1)}% Omzet`
                 : "0%"}
@@ -526,62 +405,47 @@ export default function AdminFinancialReportPage() {
           </div>
         </div>
 
-        {/* Card 3: Laba Bersih / Gross Profit */}
-        <div className="p-5 rounded-3xl bg-white border border-emerald-200/80 shadow-xs hover:border-emerald-300 transition-colors bg-gradient-to-br from-white to-emerald-50/20">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
-              Laba Bersih SMM
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Laba Bersih SMM</p>
+            <span className="adm-figure__icon"><Sparkles /></span>
           </div>
-          <div className="text-2xl font-black text-emerald-600 mt-2 font-mono tracking-tight">
+          <div className="adm-figure__value text-emerald-700">
             {data ? formatUSD(data.summary.totalProfit) : "..."}
           </div>
-          <div className="text-[11px] text-emerald-700 font-semibold mt-1 flex items-center justify-between">
+          <div className="adm-figure__meta">
             <span>Margin: {data ? `${data.summary.profitMargin}%` : "0%"}</span>
             <span>Avg: {data ? formatUSD(data.summary.avgProfitPerOrder) : "$0.00"}/ord</span>
           </div>
         </div>
 
-        {/* Card 4: Deposit Masuk */}
-        <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-sky-200 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Arus Kas Deposit
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-              <ArrowDownToLine className="w-4 h-4" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Arus Kas Deposit</p>
+            <span className="adm-figure__icon"><ArrowDownToLine /></span>
           </div>
-          <div className="text-2xl font-black text-sky-600 mt-2 font-mono tracking-tight">
+          <div className="adm-figure__value">
             {data ? formatUSD(data.summary.totalDepositsVolume) : "..."}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
+          <div className="adm-figure__meta">
             <span>{data ? `${data.summary.totalDepositsCount} Deposit Lunas` : "0 Lunas"}</span>
-            <span className="font-semibold text-slate-700">
+            <span className="font-medium text-zinc-700">
               Net: {data ? formatUSD(data.summary.netOperatingCashflow) : "$0.00"}
             </span>
           </div>
         </div>
 
-        {/* Card 5: Likuiditas & Float Neraca */}
-        <div className="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-purple-200 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Bantalan Likuiditas
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-              <Scale className="w-4 h-4" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Bantalan Likuiditas</p>
+            <span className="adm-figure__icon"><Scale /></span>
           </div>
-          <div className="text-2xl font-black text-purple-700 mt-2 font-mono tracking-tight">
+          <div className="adm-figure__value">
             {data ? formatUSD(data.summary.totalProviderBalance) : "..."}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
+          <div className="adm-figure__meta">
             <span>Saldo Member:</span>
-            <span className="font-semibold text-slate-700">
+            <span className="font-medium text-zinc-700">
               {data ? formatUSD(data.summary.userTotalBalance) : "$0.00"}
             </span>
           </div>
@@ -589,20 +453,21 @@ export default function AdminFinancialReportPage() {
       </div>
 
       {/* 3. Interactive Multi-Metric SVG Financial Trend Visualizer */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+      <section className="adm-panel" aria-label="Tren Finansial Harian">
+        <div className="adm-panel__head">
           <div>
-            <h3 className="font-black text-slate-900 text-sm tracking-tight flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-emerald-600" />
+            <h2>
+              <TrendingUp />
               <span>Tren Finansial Harian (Omzet, Modal, Laba, Deposit)</span>
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            </h2>
+            <p className="adm-panel__sub">
               Visualisasi pergerakan volume keuangan harian sepanjang periode terpilih.
             </p>
           </div>
 
           {/* Series Toggle Selector */}
-          <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200/80 self-start sm:self-auto text-xs">
+          <div className="adm-panel__tools">
+            <div className="flex items-center gap-1 rounded-lg border border-[#e4e4e7] bg-zinc-100 p-1 text-xs">
             {[
               { id: "all", label: "Semua Metrik" },
               { id: "omset", label: "Omzet" },
@@ -613,47 +478,49 @@ export default function AdminFinancialReportPage() {
               <button
                 key={s.id}
                 onClick={() => setChartSeries(s.id as any)}
-                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
                   chartSeries === s.id
-                    ? "bg-white text-slate-900 shadow-2xs border border-slate-200"
-                    : "text-slate-500 hover:text-slate-900"
+                    ? "bg-white text-zinc-900 shadow-xs border border-[#e4e4e7]"
+                    : "text-zinc-500 hover:text-zinc-900 border border-transparent"
                 }`}
               >
                 {s.label}
               </button>
             ))}
+            </div>
           </div>
         </div>
 
+        <div className="adm-panel__body">
         {/* SVG Chart Canvas */}
-        <div className="relative bg-slate-50/50 rounded-2xl border border-slate-200/70 p-4 overflow-hidden">
+        <div className="relative bg-[#fafafa] rounded-xl border border-[#e4e4e7] p-4 overflow-hidden">
           {/* Hover Tooltip Popup */}
           {hoveredPointIndex !== null && chartPoints[hoveredPointIndex] && (
-            <div className="absolute top-3 right-4 z-20 bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl rounded-2xl p-3 text-xs pointer-events-none min-w-[200px] animate-in fade-in duration-100">
-              <div className="font-bold text-slate-800 border-b border-slate-100 pb-1 mb-2 flex items-center justify-between">
+            <div className="absolute top-3 right-4 z-20 bg-white border border-[#e4e4e7] shadow-lg rounded-xl p-3 text-xs pointer-events-none min-w-[200px] animate-in fade-in duration-100">
+              <div className="font-bold text-zinc-800 border-b border-[#f0f0f2] pb-1 mb-2 flex items-center justify-between">
                 <span>{chartPoints[hoveredPointIndex].label}</span>
-                <span className="text-[10px] uppercase font-bold text-slate-400">
+                <span className="text-[10px] uppercase font-bold text-zinc-400">
                   {chartPoints[hoveredPointIndex].dayName}
                 </span>
               </div>
               <div className="space-y-1.5 font-mono">
-                <div className="flex items-center justify-between text-blue-700 font-bold">
-                  <span className="font-sans text-slate-500 font-normal">Omzet:</span>
+                <div className="flex items-center justify-between text-[#09090b] font-bold">
+                  <span className="font-sans text-zinc-500 font-normal">Omzet:</span>
                   <span>{formatUSD(chartPoints[hoveredPointIndex].omset)}</span>
                 </div>
                 <div className="flex items-center justify-between text-amber-700 font-bold">
-                  <span className="font-sans text-slate-500 font-normal">Modal (HPP):</span>
+                  <span className="font-sans text-zinc-500 font-normal">Modal (HPP):</span>
                   <span>{formatUSD(chartPoints[hoveredPointIndex].modal)}</span>
                 </div>
                 <div className="flex items-center justify-between text-emerald-700 font-bold">
-                  <span className="font-sans text-slate-500 font-normal">Laba Bersih:</span>
+                  <span className="font-sans text-zinc-500 font-normal">Laba Bersih:</span>
                   <span>{formatUSD(chartPoints[hoveredPointIndex].profit)}</span>
                 </div>
-                <div className="flex items-center justify-between text-sky-700 font-bold border-t border-slate-100 pt-1">
-                  <span className="font-sans text-slate-500 font-normal">Deposit:</span>
+                <div className="flex items-center justify-between text-[#52525b] font-bold border-t border-[#f0f0f2] pt-1">
+                  <span className="font-sans text-zinc-500 font-normal">Deposit:</span>
                   <span>{formatUSD(chartPoints[hoveredPointIndex].depositsVolume)}</span>
                 </div>
-                <div className="text-[10px] font-sans text-slate-400 pt-1 flex items-center justify-between">
+                <div className="text-[10px] font-sans text-zinc-400 pt-1 flex items-center justify-between">
                   <span>Pesanan: {chartPoints[hoveredPointIndex].ordersCount}</span>
                   <span>Margin: {chartPoints[hoveredPointIndex].marginPercent}%</span>
                 </div>
@@ -672,20 +539,20 @@ export default function AdminFinancialReportPage() {
                 <defs>
                   {/* Gradients */}
                   <linearGradient id="gradOmset" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="#09090b" stopOpacity="0.18" />
+                    <stop offset="100%" stopColor="#09090b" stopOpacity="0.0" />
                   </linearGradient>
                   <linearGradient id="gradProfit" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#10b981" stopOpacity="0.3" />
                     <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
                   </linearGradient>
                   <linearGradient id="gradModal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.2" />
-                    <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="#71717a" stopOpacity="0.14" />
+                    <stop offset="100%" stopColor="#71717a" stopOpacity="0.0" />
                   </linearGradient>
                   <linearGradient id="gradDeposit" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="#52525b" stopOpacity="0.14" />
+                    <stop offset="100%" stopColor="#52525b" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
 
@@ -699,7 +566,7 @@ export default function AdminFinancialReportPage() {
                       y1={y}
                       x2="1000"
                       y2={y}
-                      stroke="#e2e8f0"
+                      stroke="#e4e4e7"
                       strokeDasharray="4 4"
                       strokeWidth="1"
                     />
@@ -745,7 +612,7 @@ export default function AdminFinancialReportPage() {
                           <path
                             d={makePath(omsetCoords)}
                             fill="none"
-                            stroke="#3b82f6"
+                            stroke="#09090b"
                             strokeWidth="2.5"
                             strokeLinecap="round"
                           />
@@ -762,7 +629,7 @@ export default function AdminFinancialReportPage() {
                           <path
                             d={makePath(modalCoords)}
                             fill="none"
-                            stroke="#f59e0b"
+                            stroke="#71717a"
                             strokeWidth="2"
                             strokeDasharray="3 3"
                             strokeLinecap="round"
@@ -797,7 +664,7 @@ export default function AdminFinancialReportPage() {
                           <path
                             d={makePath(depCoords)}
                             fill="none"
-                            stroke="#0ea5e9"
+                            stroke="#52525b"
                             strokeWidth="2"
                             strokeLinecap="round"
                           />
@@ -828,7 +695,7 @@ export default function AdminFinancialReportPage() {
                                 y1="10"
                                 x2={x}
                                 y2="220"
-                                stroke="#94a3b8"
+                                stroke="#a1a1aa"
                                 strokeWidth="1.5"
                                 strokeDasharray="2 2"
                               />
@@ -850,149 +717,259 @@ export default function AdminFinancialReportPage() {
               </svg>
             </div>
           ) : (
-            <div className="h-48 flex items-center justify-center text-slate-400 text-xs">
+            <div className="h-48 flex items-center justify-center text-zinc-400 text-xs">
               Belum ada data transaksi dalam rentang periode ini.
             </div>
           )}
 
           {/* Legend Badges */}
-          <div className="flex flex-wrap items-center justify-center gap-5 pt-3 border-t border-slate-200/60 text-xs font-semibold">
+          <div className="flex flex-wrap items-center justify-center gap-5 pt-3 border-t border-[#e4e4e7] text-xs font-semibold">
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-blue-500 shadow-xs" />
-              <span className="text-slate-700">Omzet Penjualan</span>
+              <span className="w-3 h-3 rounded-full bg-[#09090b]" />
+              <span className="text-zinc-700">Omzet Penjualan</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-amber-500 shadow-xs" />
-              <span className="text-slate-700">Modal API (HPP)</span>
+              <span className="w-3 h-3 rounded-full bg-[#71717a]" />
+              <span className="text-zinc-700">Modal API (HPP)</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-emerald-500 shadow-xs" />
-              <span className="text-slate-700">Laba Bersih</span>
+              <span className="w-3 h-3 rounded-full bg-emerald-500" />
+              <span className="text-zinc-700">Laba Bersih</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-sky-500 shadow-xs" />
-              <span className="text-slate-700">Deposit Masuk</span>
+              <span className="w-3 h-3 rounded-full bg-[#52525b]" />
+              <span className="text-zinc-700">Deposit Masuk</span>
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      </section>
 
-      {/* 4. Tab Navigation Header */}
-      <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-1 text-xs sm:text-sm font-bold">
-        {[
-          { id: "daily", label: "Rekap Pembukuan Harian", count: data?.dailyBookkeeping.length },
-          { id: "services", label: "Analisis Produk & Layanan", count: data?.services.length },
-          { id: "providers", label: "Rekonsiliasi Provider API", count: data?.providers.length },
-          { id: "cashflow", label: "Arus Kas & Neraca", count: null },
-          { id: "ledger", label: "Jurnal Transaksi Pesanan", count: data?.ledger.total },
-        ].map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`px-4 py-2.5 rounded-2xl transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
-                active
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-              }`}
-            >
-              <span>{tab.label}</span>
-              {tab.count !== null && (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                    active ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
-                  }`}
+      {/* 4. Report Table Card */}
+      <section className="adm-tablecard" aria-label="Laporan Keuangan">
+        {/* Tier 1: Header */}
+        <div className="adm-tablecard__head">
+          <div className="adm-tablecard__heading">
+            <h2 className="adm-tablecard__title">Detail Laporan Keuangan</h2>
+            {activeTab === "daily" && (
+              <span className="adm-tablecard__count">{data?.dailyBookkeeping.length ?? 0}</span>
+            )}
+            {activeTab === "services" && (
+              <span className="adm-tablecard__count">{data?.services.length ?? 0}</span>
+            )}
+            {activeTab === "providers" && (
+              <span className="adm-tablecard__count">{data?.providers.length ?? 0}</span>
+            )}
+            {activeTab === "ledger" && (
+              <span className="adm-tablecard__count">{data?.ledger.total ?? 0}</span>
+            )}
+          </div>
+        </div>
+
+        {/* Tier 2: Period Quick Actions */}
+        <div className="adm-quickbar print:hidden">
+          <div className="adm-quickbar__inner">
+            <span className="adm-quickbar__label">Periode</span>
+            {[
+              { id: "today", label: "Hari Ini" },
+              { id: "yesterday", label: "Kemarin" },
+              { id: "7d", label: "7 Hari" },
+              { id: "30d", label: "30 Hari" },
+              { id: "this_month", label: "Bulan Ini" },
+              { id: "last_month", label: "Bulan Lalu" },
+              { id: "this_year", label: "Tahun Ini" },
+              { id: "custom", label: "Kustom" },
+            ].map((p) => {
+              const active = period === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setPeriod(p.id);
+                    setLedgerPage(1);
+                  }}
+                  className={`adm-btn adm-btn--xsm ${active ? "adm-btn--primary" : ""}`}
                 >
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+                  {p.label}
+                </button>
+              );
+            })}
+
+            {period === "custom" && (
+              <div className="ml-1 flex items-center gap-1.5">
+                <input
+                  type="date"
+                  value={customStart}
+                  onChange={(e) => setCustomStart(e.target.value)}
+                  aria-label="Tanggal mulai"
+                  className="adm-input adm-input--sm w-auto"
+                />
+                <span className="text-xs font-medium text-zinc-400">&ndash;</span>
+                <input
+                  type="date"
+                  value={customEnd}
+                  onChange={(e) => setCustomEnd(e.target.value)}
+                  aria-label="Tanggal akhir"
+                  className="adm-input adm-input--sm w-auto"
+                />
+                <button
+                  type="button"
+                  onClick={() => fetchReport()}
+                  className="adm-btn adm-btn--xsm adm-btn--primary"
+                >
+                  Terapkan
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Tier 3: Tabs & Filters */}
+        <div className="adm-filterbar print:hidden">
+          <div className="adm-tabs" role="tablist" aria-label="Bagian laporan">
+            {[
+              { id: "daily", label: "Rekap Pembukuan Harian", count: data?.dailyBookkeeping.length },
+              { id: "services", label: "Analisis Produk & Layanan", count: data?.services.length },
+              { id: "providers", label: "Rekonsiliasi Provider API", count: data?.providers.length },
+              { id: "cashflow", label: "Arus Kas & Neraca", count: null },
+              { id: "ledger", label: "Jurnal Transaksi Pesanan", count: data?.ledger.total },
+            ].map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`adm-tab ${active ? "is-active" : ""}`}
+                >
+                  <span>{tab.label}</span>
+                  {tab.count !== null && tab.count !== undefined && (
+                    <span className="adm-tab__count">{tab.count}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="adm-filterbar__tools">
+            <select
+              value={serverNode}
+              onChange={(e) => {
+                setServerNode(e.target.value);
+                setLedgerPage(1);
+              }}
+              className="adm-select-sm"
+              aria-label="Filter node server"
+            >
+              <option value="ALL">Semua Node (Cluster Multi-Region)</option>
+              <option value="SG_1">Node SG_1 (Singapura 1)</option>
+              <option value="SG_2">Node SG_2 (Singapura 2)</option>
+              <option value="DC_1">Node DC_1 (Washington DC 1)</option>
+              <option value="DC_2">Node DC_2 (Washington DC 2)</option>
+              <option value="JP_1">Node JP_1 (Tokyo Japan 1)</option>
+            </select>
+
+            <select
+              value={orderStatus}
+              onChange={(e) => {
+                setOrderStatus(e.target.value);
+                setLedgerPage(1);
+              }}
+              className="adm-select-sm"
+              aria-label="Filter status order"
+            >
+              <option value="ALL">Semua Status Order</option>
+              <option value="Completed">Completed (Selesai)</option>
+              <option value="Processing">Processing (Diproses)</option>
+              <option value="In progress">In Progress (Berjalan)</option>
+              <option value="Pending">Pending (Menunggu)</option>
+              <option value="Partial">Partial (Parsial)</option>
+              <option value="Canceled">Canceled (Batal)</option>
+            </select>
+          </div>
+        </div>
 
       {/* =========================================================================
           TAB 1: REKAP PEMBUKUAN HARIAN
          ========================================================================= */}
       {activeTab === "daily" && (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+        <>
+          <div className="adm-tablecard__subhead">
             <div>
-              <h3 className="font-black text-slate-900 text-sm">
-                Rekap Buku Kas &amp; Penjualan Harian
-              </h3>
-              <p className="text-xs text-slate-500">
-                Laporan harian mencakup volume pesanan, omzet kotor, modal biaya API, laba bersih, deposit, dan tingkat kesuksesan.
-              </p>
+              <h3>Rekap Buku Kas &amp; Penjualan Harian</h3>
+              <p>Laporan harian mencakup volume pesanan, omzet kotor, modal biaya API, laba bersih, deposit, dan tingkat kesuksesan.</p>
             </div>
             <button
+              type="button"
               onClick={() => handleExportCSV("csv_summary")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:border-emerald-300 hover:text-emerald-700 transition-colors cursor-pointer self-start sm:self-auto shadow-2xs"
+              className="adm-btn adm-btn--xsm"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download CSV Rekap</span>
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100/70 border-b border-slate-200 text-slate-600 uppercase font-black text-[10px] tracking-wider">
+          <div className="adm-tablewrap">
+            <table className="adm-table">
+              <thead className="bg-zinc-100/70 border-b border-[#e4e4e7] text-zinc-600 uppercase font-black text-[10px] tracking-wider">
                 <tr>
-                  <th className="py-3 px-4">Tanggal</th>
-                  <th className="py-3 px-4 text-center">Pesanan Selesai</th>
-                  <th className="py-3 px-4 text-right">Omzet Penjualan ($)</th>
-                  <th className="py-3 px-4 text-right">Modal API ($)</th>
-                  <th className="py-3 px-4 text-right">Laba Bersih ($)</th>
-                  <th className="py-3 px-4 text-center">Margin (%)</th>
-                  <th className="py-3 px-4 text-right">Deposit Masuk ($)</th>
-                  <th className="py-3 px-4 text-right">Net Cashflow ($)</th>
-                  <th className="py-3 px-4 text-center">Success Rate</th>
+                  <th className="">Tanggal</th>
+                  <th className="text-center">Pesanan Selesai</th>
+                  <th className="text-right">Omzet Penjualan ($)</th>
+                  <th className="text-right">Modal API ($)</th>
+                  <th className="text-right">Laba Bersih ($)</th>
+                  <th className="text-center">Margin (%)</th>
+                  <th className="text-right">Deposit Masuk ($)</th>
+                  <th className="text-right">Net Cashflow ($)</th>
+                  <th className="text-center">Success Rate</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700 font-mono">
+              <tbody className="divide-y divide-[#f0f0f2] text-zinc-700 font-mono">
                 {data?.dailyBookkeeping && data.dailyBookkeeping.length > 0 ? (
                   data.dailyBookkeeping.map((row) => (
-                    <tr key={row.date} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-sans font-bold text-slate-900">
+                    <tr key={row.date} className="hover:bg-zinc-50/80 transition-colors">
+                      <td className="font-sans font-bold text-zinc-900">
                         <div className="flex items-center gap-2">
-                          <span className="w-7 text-[10px] uppercase font-bold text-slate-400">
+                          <span className="w-7 text-[10px] uppercase font-bold text-zinc-400">
                             {row.dayName}
                           </span>
                           <span>{row.label}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-center font-sans">
-                        <span className="font-bold text-slate-800">{row.ordersCount}</span>
+                      <td className="text-center font-sans">
+                        <span className="font-bold text-zinc-800">{row.ordersCount}</span>
                         {row.canceledCount > 0 && (
                           <span className="text-[10px] text-rose-500 font-semibold ml-1">
                             ({row.canceledCount} batal)
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right font-bold text-slate-900">
+                      <td className="text-right font-bold text-zinc-900">
                         {formatUSD(row.omset)}
                       </td>
-                      <td className="py-3 px-4 text-right text-amber-600 font-semibold">
+                      <td className="text-right text-amber-600 font-semibold">
                         {formatUSD(row.modal)}
                       </td>
-                      <td className="py-3 px-4 text-right font-extrabold text-emerald-600">
+                      <td className="text-right font-extrabold text-emerald-600">
                         +{formatUSD(row.profit)}
                       </td>
-                      <td className="py-3 px-4 text-center font-sans">
+                      <td className="text-center font-sans">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             row.marginPercent >= 25
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : row.marginPercent > 0
-                              ? "bg-blue-50 text-blue-700 border border-blue-200"
-                              : "bg-slate-100 text-slate-600"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200"
+                              : "bg-zinc-100 text-zinc-600"
                           }`}
                         >
                           {row.marginPercent}%
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-sky-700">
+                      <td className="text-right font-semibold text-[#52525b]">
                         {formatUSD(row.depositsVolume)}
                       </td>
                       <td
@@ -1002,8 +979,8 @@ export default function AdminFinancialReportPage() {
                       >
                         {row.netCashflow >= 0 ? `+${formatUSD(row.netCashflow)}` : formatUSD(row.netCashflow)}
                       </td>
-                      <td className="py-3 px-4 text-center font-sans">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700">
+                      <td className="text-center font-sans">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-zinc-100 text-zinc-700">
                           {row.successRate}%
                         </span>
                       </td>
@@ -1011,7 +988,7 @@ export default function AdminFinancialReportPage() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={9} className="py-8 text-center text-slate-400 font-sans">
+                    <td colSpan={9} className="text-center text-zinc-400 font-sans">
                       Tidak ada catatan pembukuan pada periode ini.
                     </td>
                   </tr>
@@ -1020,39 +997,39 @@ export default function AdminFinancialReportPage() {
 
               {/* Grand Total Footer */}
               {dailyTotals && (
-                <tfoot className="bg-slate-900 text-white font-mono font-bold text-xs border-t-2 border-slate-900">
+                <tfoot className="bg-zinc-900 text-white font-mono font-bold text-xs border-t-2 border-zinc-900">
                   <tr>
-                    <td className="py-3.5 px-4 font-sans font-black uppercase tracking-wider">
+                    <td className="font-sans font-black uppercase tracking-wider">
                       TOTAL PERIODE
                     </td>
-                    <td className="py-3.5 px-4 text-center font-sans font-black">
+                    <td className="text-center font-sans font-black">
                       {dailyTotals.ordersCount.toLocaleString()} Order
                     </td>
-                    <td className="py-3.5 px-4 text-right font-black text-blue-300">
+                    <td className="text-right font-black text-zinc-200">
                       {formatUSD(dailyTotals.omset)}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-black text-amber-300">
+                    <td className="text-right font-black text-amber-300">
                       {formatUSD(dailyTotals.modal)}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-black text-emerald-300 text-sm">
+                    <td className="text-right font-black text-emerald-300 text-sm">
                       +{formatUSD(dailyTotals.profit)}
                     </td>
-                    <td className="py-3.5 px-4 text-center font-sans">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-900/60 text-emerald-200 border border-emerald-600 font-extrabold">
+                    <td className="text-center font-sans">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-900/60 text-emerald-200 border border-zinc-900 font-extrabold">
                         {dailyTotals.omset > 0
                           ? `${((dailyTotals.profit / dailyTotals.omset) * 100).toFixed(1)}%`
                           : "0%"}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-right font-black text-sky-300">
+                    <td className="text-right font-black text-zinc-300">
                       {formatUSD(dailyTotals.depositsVolume)}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-black text-white">
+                    <td className="text-right font-black text-white">
                       {dailyTotals.netCashflow >= 0
                         ? `+${formatUSD(dailyTotals.netCashflow)}`
                         : formatUSD(dailyTotals.netCashflow)}
                     </td>
-                    <td className="py-3.5 px-4 text-center font-sans text-slate-300">
+                    <td className="text-center font-sans text-zinc-300">
                       {dailyTotals.ordersCount > 0
                         ? `${((dailyTotals.completedCount / dailyTotals.ordersCount) * 100).toFixed(1)}%`
                         : "100%"}
@@ -1062,104 +1039,100 @@ export default function AdminFinancialReportPage() {
               )}
             </table>
           </div>
-        </div>
+        </>
       )}
 
       {/* =========================================================================
           TAB 2: ANALISIS PRODUK & LAYANAN
          ========================================================================= */}
       {activeTab === "services" && (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/50">
+        <>
+          <div className="adm-tablecard__subhead">
             <div>
-              <h3 className="font-black text-slate-900 text-sm">
-                Performa Layanan &amp; Profitabilitas Produk
-              </h3>
-              <p className="text-xs text-slate-500">
-                Peringkat layanan berdasarkan perolehan laba kotor tertinggi dan margin keuntungan.
-              </p>
+              <h3>Performa Layanan &amp; Profitabilitas Produk</h3>
+              <p>Peringkat layanan berdasarkan perolehan laba kotor tertinggi dan margin keuntungan.</p>
             </div>
 
             {/* Search Service */}
-            <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className="adm-search">
+              <Search aria-hidden="true" />
               <input
                 type="text"
                 value={serviceSearch}
                 onChange={(e) => setServiceSearch(e.target.value)}
                 placeholder="Cari nama layanan / ID..."
-                className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 bg-white"
+                aria-label="Cari layanan"
               />
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100/70 border-b border-slate-200 text-slate-600 uppercase font-black text-[10px] tracking-wider">
+          <div className="adm-tablewrap">
+            <table className="adm-table">
+              <thead className="bg-zinc-100/70 border-b border-[#e4e4e7] text-zinc-600 uppercase font-black text-[10px] tracking-wider">
                 <tr>
-                  <th className="py-3 px-4">Layanan &amp; Kategori</th>
-                  <th className="py-3 px-4">Provider API</th>
-                  <th className="py-3 px-4 text-center">Jumlah Order</th>
-                  <th className="py-3 px-4 text-right">Total Omzet ($)</th>
-                  <th className="py-3 px-4 text-right">Modal API ($)</th>
-                  <th className="py-3 px-4 text-right">Laba Bersih ($)</th>
-                  <th className="py-3 px-4 text-center">Margin (%)</th>
-                  <th className="py-3 px-4">Pangsa Laba (%)</th>
+                  <th className="">Layanan &amp; Kategori</th>
+                  <th className="">Provider API</th>
+                  <th className="text-center">Jumlah Order</th>
+                  <th className="text-right">Total Omzet ($)</th>
+                  <th className="text-right">Modal API ($)</th>
+                  <th className="text-right">Laba Bersih ($)</th>
+                  <th className="text-center">Margin (%)</th>
+                  <th className="">Pangsa Laba (%)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
+              <tbody className="divide-y divide-[#f0f0f2] text-zinc-700">
                 {filteredServices.length > 0 ? (
                   filteredServices.map((svc) => (
-                    <tr key={svc.serviceId} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-slate-900 line-clamp-1">
+                    <tr key={svc.serviceId} className="hover:bg-zinc-50/80 transition-colors">
+                      <td className="">
+                        <div className="font-bold text-zinc-900 line-clamp-1">
                           {svc.serviceName}
                         </div>
-                        <div className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                        <div className="text-[11px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
                           <span>#{svc.serviceId}</span>
                           <span>&bull;</span>
-                          <span className="text-slate-600">{svc.categoryName}</span>
+                          <span className="text-zinc-600">{svc.categoryName}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200/80">
+                      <td className="">
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-zinc-100 text-zinc-700 border border-[#e4e4e7]/80">
                           {svc.providerName}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-center font-bold text-slate-800 font-mono">
+                      <td className="text-center font-bold text-zinc-800 font-mono">
                         {svc.ordersCount}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                      <td className="text-right font-mono font-bold text-zinc-900">
                         {formatUSD(svc.omset)}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-amber-600">
+                      <td className="text-right font-mono text-amber-600">
                         {formatUSD(svc.modal)}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-extrabold text-emerald-600">
+                      <td className="text-right font-mono font-extrabold text-emerald-600">
                         +{formatUSD(svc.profit)}
                       </td>
-                      <td className="py-3 px-4 text-center font-mono">
+                      <td className="text-center font-mono">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             svc.marginPercent >= 25
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : svc.marginPercent > 0
-                              ? "bg-blue-50 text-blue-700 border border-blue-200"
-                              : "bg-slate-100 text-slate-600"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200"
+                              : "bg-zinc-100 text-zinc-600"
                           }`}
                         >
                           {svc.marginPercent}%
                         </span>
                       </td>
-                      <td className="py-3 px-4 w-36">
+                      <td className="w-36">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div className="flex-1 h-2 rounded-full bg-zinc-100 overflow-hidden">
                             <div
                               className="h-full bg-emerald-500 rounded-full"
                               style={{ width: `${Math.min(100, Math.max(0, svc.profitShare))}%` }}
                             />
                           </div>
-                          <span className="font-mono text-[11px] font-bold text-slate-600 shrink-0">
+                          <span className="font-mono text-[11px] font-bold text-zinc-600 shrink-0">
                             {svc.profitShare}%
                           </span>
                         </div>
@@ -1168,7 +1141,7 @@ export default function AdminFinancialReportPage() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-slate-400">
+                    <td colSpan={8} className="text-center text-zinc-400">
                       Tidak ada data layanan yang cocok.
                     </td>
                   </tr>
@@ -1176,65 +1149,58 @@ export default function AdminFinancialReportPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </>
       )}
 
       {/* =========================================================================
           TAB 3: REKONSILIASI PROVIDER API
          ========================================================================= */}
       {activeTab === "providers" && (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+        <>
+          <div className="adm-tablecard__subhead">
             <div>
-              <h3 className="font-black text-slate-900 text-sm">
-                Rekonsiliasi Pengeluaran Supplier / Provider API
-              </h3>
-              <p className="text-xs text-slate-500">
-                Laporan beban modal keluar per provider dan pemantauan sisa saldo kas yang mengendap di server API vendor.
-              </p>
+              <h3>Rekonsiliasi Pengeluaran Supplier / Provider API</h3>
+              <p>Laporan beban modal keluar per provider dan pemantauan sisa saldo kas yang mengendap di server API vendor.</p>
             </div>
-            <a
-              href="/admin/provider"
-              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline"
-            >
+            <a href="/admin/provider" className="adm-btn adm-btn--xsm">
               <span>Kelola API Provider</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </a>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100/70 border-b border-slate-200 text-slate-600 uppercase font-black text-[10px] tracking-wider">
+          <div className="adm-tablewrap">
+            <table className="adm-table">
+              <thead className="bg-zinc-100/70 border-b border-[#e4e4e7] text-zinc-600 uppercase font-black text-[10px] tracking-wider">
                 <tr>
-                  <th className="py-3 px-4">Nama Provider</th>
-                  <th className="py-3 px-4">Endpoint API URL</th>
-                  <th className="py-3 px-4 text-center">Pesanan Diteruskan</th>
-                  <th className="py-3 px-4 text-right">Total Beban Modal ($)</th>
-                  <th className="py-3 px-4 text-right">Sisa Saldo Tersedia ($)</th>
-                  <th className="py-3 px-4 text-center">Status Kesehatan Saldo</th>
-                  <th className="py-3 px-4 text-center">Aksi / Tindakan</th>
+                  <th className="">Nama Provider</th>
+                  <th className="">Endpoint API URL</th>
+                  <th className="text-center">Pesanan Diteruskan</th>
+                  <th className="text-right">Total Beban Modal ($)</th>
+                  <th className="text-right">Sisa Saldo Tersedia ($)</th>
+                  <th className="text-center">Status Kesehatan Saldo</th>
+                  <th className="text-center">Aksi / Tindakan</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
+              <tbody className="divide-y divide-[#f0f0f2] text-zinc-700">
                 {data?.providers && data.providers.length > 0 ? (
                   data.providers.map((prov) => (
-                    <tr key={prov.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900">
+                    <tr key={prov.id} className="hover:bg-zinc-50/80 transition-colors">
+                      <td className="font-bold text-zinc-900">
                         {prov.name}
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500 max-w-xs truncate">
+                      <td className="font-mono text-[11px] text-zinc-500 max-w-xs truncate">
                         {prov.url}
                       </td>
-                      <td className="py-3 px-4 text-center font-bold text-slate-800 font-mono">
+                      <td className="text-center font-bold text-zinc-800 font-mono">
                         {prov.ordersCount} Order
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-amber-700">
+                      <td className="text-right font-mono font-bold text-amber-700">
                         {formatUSD(prov.modalSpent)}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-extrabold text-slate-900 text-sm">
+                      <td className="text-right font-mono font-extrabold text-zinc-900 text-sm">
                         {formatUSD(prov.balance)}
                       </td>
-                      <td className="py-3 px-4 text-center">
+                      <td className="text-center">
                         {prov.healthStatus === "healthy" ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <CheckCircle2 className="w-3 h-3" />
@@ -1252,10 +1218,10 @@ export default function AdminFinancialReportPage() {
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-center">
+                      <td className="text-center">
                         <a
                           href={`/admin/provider/${prov.id}/edit`}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-700 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 transition-colors"
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-zinc-700 hover:text-zinc-900 bg-zinc-100 hover:bg-zinc-100 transition-colors"
                         >
                           Cek Saldo
                         </a>
@@ -1264,7 +1230,7 @@ export default function AdminFinancialReportPage() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                    <td colSpan={7} className="text-center text-zinc-400">
                       Tidak ada data API provider yang terdaftar.
                     </td>
                   </tr>
@@ -1272,26 +1238,26 @@ export default function AdminFinancialReportPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </>
       )}
 
       {/* =========================================================================
           TAB 4: ARUS KAS & LAPORAN POSISI KEUANGAN (NERACA)
          ========================================================================= */}
       {activeTab === "cashflow" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-4 p-5 lg:grid-cols-2">
           {/* Laporan Arus Kas Operasional */}
-          <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
-            <h3 className="font-black text-slate-900 text-sm tracking-tight flex items-center gap-2 mb-1">
-              <ArrowDownToLine className="w-4 h-4 text-emerald-600" />
+          <div className="adm-subcard p-5 bg-white">
+            <h3 className="font-black text-zinc-900 text-sm tracking-tight flex items-center gap-2 mb-1">
+              <ArrowDownToLine className="w-4 h-4 text-zinc-900" />
               <span>Laporan Arus Kas Bersih (Cash Flow Statement)</span>
             </h3>
-            <p className="text-xs text-slate-500 mb-4">
+            <p className="text-xs text-zinc-500 mb-4">
               Aliran dana masuk dari deposit pengguna dan aliran dana keluar untuk beban modal API.
             </p>
 
             <div className="space-y-3 font-mono text-xs">
-              <div className="p-3.5 rounded-2xl bg-emerald-50/50 border border-emerald-100 flex items-center justify-between">
+              <div className="adm-subcard flex-row items-center justify-between p-3.5">
                 <div>
                   <div className="font-bold text-emerald-900 font-sans">
                     1. Arus Kas Masuk (Inflow Deposit)
@@ -1305,7 +1271,7 @@ export default function AdminFinancialReportPage() {
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-amber-50/50 border border-amber-100 flex items-center justify-between">
+              <div className="adm-notice adm-notice--warning items-center justify-between">
                 <div>
                   <div className="font-bold text-amber-900 font-sans">
                     2. Arus Kas Keluar (Beban HPP Provider)
@@ -1319,12 +1285,12 @@ export default function AdminFinancialReportPage() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-900 text-white flex items-center justify-between mt-4">
+              <div className="adm-notice adm-notice--dark items-center justify-between mt-4">
                 <div>
                   <div className="font-bold font-sans text-sm">
                     Kas Bersih Operasional (Net Cashflow)
                   </div>
-                  <div className="text-[11px] text-slate-400 font-sans mt-0.5">
+                  <div className="text-[11px] text-zinc-400 font-sans mt-0.5">
                     Surplus / defisit kas dari operasional periode ini
                   </div>
                 </div>
@@ -1338,31 +1304,31 @@ export default function AdminFinancialReportPage() {
           </div>
 
           {/* Laporan Posisi Likuiditas (Neraca SMM) */}
-          <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
-            <h3 className="font-black text-slate-900 text-sm tracking-tight flex items-center gap-2 mb-1">
-              <Scale className="w-4 h-4 text-purple-600" />
+          <div className="adm-subcard p-5 bg-white">
+            <h3 className="font-black text-zinc-900 text-sm tracking-tight flex items-center gap-2 mb-1">
+              <Scale className="w-4 h-4 text-zinc-900" />
               <span>Posisi Likuiditas &amp; Neraca (Assets vs Liabilities)</span>
             </h3>
-            <p className="text-xs text-slate-500 mb-4">
+            <p className="text-xs text-zinc-500 mb-4">
               Perbandingan antara kewajiban saldo pengguna terhadap aset kas mengendap di supplier.
             </p>
 
             <div className="space-y-3 font-mono text-xs">
-              <div className="p-3.5 rounded-2xl bg-purple-50/50 border border-purple-100 flex items-center justify-between">
+              <div className="adm-subcard flex-row items-center justify-between">
                 <div>
-                  <div className="font-bold text-purple-900 font-sans">
+                  <div className="font-bold text-zinc-900 font-sans">
                     Aset Kas Provider (Prepaid Supplier Float)
                   </div>
-                  <div className="text-[11px] text-purple-700 font-sans mt-0.5">
+                  <div className="text-[11px] text-zinc-700 font-sans mt-0.5">
                     Total deposit yang masih tersedia di semua akun API Provider
                   </div>
                 </div>
-                <div className="text-base font-black text-purple-700">
+                <div className="text-base font-black text-zinc-700">
                   {data ? formatUSD(data.summary.totalProviderBalance) : "$0.00"}
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-rose-50/50 border border-rose-100 flex items-center justify-between">
+              <div className="adm-notice adm-notice--danger items-center justify-between">
                 <div>
                   <div className="font-bold text-rose-900 font-sans">
                     Liabilitas Saldo Member (Customer Balance Payable)
@@ -1376,23 +1342,23 @@ export default function AdminFinancialReportPage() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-900 text-white flex items-center justify-between mt-4">
+              <div className="adm-notice adm-notice--dark items-center justify-between mt-4">
                 <div>
                   <div className="font-bold font-sans text-sm">
                     Bantalan Cadangan Kas (Net Liquidity Cushion)
                   </div>
-                  <div className="text-[11px] text-slate-400 font-sans mt-0.5">
+                  <div className="text-[11px] text-zinc-400 font-sans mt-0.5">
                     Tingkat kecukupan cadangan kas untuk menampung order member
                   </div>
                 </div>
-                <div className="text-lg font-black text-purple-300">
+                <div className="text-lg font-black text-zinc-300">
                   {data ? formatUSD(data.summary.netLiquidityCushion) : "$0.00"}
                 </div>
               </div>
             </div>
 
-            <div className="mt-4 p-3 rounded-2xl bg-slate-50 border border-slate-200/70 text-[11px] text-slate-600 flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="adm-subcard flex-row items-start gap-2 mt-4 p-3 text-[11px] text-zinc-600">
+              <ShieldCheck className="w-4 h-4 text-zinc-900 shrink-0 mt-0.5" />
               <span>
                 <strong>Analisis Finansial:</strong> Untuk menjaga kelancaran otomatisasi SMM, pastikan total saldo di API Provider selalu melebihi estimasi volume pesanan harian.
               </span>
@@ -1405,21 +1371,17 @@ export default function AdminFinancialReportPage() {
           TAB 5: JURNAL RINCIAN TRANSAKSI PESANAN (ORDER LEDGER)
          ========================================================================= */}
       {activeTab === "ledger" && (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/50">
+        <>
+          <div className="adm-tablecard__subhead">
             <div>
-              <h3 className="font-black text-slate-900 text-sm">
-                Buku Jurnal Rincian Pesanan
-              </h3>
-              <p className="text-xs text-slate-500">
-                Log terperinci setiap transaksi pesanan beserta margin laba dan modal API masing-masing.
-              </p>
+              <h3>Buku Jurnal Rincian Pesanan</h3>
+              <p>Log terperinci setiap transaksi pesanan beserta margin laba dan modal API masing-masing.</p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {/* Search input */}
-              <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className="adm-search">
+                <Search aria-hidden="true" />
                 <input
                   type="text"
                   value={ledgerSearch}
@@ -1428,13 +1390,14 @@ export default function AdminFinancialReportPage() {
                     setLedgerPage(1);
                   }}
                   placeholder="Cari invoice, user, layanan..."
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 bg-white"
+                  aria-label="Cari jurnal transaksi"
                 />
               </div>
 
               <button
+                type="button"
                 onClick={() => handleExportCSV("csv_orders")}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:border-sky-300 hover:text-sky-700 transition-colors cursor-pointer shadow-2xs shrink-0"
+                className="adm-btn adm-btn--xsm"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>CSV Jurnal</span>
@@ -1442,27 +1405,27 @@ export default function AdminFinancialReportPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100/70 border-b border-slate-200 text-slate-600 uppercase font-black text-[10px] tracking-wider">
+          <div className="adm-tablewrap">
+            <table className="adm-table">
+              <thead className="bg-zinc-100/70 border-b border-[#e4e4e7] text-zinc-600 uppercase font-black text-[10px] tracking-wider">
                 <tr>
-                  <th className="py-3 px-4">Invoice / Waktu</th>
-                  <th className="py-3 px-4">Member</th>
-                  <th className="py-3 px-4">Layanan</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4 text-right">Modal API ($)</th>
-                  <th className="py-3 px-4 text-right">Harga Jual ($)</th>
-                  <th className="py-3 px-4 text-right">Laba ($)</th>
-                  <th className="py-3 px-4 text-center">Margin</th>
+                  <th className="">Invoice / Waktu</th>
+                  <th className="">Member</th>
+                  <th className="">Layanan</th>
+                  <th className="text-center">Status</th>
+                  <th className="text-right">Modal API ($)</th>
+                  <th className="text-right">Harga Jual ($)</th>
+                  <th className="text-right">Laba ($)</th>
+                  <th className="text-center">Margin</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700 font-mono">
+              <tbody className="divide-y divide-[#f0f0f2] text-zinc-700 font-mono">
                 {data?.ledger.orders && data.ledger.orders.length > 0 ? (
                   data.ledger.orders.map((ord) => (
-                    <tr key={ord.id || ord.invoice} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-slate-900">{ord.invoice}</div>
-                        <div className="text-[10px] text-slate-400 font-sans mt-0.5">
+                    <tr key={ord.id || ord.invoice} className="hover:bg-zinc-50/80 transition-colors">
+                      <td className="">
+                        <div className="font-bold text-zinc-900">{ord.invoice}</div>
+                        <div className="text-[10px] text-zinc-400 font-sans mt-0.5">
                           {new Date(ord.createAt).toLocaleString("id-ID", {
                             day: "2-digit",
                             month: "short",
@@ -1472,44 +1435,44 @@ export default function AdminFinancialReportPage() {
                           })}
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-sans">
-                        <span className="font-bold text-slate-800">{ord.username}</span>
-                        <div className="text-[10px] text-slate-400">Node: {ord.serverArea}</div>
+                      <td className="font-sans">
+                        <span className="font-bold text-zinc-800">{ord.username}</span>
+                        <div className="text-[10px] text-zinc-400">Node: {ord.serverArea}</div>
                       </td>
-                      <td className="py-3 px-4 font-sans max-w-xs">
-                        <div className="font-bold text-slate-900 truncate">
+                      <td className="font-sans max-w-xs">
+                        <div className="font-bold text-zinc-900 truncate">
                           {ord.serviceName}
                         </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          Target: <span className="font-mono text-slate-600">{ord.target}</span> • Jml: {ord.amount}
+                        <div className="text-[10px] text-zinc-400 mt-0.5">
+                          Target: <span className="font-mono text-zinc-600">{ord.target}</span> • Jml: {ord.amount}
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-center font-sans">
+                      <td className="text-center font-sans">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             ord.status.toLowerCase() === "completed"
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : ord.status.toLowerCase() === "processing" || ord.status.toLowerCase() === "in progress"
-                              ? "bg-blue-50 text-blue-700 border border-blue-200"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200"
                               : ord.status.toLowerCase() === "canceled"
                               ? "bg-rose-50 text-rose-700 border border-rose-200"
-                              : "bg-slate-100 text-slate-700"
+                              : "bg-zinc-100 text-zinc-700"
                           }`}
                         >
                           {ord.status}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-right text-amber-600 font-semibold">
+                      <td className="text-right text-amber-600 font-semibold">
                         {formatUSD(ord.priceApi, 4)}
                       </td>
-                      <td className="py-3 px-4 text-right font-bold text-slate-900">
+                      <td className="text-right font-bold text-zinc-900">
                         {formatUSD(ord.priceSale, 4)}
                       </td>
-                      <td className="py-3 px-4 text-right font-extrabold text-emerald-600">
+                      <td className="text-right font-extrabold text-emerald-600">
                         +{formatUSD(ord.profit, 4)}
                       </td>
-                      <td className="py-3 px-4 text-center font-sans">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                      <td className="text-center font-sans">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-700">
                           {ord.marginPercent}%
                         </span>
                       </td>
@@ -1517,7 +1480,7 @@ export default function AdminFinancialReportPage() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-slate-400 font-sans">
+                    <td colSpan={8} className="text-center text-zinc-400 font-sans">
                       Tidak ada data transaksi pesanan yang sesuai filter.
                     </td>
                   </tr>
@@ -1538,8 +1501,9 @@ export default function AdminFinancialReportPage() {
               pageSizeOptions={[10, 20, 50, 100, 200]}
             />
           )}
-        </div>
+        </>
       )}
+      </section>
     </div>
   );
 }

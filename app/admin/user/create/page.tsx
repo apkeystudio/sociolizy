@@ -91,34 +91,37 @@ export default function CreateUserPage() {
   };
 
   return (
-    <div className="space-y-6 w-full">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/user"
-          className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition-colors shadow-xs"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </Link>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            Tambah Pengguna
-          </h1>
+    <div className="adm-formpage">
+      <div className="adm-pagehead">
+        <div className="adm-pagehead__main">
+          <Link href="/admin/user" className="adm-backbtn" aria-label="Kembali ke pengguna">
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <div className="adm-breadcrumb">
+              <Link href="/admin/user">Pengguna</Link>
+              <span>/</span>
+              <span className="adm-breadcrumb__current">Tambah</span>
+            </div>
+            <h1 className="adm-pagehead__title">Tambah Pengguna</h1>
+            <p className="adm-pagehead__sub">Buat akun member atau admin baru beserta wilayah servernya.</p>
+          </div>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center gap-3 text-rose-800 text-xs font-semibold animate-in fade-in">
-          <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+        <div className="adm-notice adm-notice--danger">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8">
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="adm-formcard">
+        <form onSubmit={handleSubmit} className="adm-formcard__body">
+          <div className="adm-grid-2">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Username <span className="text-emerald-600">*</span>
+              <label className="adm-label">
+                Username <span className="adm-label__req">*</span>
               </label>
               <input
                 type="text"
@@ -126,13 +129,13 @@ export default function CreateUserPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Contoh: reseller_jaya"
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-input"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Email <span className="text-emerald-600">*</span>
+              <label className="adm-label">
+                Email <span className="adm-label__req">*</span>
               </label>
               <input
                 type="email"
@@ -140,15 +143,15 @@ export default function CreateUserPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@email.com"
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-input"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="adm-grid-2">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Password <span className="text-emerald-600">*</span>
+              <label className="adm-label">
+                Password <span className="adm-label__req">*</span>
               </label>
               <input
                 type="password"
@@ -158,18 +161,18 @@ export default function CreateUserPage() {
                 placeholder="Minimal 15 karakter"
                 minLength={15}
                 maxLength={72}
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-input"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="adm-label">
                 Level Hak Akses
               </label>
               <select
                 value={level}
                 onChange={(e) => setLevel(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-select"
               >
                 <option value="Member">Member</option>
                 <option value="Admin">Admin</option>
@@ -177,9 +180,9 @@ export default function CreateUserPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="adm-grid-2">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="adm-label">
                 Saldo Awal ($)
               </label>
               <input
@@ -187,18 +190,18 @@ export default function CreateUserPage() {
                 min={0}
                 value={balance}
                 onChange={(e) => setBalance(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-input is-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="adm-label">
                 Wilayah Server (server_area)
               </label>
               <select
                 value={serverArea}
                 onChange={(e) => setServerArea(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-select"
               >
                 {regions.map((reg) => (
                   <option key={reg.code} value={reg.code}>
@@ -209,17 +212,17 @@ export default function CreateUserPage() {
             </div>
           </div>
 
-          <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+          <div className="adm-formcard__foot">
             <Link
               href="/admin/user"
-              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+              className="adm-btn adm-btn--ghost"
             >
               Batal
             </Link>
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] shadow-sm shadow-emerald-600/25 transition-all cursor-pointer disabled:opacity-60"
+              className="adm-btn adm-btn--primary"
             >
               {isLoading ? (
                 <>

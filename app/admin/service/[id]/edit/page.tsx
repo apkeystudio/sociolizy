@@ -178,46 +178,46 @@ export default function EditServicePage() {
   };
 
   return (
-    <div className="space-y-6 w-full">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/service"
-          className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition-colors shadow-xs"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </Link>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            Edit Layanan #{id}
-          </h1>
+    <div className="adm-formpage">
+      <div className="adm-pagehead">
+        <div className="adm-pagehead__main">
+          <Link href="/admin/service" className="adm-backbtn" aria-label="Kembali ke layanan">
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <div className="adm-breadcrumb">
+              <Link href="/admin/service">Layanan</Link>
+              <span>/</span>
+              <span className="adm-breadcrumb__current">Edit #{id}</span>
+            </div>
+            <h1 className="adm-pagehead__title">Edit Layanan #{id}</h1>
+            <p className="adm-pagehead__sub">Perbarui harga, rentang pesanan, dan deskripsi layanan.</p>
+          </div>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center gap-3 text-rose-800 text-xs font-semibold">
-          <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+        <div className="adm-notice adm-notice--danger">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {isLoading ? (
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center text-slate-400">
-          <Loader2 className="w-6 h-6 animate-spin mx-auto text-emerald-600 mb-2" />
-          <p className="text-xs">Memuat data layanan...</p>
-        </div>
+        <div className="adm-formcard"><div className="adm-loading"><Loader2 className="w-6 h-6 animate-spin" /><p>Memuat data layanan...</p></div></div>
       ) : (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="adm-formcard">
+          <form onSubmit={handleSubmit} className="adm-formcard__body">
+            <div className="adm-grid-2">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Kategori Layanan <span className="text-emerald-600">*</span>
+                <label className="adm-label">
+                  Kategori Layanan <span className="adm-label__req">*</span>
                 </label>
                 <select
                   value={idCategory}
                   onChange={(e) => setIdCategory(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-select"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -228,13 +228,13 @@ export default function EditServicePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   API Provider (Sumber Layanan)
                 </label>
                 <select
                   value={idApiProvider}
                   onChange={(e) => setIdApiProvider(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-select"
                 >
                   <option value="">Manual (Tanpa API Provider)</option>
                   {providers.map((p) => (
@@ -247,7 +247,7 @@ export default function EditServicePage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="adm-label">
                 Nama Layanan
               </label>
               <input
@@ -255,13 +255,13 @@ export default function EditServicePage() {
                 required
                 value={serviceName}
                 onChange={(e) => setServiceName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-input"
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="adm-grid-2">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Service ID Provider
                 </label>
                 <input
@@ -269,12 +269,12 @@ export default function EditServicePage() {
                   required
                   value={serviceId}
                   onChange={(e) => setServiceId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input is-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Slug Layanan
                 </label>
                 <input
@@ -282,40 +282,40 @@ export default function EditServicePage() {
                   required
                   value={slug}
                   onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-"))}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input is-mono"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="adm-grid-2">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Minimal Order (min)
                 </label>
                 <input
                   type="number"
                   value={min}
                   onChange={(e) => setMin(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Maksimal Order (max)
                 </label>
                 <input
                   type="number"
                   value={max}
                   onChange={(e) => setMax(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="adm-grid-2">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Harga Modal Provider (rate_api) ($)
                 </label>
                 <input
@@ -323,12 +323,12 @@ export default function EditServicePage() {
                   step="0.0001"
                   value={rateApi}
                   onChange={(e) => setRateApi(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input is-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="adm-label">
                   Harga Jual Member (rate_sale) ($)
                 </label>
                 <input
@@ -336,19 +336,19 @@ export default function EditServicePage() {
                   step="0.0001"
                   value={rateSale}
                   onChange={(e) => setRateSale(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input is-mono"
                 />
               </div>
             </div>
 
             {/* Description Section with AI Assistant */}
-            <div className="space-y-3 p-4 bg-slate-50/70 border border-slate-200/80 rounded-2xl">
+            <div className="adm-subcard">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <label className="block text-xs font-bold text-slate-800">
+                  <label className="adm-label text-zinc-900">
                     Deskripsi Layanan (desc)
                   </label>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-zinc-400">
                     Ketik manual atau gunakan AI untuk membuat deskripsi profesional otomatis.
                   </p>
                 </div>
@@ -357,7 +357,7 @@ export default function EditServicePage() {
                     type="button"
                     onClick={() => handleGenerateAiDescription(true)}
                     disabled={isGeneratingAi || !serviceName.trim()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
+                    className="adm-btn adm-btn--sm adm-btn--primary"
                     title="Generate dengan Gemini AI dan langsung simpan permanen ke database"
                   >
                     {isGeneratingAi ? (
@@ -377,17 +377,17 @@ export default function EditServicePage() {
                     type="button"
                     onClick={() => handleGenerateAiDescription(false)}
                     disabled={isGeneratingAi || !serviceName.trim()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
+                    className="adm-btn adm-btn--sm"
                     title="Generate ke form di bawah untuk direview/diedit manual terlebih dahulu"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                    <Sparkles className="w-3.5 h-3.5" />
                     <span>Generate ke Form (Draft)</span>
                   </button>
                 </div>
               </div>
 
               {hasGeneratedDraft && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2 animate-in fade-in">
+                <div className="adm-notice adm-notice--warning">
                   <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
                   <span>
                     <strong>Deskripsi AI telah diisi ke textarea di bawah (Draft).</strong> Anda dapat meninjau atau mengedit teksnya, lalu klik tombol <strong>"Update Layanan"</strong> di bagian paling bawah untuk menyimpannya permanen ke database.
@@ -396,7 +396,7 @@ export default function EditServicePage() {
               )}
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                <label className="adm-label">
                   Ide / Petunjuk Tambahan untuk AI (Opsional)
                 </label>
                 <input
@@ -404,9 +404,9 @@ export default function EditServicePage() {
                   value={aiIdea}
                   onChange={(e) => setAiIdea(e.target.value)}
                   placeholder="Misal: Format link target khusus, instruksi akun publik, atau catatan tambahan (opsional)..."
-                  className="w-full px-3.5 py-2 rounded-xl text-xs bg-white border border-slate-200 text-slate-800 focus:border-emerald-500 focus:outline-none placeholder:text-slate-400"
+                  className="adm-input"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="adm-hint">
                   AI akan menyusun deskripsi murni berdasarkan data nama layanan (refill &amp; instant hanya ditambahkan bila ada pada nama layanan).
                 </p>
               </div>
@@ -417,22 +417,22 @@ export default function EditServicePage() {
                   value={desc}
                   onChange={(e) => setDesc(e.target.value)}
                   placeholder="Deskripsi layanan akan tampil di sini..."
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-white border border-slate-200 text-slate-800 font-medium focus:border-emerald-500 focus:outline-none"
+                  className="adm-textarea"
                 />
               </div>
             </div>
 
-            <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+            <div className="adm-formcard__foot">
               <Link
                 href="/admin/service"
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                className="adm-btn adm-btn--ghost"
               >
                 Kembali
               </Link>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] shadow-sm shadow-emerald-600/25 transition-all cursor-pointer disabled:opacity-60"
+                className="adm-btn adm-btn--primary"
               >
                 {isSaving ? (
                   <>

@@ -146,251 +146,239 @@ export default function AdminPageBuilderIndex() {
   };
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Top Header with Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-5 pb-12">
+      <div className="adm-pagehead">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              Page Builder
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-              {totalItems} Pages
-            </span>
-          </div>
+          <h1 className="adm-pagehead__title">Page Builder</h1>
+          <p className="adm-pagehead__sub">
+            Kelola halaman kustom, landing page kampanye, dan direktori mitra dengan editor blok drag &amp; drop.
+          </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="adm-pagehead__actions">
           <Link
             href="/page/show"
             target="_blank"
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm shadow-2xs hover:bg-slate-50 transition-colors"
+            className="adm-btn adm-btn--sm"
             title="Open public pages index"
           >
-            <ExternalLink className="w-4 h-4 text-slate-500" />
+            <ExternalLink className="w-3.5 h-3.5" />
             <span>Public Pages</span>
           </Link>
-
-          <Link
-            href="/admin/page-builder/create"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <Plus className="w-4 h-4" />
+          <Link href="/admin/page-builder/create" className="adm-btn adm-btn--sm adm-btn--primary">
+            <Plus className="w-3.5 h-3.5" />
             <span>Create New Page</span>
           </Link>
         </div>
       </div>
 
-      {/* 3. Search and Filter Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        {/* Search Input */}
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search pages by title, slug, or keywords..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
-          />
-        </div>
-
-        {/* Filter controls */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 text-slate-700 font-medium"
-          >
-            <option value="ALL">All Status</option>
-            <option value="PUBLISHED">Published</option>
-            <option value="DRAFT">Draft</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={fetchPages}
-            disabled={isRefreshing}
-            className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
-            title="Refresh list"
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-emerald-600" : ""}`} />
-          </button>
-        </div>
-      </div>
-
-      {/* 4. Pages Cards List */}
-      {isLoading ? (
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-20 flex flex-col items-center justify-center text-slate-400 gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
-          <p className="text-sm font-semibold">Loading custom pages...</p>
-        </div>
-      ) : pages.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-16 text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-            <LayoutTemplate className="w-7 h-7" />
+      <section className="adm-tablecard" aria-label="Daftar Halaman Kustom">
+        {/* Tier 1: Header */}
+        <div className="adm-tablecard__head">
+          <div className="adm-tablecard__heading">
+            <h2 className="adm-tablecard__title">Custom Pages</h2>
+            <span className="adm-tablecard__count">{totalItems}</span>
           </div>
-          <div className="space-y-1">
-            <h3 className="text-base font-bold text-slate-800">No Custom Pages Created</h3>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
+          <div className="adm-tablecard__tools">
+            <button
+              type="button"
+              onClick={fetchPages}
+              disabled={isRefreshing}
+              className="adm-btn adm-btn--sm adm-btn--icon"
+              title="Refresh list"
+              aria-label="Refresh list"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            </button>
+          </div>
+        </div>
+
+        {/* Tier 3: Filter Row */}
+        <div className="adm-filterbar">
+          <div className="adm-tabs" role="tablist" aria-label="Filter status halaman">
+            {[
+              { key: "ALL", label: "Semua" },
+              { key: "PUBLISHED", label: "Published" },
+              { key: "DRAFT", label: "Draft" },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={statusFilter === tab.key}
+                onClick={() => {
+                  setStatusFilter(tab.key);
+                  setCurrentPage(1);
+                }}
+                className={`adm-tab ${statusFilter === tab.key ? "is-active" : ""}`}
+              >
+                <span>{tab.label}</span>
+                {tab.key === "ALL" && <span className="adm-tab__count">{totalItems}</span>}
+              </button>
+            ))}
+          </div>
+
+          <div className="adm-filterbar__tools">
+            <div className="adm-search">
+              <Search aria-hidden="true" />
+              <input
+                type="text"
+                placeholder="Search pages by title, slug, or keywords..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
+                aria-label="Cari halaman"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Pages Cards List */}
+        {isLoading ? (
+          <div className="adm-tablecard__state">
+            <Loader2 className="w-6 h-6 animate-spin text-zinc-900" />
+            <p>Loading custom pages...</p>
+          </div>
+        ) : pages.length === 0 ? (
+          <div className="adm-tablecard__state">
+            <span className="adm-tablecard__state-icon">
+              <LayoutTemplate />
+            </span>
+            <b>No Custom Pages Created</b>
+            <p>
               Start building custom landing pages, promotional campaigns, or partner directories with drag &amp; drop blocks.
             </p>
+            <Link href="/admin/page-builder/create" className="adm-btn adm-btn--sm adm-btn--primary mt-2">
+              <Plus className="w-4 h-4" />
+              <span>Create First Page</span>
+            </Link>
           </div>
-          <Link
-            href="/admin/page-builder/create"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create First Page</span>
-          </Link>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {pages.map((p) => {
-            const blockCount = Array.isArray(p.blocks) ? p.blocks.length : 0;
-            const isPublished = p.status === "PUBLISHED";
+        ) : (
+          <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
+            {pages.map((p) => {
+              const blockCount = Array.isArray(p.blocks) ? p.blocks.length : 0;
+              const isPublished = p.status === "PUBLISHED";
 
-            return (
-              <div
-                key={p.id}
-                className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-lg hover:border-emerald-300 transition-all flex flex-col justify-between overflow-hidden"
-              >
-                <div className="p-5 space-y-3">
-                  {/* Top Badges */}
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleStatus(p.id, p.status)}
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition-all ${
-                        isPublished
-                          ? "bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200"
-                          : "bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200"
-                      }`}
-                      title="Click to toggle status"
-                    >
-                      {isPublished ? "PUBLISHED" : "DRAFT"}
-                    </button>
-
-                    <div className="flex items-center gap-1 text-[11px] text-slate-400 font-mono">
-                      <Layers className="w-3.5 h-3.5" />
-                      <span>{blockCount} blocks</span>
-                    </div>
-                  </div>
-
-                  {/* Title & Slug */}
-                  <div>
-                    <Link
-                      href={`/admin/page-builder/${p.id}/edit`}
-                      className="block font-bold text-slate-900 hover:text-emerald-600 text-base line-clamp-1 transition-colors"
-                    >
-                      {p.title}
-                    </Link>
-
-                    <div className="flex items-center gap-1.5 mt-1 text-[11px] text-slate-400">
-                      <span className="font-mono text-emerald-600 font-semibold truncate max-w-[200px]">
-                        /{p.slug}
-                      </span>
+              return (
+                <div
+                  key={p.id}
+                  className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#e4e4e7] bg-white shadow-xs transition-all hover:border-zinc-300 hover:shadow-md"
+                >
+                  <div className="space-y-3 p-5">
+                    {/* Top Badges */}
+                    <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
-                        onClick={() => handleCopyLink(p.slug)}
-                        className="p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-600"
-                        title="Copy page URL"
+                        onClick={() => handleToggleStatus(p.id, p.status)}
+                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition-all cursor-pointer ${
+                          isPublished
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                        }`}
+                        title="Click to toggle status"
                       >
-                        <Copy className="w-3 h-3" />
+                        {isPublished ? "PUBLISHED" : "DRAFT"}
+                      </button>
+
+                      <div className="flex items-center gap-1 font-mono text-[11px] text-zinc-400">
+                        <Layers className="w-3.5 h-3.5" />
+                        <span>{blockCount} blocks</span>
+                      </div>
+                    </div>
+
+                    {/* Title & Slug */}
+                    <div>
+                      <Link
+                        href={`/admin/page-builder/${p.id}/edit`}
+                        className="block line-clamp-1 text-base font-semibold text-zinc-900 transition-colors hover:text-zinc-700"
+                      >
+                        {p.title}
+                      </Link>
+
+                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-400">
+                        <span className="max-w-[200px] truncate font-mono font-medium text-zinc-600">
+                          /{p.slug}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyLink(p.slug)}
+                          className="adm-iconbtn adm-iconbtn--xs"
+                          title="Copy page URL"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="line-clamp-2 text-xs leading-relaxed text-zinc-500">
+                      {p.description || "Custom landing page with drag and drop builder blocks."}
+                    </p>
+                  </div>
+
+                  {/* Footer Metadata & Actions */}
+                  <div className="flex items-center justify-between border-t border-[#f0f0f2] bg-[#fafafa] px-5 py-3 text-xs text-zinc-500">
+                    <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+                      <Eye className="w-3.5 h-3.5 text-zinc-400" />
+                      <span>{p.views || 0} views</span>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      {isPublished && (
+                        <Link
+                          href={`/${p.slug}`}
+                          target="_blank"
+                          className="adm-iconbtn"
+                          title="View live public page"
+                        >
+                          <ExternalLink />
+                        </Link>
+                      )}
+
+                      <Link
+                        href={`/admin/page-builder/${p.id}/edit`}
+                        className="adm-btn adm-btn--xsm adm-btn--primary"
+                        title="Open visual drag-and-drop editor"
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                        <span>Edit Builder</span>
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteModal({
+                            isOpen: true,
+                            id: p.id,
+                            title: p.title,
+                            isDeleting: false,
+                          })
+                        }
+                        className="adm-iconbtn adm-iconbtn--danger"
+                        title="Delete page"
+                      >
+                        <Trash2 />
                       </button>
                     </div>
                   </div>
-
-                  <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                    {p.description || "Custom landing page with drag and drop builder blocks."}
-                  </p>
                 </div>
+              );
+            })}
+          </div>
+        )}
 
-                {/* Footer Metadata & Actions */}
-                <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs text-slate-500">
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                    <Eye className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{p.views || 0} views</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    {isPublished && (
-                      <Link
-                        href={`/${p.slug}`}
-                        target="_blank"
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
-                        title="View live public page"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </Link>
-                    )}
-
-                    <Link
-                      href={`/admin/page-builder/${p.id}/edit`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 transition-colors shadow-2xs"
-                      title="Open visual drag-and-drop editor"
-                    >
-                      <Edit className="w-3.5 h-3.5" />
-                      <span>Edit Builder</span>
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteModal({
-                          isOpen: true,
-                          id: p.id,
-                          title: p.title,
-                          isDeleting: false,
-                        })
-                      }
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                      title="Delete page"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* 5. Pagination */}
-      {totalItems > 0 && (
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-slate-500 font-medium">
-            Showing{" "}
-            <span className="font-bold text-slate-900">
-              {Math.min(totalItems, (currentPage - 1) * itemsPerPage + 1)}
-            </span>{" "}
-            to{" "}
-            <span className="font-bold text-slate-900">
-              {Math.min(totalItems, currentPage * itemsPerPage)}
-            </span>{" "}
-            of <span className="font-bold text-slate-900">{totalItems}</span> pages
-          </p>
-
-          <TablePagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            itemsPerPage={itemsPerPage}
-            totalItems={totalItems}
-            onPageChange={setCurrentPage}
-            onItemsPerPageChange={(limit) => {
-              setItemsPerPage(limit);
-              setCurrentPage(1);
-            }}
-          />
-        </div>
-      )}
+        <TablePagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          itemsPerPage={itemsPerPage}
+          totalItems={totalItems}
+          onPageChange={setCurrentPage}
+          onItemsPerPageChange={(limit) => {
+            setItemsPerPage(limit);
+            setCurrentPage(1);
+          }}
+        />
+      </section>
 
       {/* 6. Delete Confirmation Modal */}
       <ConfirmModal

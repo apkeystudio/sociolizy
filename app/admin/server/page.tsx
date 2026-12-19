@@ -9,25 +9,14 @@ import {
   Radio,
   RefreshCw,
   Search,
-  Filter,
   CheckCircle2,
-  AlertCircle,
-  Clock,
-  Cpu,
-  HardDrive,
   Copy,
   Check,
-  ChevronRight,
-  ChevronLeft,
   Loader2,
-  Layers,
-  ArrowUpRight,
-  Gauge,
-  ShieldCheck,
-  Network,
   Users,
   Eye,
 } from "lucide-react";
+import TablePagination from "@/app/admin/components/table-pagination";
 import { useToast } from "@/app/admin/components/toast-context";
 import { useCachedFetch } from "@/lib/client-cache";
 import ServerDetailModal, { ServerData } from "./server-detail-modal";
@@ -168,241 +157,204 @@ export default function AdminServerMonitoringPage() {
   }, [filteredServers, currentPage, pageSize]);
 
   return (
-    <div className="space-y-4">
-      {/* Overview Stat KPI Cards (Ramping Grid) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* Card 1: Total Database Node */}
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-200 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1.5">
-            <span className="font-semibold text-slate-600">Total Database Node</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Server className="w-3.5 h-3.5" />
-            </div>
+    <div className="space-y-5">
+      {/* Overview Stat KPI Cards */}
+      <div className="adm-figures">
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Total Database Node</p>
+            <span className="adm-figure__icon"><Server /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            {data?.stats.totalServers ?? 0}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 truncate">
+          <div className="adm-figure__value">{data?.stats.totalServers ?? 0}</div>
+          <div className="adm-figure__meta">
             {data?.stats.totalRegions ?? 0} Wilayah Global MongoDB
           </div>
         </div>
-
-        {/* Card 2: Cluster Health / Online Nodes */}
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-200 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1.5">
-            <span className="font-semibold text-slate-600">Kesehatan Klaster</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Kesehatan Klaster</p>
+            <span className="adm-figure__icon"><CheckCircle2 /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-emerald-600 tracking-tight">
+          <div className="adm-figure__value text-emerald-700">
             {data?.stats.onlineCount ?? 0} Online
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 truncate">
-            100% Aktif Paralel Multi-Region
-          </div>
+          <div className="adm-figure__meta">100% Aktif Paralel Multi-Region</div>
         </div>
-
-        {/* Card 3: Avg Global Latency */}
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-200 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1.5">
-            <span className="font-semibold text-slate-600">Rata-rata Latensi</span>
-            <div className="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center">
-              <Activity className="w-3.5 h-3.5" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Rata-rata Latensi</p>
+            <span className="adm-figure__icon"><Activity /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-baseline gap-1">
-            <span>{data?.stats.avgLatency ?? 0}</span>
-            <span className="text-xs font-bold text-slate-500">ms</span>
+          <div className="adm-figure__value">
+            {data?.stats.avgLatency ?? 0}
+            <span className="ml-1 text-xs font-semibold text-zinc-500">ms</span>
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 truncate">
-            Klaster Responsif &bull; Jitter Rendah
-          </div>
+          <div className="adm-figure__meta">Klaster Responsif &bull; Jitter Rendah</div>
         </div>
-
-        {/* Card 4: Throughput & Allocated Users */}
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-200 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1.5">
-            <span className="font-semibold text-slate-600">Throughput Trafik</span>
-            <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
-              <Zap className="w-3.5 h-3.5" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Throughput Trafik</p>
+            <span className="adm-figure__icon"><Zap /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <div className="adm-figure__value">
             {data?.stats.totalThroughput ? data.stats.totalThroughput.toLocaleString("id-ID") : "0"}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 truncate">
+          <div className="adm-figure__meta">
             {data?.stats.totalAssignedUsers ?? 0} Pengguna dialokasikan
           </div>
         </div>
       </div>
 
       {/* Unified Table Section Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        {/* Card Header Toolbar: Search, Region Dropdown, Status Filter & Controls */}
-        <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-white">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-            {/* Search Input */}
-            <div className="relative flex-1 w-full lg:max-w-md">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <Search className="w-4 h-4" />
-              </div>
+      <section className="adm-tablecard" aria-label="Daftar Node Server">
+        {/* Tier 1: Header */}
+        <div className="adm-tablecard__head">
+          <div className="adm-tablecard__heading">
+            <h2 className="adm-tablecard__title">Server &amp; Node Database</h2>
+            <span className="adm-tablecard__count">{filteredServers.length}</span>
+          </div>
+
+          <div className="adm-tablecard__tools">
+            <button
+              type="button"
+              onClick={() => setAutoRefresh(!autoRefresh)}
+              className={`adm-btn adm-btn--sm ${autoRefresh ? "adm-btn--primary" : ""}`}
+              title="Pembaruan data otomatis setiap 10 detik"
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  autoRefresh ? "bg-emerald-400 animate-pulse" : "bg-zinc-400"
+                }`}
+              />
+              <span>Auto: {autoRefresh ? "ON" : "OFF"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => fetchServers()}
+              disabled={isRefreshing}
+              className="adm-btn adm-btn--sm adm-btn--icon"
+              title="Segarkan data sekarang"
+              aria-label="Segarkan data"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            </button>
+          </div>
+        </div>
+
+        {/* Tier 3: Filter Row */}
+        <div className="adm-filterbar">
+          <div className="adm-tabs" role="tablist" aria-label="Filter status server">
+            {[
+              { key: "ALL", label: "Semua", count: data?.servers.length ?? 0 },
+              { key: "online", label: "Online", count: data?.stats.onlineCount ?? 0 },
+              { key: "standby", label: "Standby", count: data?.stats.standbyCount ?? 0 },
+              { key: "maintenance", label: "Maintenance", count: data?.stats.maintenanceCount ?? 0 },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={selectedStatus === tab.key}
+                onClick={() => setSelectedStatus(tab.key)}
+                className={`adm-tab ${selectedStatus === tab.key ? "is-active" : ""}`}
+              >
+                <span>{tab.label}</span>
+                <span className="adm-tab__count">{tab.count}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="adm-filterbar__tools">
+            <select
+              value={selectedRegion}
+              onChange={(e) => setSelectedRegion(e.target.value)}
+              className="adm-select-sm"
+              aria-label="Filter wilayah"
+            >
+              <option value="ALL">Semua Wilayah ({data?.stats.totalServers ?? 0})</option>
+              {data?.regions.map((reg) => (
+                <option key={reg.code} value={reg.code}>
+                  {reg.flag} {reg.name} ({reg.serversCount} Node)
+                </option>
+              ))}
+            </select>
+
+            <div className="adm-search">
+              <Search aria-hidden="true" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari ID server (SG_1), cluster host, region..."
-                className="w-full pl-10 pr-4 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
+                aria-label="Cari server"
               />
-            </div>
-
-            {/* Filter Dropdowns & Controls */}
-            <div className="flex items-center gap-2 flex-wrap justify-between lg:justify-end">
-              {/* Region / Server Dropdown */}
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-                <Globe className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="text-[11px] font-medium text-slate-400">Wilayah:</span>
-                <select
-                  value={selectedRegion}
-                  onChange={(e) => setSelectedRegion(e.target.value)}
-                  className="bg-transparent py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer max-w-[150px] sm:max-w-none"
-                >
-                  <option value="ALL">Semua Wilayah ({data?.stats.totalServers ?? 0})</option>
-                  {data?.regions.map((reg) => (
-                    <option key={reg.code} value={reg.code}>
-                      {reg.flag} {reg.name} ({reg.serversCount} Node)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Status Select */}
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
-                <span className="text-[11px] font-medium text-slate-400">Status:</span>
-                <select
-                  value={selectedStatus}
-                  onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="bg-transparent py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
-                >
-                  <option value="ALL">Semua Status</option>
-                  <option value="online">Online</option>
-                  <option value="standby">Standby</option>
-                  <option value="maintenance">Maintenance</option>
-                </select>
-              </div>
-
-              {/* Rows per page */}
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-                <span className="text-[11px] font-medium text-slate-400">Baris:</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setCurrentPage(1);
-                  }}
-                  className="bg-transparent py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
-                >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                  <option value={200}>200</option>
-                </select>
-              </div>
-
-              {/* Auto Refresh Toggle */}
-              <button
-                onClick={() => setAutoRefresh(!autoRefresh)}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                  autoRefresh
-                    ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                }`}
-                title="Pembaruan data otomatis setiap 10 detik"
-              >
-                <span className={`w-2 h-2 rounded-full ${autoRefresh ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
-                <span>Auto: {autoRefresh ? "ON" : "OFF"}</span>
-              </button>
-
-              {/* Manual Refresh */}
-              <button
-                onClick={() => fetchServers()}
-                disabled={isRefreshing}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 active:scale-95 shadow-xs transition-all cursor-pointer disabled:opacity-50"
-                title="Segarkan data sekarang"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
-                <span>{isRefreshing ? "..." : "Segarkan"}</span>
-              </button>
             </div>
           </div>
         </div>
 
         {/* Table Body / Loading / Empty */}
-        {isLoading ? (
-          <div className="p-16 text-center text-slate-400">
-            <Loader2 className="w-8 h-8 animate-spin mx-auto text-emerald-600 mb-3" />
-            <p className="text-sm font-bold text-slate-700">Menghubungkan ke Node Database Server...</p>
-            <p className="text-xs text-slate-400 mt-1">Mengambil status latensi, trafik, dan alokasi realtime.</p>
-          </div>
-        ) : filteredServers.length === 0 ? (
-          <div className="p-16 text-center text-slate-400">
-            <Server className="w-10 h-10 mx-auto text-slate-300 mb-3" />
-            <p className="text-sm font-bold text-slate-700">Tidak ada server yang cocok</p>
-            <p className="text-xs text-slate-400 mt-1">Coba sesuaikan pencarian atau filter wilayah di atas.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+        <div className="adm-tablewrap">
+          {isLoading ? (
+            <div className="adm-tablecard__state">
+              <Loader2 className="w-6 h-6 animate-spin text-zinc-900" />
+              <b>Menghubungkan ke Node Database Server...</b>
+              <p>Mengambil status latensi, trafik, dan alokasi realtime.</p>
+            </div>
+          ) : filteredServers.length === 0 ? (
+            <div className="adm-tablecard__state">
+              <span className="adm-tablecard__state-icon">
+                <Server />
+              </span>
+              <b>Tidak ada server yang cocok</b>
+              <p>Coba sesuaikan pencarian atau filter wilayah di atas.</p>
+            </div>
+          ) : (
+            <table className="adm-table">
               <thead>
-                <tr className="bg-slate-50/90 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
-                  <th className="py-3.5 px-3.5 text-center w-10">#</th>
-                  <th className="py-3.5 px-4">Node Server</th>
-                  <th className="py-3.5 px-4">Wilayah &amp; Host Cluster</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4">Alokasi User</th>
-                  <th className="py-3.5 px-4">Latensi</th>
-                  <th className="py-3.5 px-4">Throughput</th>
-                  <th className="py-3.5 px-4">Beban CPU / RAM</th>
-                  <th className="py-3.5 px-4">Koneksi</th>
-                  <th className="py-3.5 px-4 text-right">Aksi</th>
+                <tr>
+                  <th className="text-center w-10">#</th>
+                  <th>Node Server</th>
+                  <th>Wilayah &amp; Host Cluster</th>
+                  <th>Status</th>
+                  <th>Alokasi User</th>
+                  <th>Latensi</th>
+                  <th>Throughput</th>
+                  <th>Beban CPU / RAM</th>
+                  <th>Koneksi</th>
+                  <th className="text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {paginatedServers.map((server, idx) => {
                   const globalIndex = pageSize === 0 ? idx + 1 : (currentPage - 1) * pageSize + idx + 1;
                   return (
                     <tr
                       key={server.id}
                       onClick={() => setDetailModal({ isOpen: true, server })}
-                      className={`hover:bg-slate-50/80 transition-colors cursor-pointer ${
-                        server.isActive ? "bg-emerald-50/20" : ""
-                      }`}
                     >
                       {/* # */}
-                      <td className="py-3 px-3.5 text-slate-400 font-mono text-[11px] text-center">
+                      <td className="text-center font-mono text-[11px] text-zinc-400">
                         {globalIndex}
                       </td>
 
                       {/* Node Server */}
-                      <td className="py-3 px-4">
+                      <td>
                         <div className="flex items-center gap-2.5">
                           <span className="text-xl shrink-0" role="img" aria-label={server.regionName}>
                             {server.flag}
                           </span>
                           <div>
                             <div className="flex items-center gap-1.5">
-                              <span className="font-extrabold text-slate-900 text-xs font-mono">
+                              <span className="font-mono text-xs font-semibold text-zinc-900">
                                 {server.id}
                               </span>
                               {server.isActive && (
-                                <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">
                                   AKTIF
                                 </span>
                               )}
                             </div>
-                            <span className="text-[10px] text-slate-400 font-medium block">
+                            <span className="block text-[10px] text-zinc-400">
                               Node #{server.serverIndex}
                             </span>
                           </div>
@@ -410,62 +362,63 @@ export default function AdminServerMonitoringPage() {
                       </td>
 
                       {/* Wilayah & Host */}
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-800 text-xs">{server.regionName}</div>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="text-[11px] font-mono text-slate-500 truncate max-w-[180px] sm:max-w-[220px]" title={server.host}>
+                      <td>
+                        <div className="text-xs font-semibold text-zinc-800">{server.regionName}</div>
+                        <div className="mt-0.5 flex items-center gap-1.5">
+                          <span
+                            className="max-w-[180px] truncate font-mono text-[11px] text-zinc-500 sm:max-w-[220px]"
+                            title={server.host}
+                          >
                             {server.host}
                           </span>
                           <button
+                            type="button"
                             onClick={(e) => handleCopyUri(e, server.uri, server.id)}
                             title="Salin URI Koneksi"
-                            className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                            className="adm-iconbtn"
+                            aria-label={`Salin URI koneksi ${server.id}`}
                           >
-                            {copiedId === server.id ? (
-                              <Check className="w-3 h-3 text-emerald-600" />
-                            ) : (
-                              <Copy className="w-3 h-3" />
-                            )}
+                            {copiedId === server.id ? <Check /> : <Copy />}
                           </button>
                         </div>
                       </td>
 
                       {/* Status */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="whitespace-nowrap">
                         {server.status === "online" ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                             ONLINE
                           </span>
                         ) : server.status === "standby" ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                             STANDBY
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e4e4e7] bg-zinc-100 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-600">
                             MAINTENANCE
                           </span>
                         )}
                       </td>
 
                       {/* Alokasi User */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md text-[11px]">
-                          <Users className="w-3 h-3 text-emerald-600" />
+                      <td className="whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700">
+                          <Users className="w-3 h-3 text-zinc-900" />
                           <span>{server.assignedUsers?.toLocaleString("id-ID") ?? 0} User</span>
                         </span>
                       </td>
 
                       {/* Latensi */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="whitespace-nowrap">
                         <span
-                          className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md inline-block ${
+                          className={`inline-block rounded-md border px-2 py-0.5 font-mono text-xs font-semibold ${
                             server.latencyMs < 50
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                               : server.latencyMs < 120
-                              ? "bg-amber-50 text-amber-700 border border-amber-200"
-                              : "bg-rose-50 text-rose-700 border border-rose-200"
+                              ? "border-amber-200 bg-amber-50 text-amber-700"
+                              : "border-rose-200 bg-rose-50 text-rose-700"
                           }`}
                         >
                           {server.latencyMs} ms
@@ -473,43 +426,41 @@ export default function AdminServerMonitoringPage() {
                       </td>
 
                       {/* Throughput */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="font-bold text-slate-800 text-xs">
+                      <td className="whitespace-nowrap">
+                        <div className="text-xs font-semibold text-zinc-800">
                           {server.qps.toLocaleString("id-ID")} QPS
                         </div>
-                        <div className="text-[10px] text-slate-400 font-mono">
+                        <div className="font-mono text-[10px] text-zinc-400">
                           {server.bandwidthMbps} MB/s
                         </div>
                       </td>
 
                       {/* Resource CPU & RAM */}
-                      <td className="py-3 px-4 min-w-[140px]">
+                      <td className="min-w-[140px]">
                         <div className="space-y-1.5">
-                          {/* CPU bar */}
                           <div>
-                            <div className="flex justify-between text-[10px] font-bold mb-0.5">
-                              <span className="text-slate-400">CPU</span>
-                              <span className="text-slate-700">{server.cpuPercent}%</span>
+                            <div className="mb-0.5 flex justify-between text-[10px] font-semibold">
+                              <span className="text-zinc-400">CPU</span>
+                              <span className="text-zinc-700">{server.cpuPercent}%</span>
                             </div>
-                            <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
                               <div
                                 className={`h-full rounded-full transition-all duration-300 ${
-                                  server.cpuPercent > 70 ? "bg-amber-500" : "bg-emerald-500"
+                                  server.cpuPercent > 70 ? "bg-amber-500" : "bg-zinc-900"
                                 }`}
                                 style={{ width: `${Math.min(100, server.cpuPercent)}%` }}
                               />
                             </div>
                           </div>
 
-                          {/* RAM bar */}
                           <div>
-                            <div className="flex justify-between text-[10px] font-bold mb-0.5">
-                              <span className="text-slate-400">RAM</span>
-                              <span className="text-slate-700">{server.memoryPercent}%</span>
+                            <div className="mb-0.5 flex justify-between text-[10px] font-semibold">
+                              <span className="text-zinc-400">RAM</span>
+                              <span className="text-zinc-700">{server.memoryPercent}%</span>
                             </div>
-                            <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
                               <div
-                                className="h-full rounded-full bg-teal-500 transition-all duration-300"
+                                className="h-full rounded-full bg-zinc-500 transition-all duration-300"
                                 style={{ width: `${Math.min(100, server.memoryPercent)}%` }}
                               />
                             </div>
@@ -518,32 +469,33 @@ export default function AdminServerMonitoringPage() {
                       </td>
 
                       {/* Connection Pool */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="font-mono text-xs font-bold text-slate-800">
-                          {server.activeConnections} <span className="text-slate-400 font-normal">/ 100</span>
+                      <td className="whitespace-nowrap">
+                        <div className="font-mono text-xs font-semibold text-zinc-800">
+                          {server.activeConnections} <span className="font-normal text-zinc-400">/ 100</span>
                         </div>
-                        <div className="text-[10px] text-slate-400">
-                          {server.iops} IOPS
-                        </div>
+                        <div className="text-[10px] text-zinc-400">{server.iops} IOPS</div>
                       </td>
 
                       {/* Aksi */}
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      <td className="whitespace-nowrap text-right">
+                        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                           <button
+                            type="button"
                             onClick={(e) => handleQuickPing(e, server.id)}
                             title="Uji responsif ping server ini"
-                            className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                            aria-label={`Ping server ${server.id}`}
+                            className="adm-iconbtn"
                           >
-                            Ping
+                            <Radio />
                           </button>
                           <button
+                            type="button"
                             onClick={() => setDetailModal({ isOpen: true, server })}
                             title="Lihat detail lengkap server"
-                            className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors cursor-pointer inline-flex items-center gap-1"
+                            aria-label={`Lihat detail server ${server.id}`}
+                            className="adm-iconbtn"
                           >
-                            <Eye className="w-3 h-3" />
-                            <span>Detail</span>
+                            <Eye />
                           </button>
                         </div>
                       </td>
@@ -552,92 +504,22 @@ export default function AdminServerMonitoringPage() {
                 })}
               </tbody>
             </table>
-          </div>
-        )}
-
-        {/* Table Footer with Summary & Pagination */}
-        <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 bg-slate-50/50">
-            <div>
-              Menampilkan{" "}
-              <strong>
-                {filteredServers.length === 0
-                  ? 0
-                  : pageSize === 0
-                  ? 1
-                  : (currentPage - 1) * pageSize + 1}
-              </strong>{" "}
-              -{" "}
-              <strong>
-                {pageSize === 0
-                  ? filteredServers.length
-                  : Math.min(currentPage * pageSize, filteredServers.length)}
-              </strong>{" "}
-              dari <strong>{filteredServers.length}</strong> server
-              {selectedRegion !== "ALL" || selectedStatus !== "ALL" || searchQuery ? (
-                <span className="text-slate-400 ml-1">
-                  (difilter dari total {data?.stats.totalServers ?? 0} server)
-                </span>
-              ) : null}
-            </div>
-
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer inline-flex items-center gap-1"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Sebelumnya</span>
-                </button>
-
-                <div className="flex items-center gap-1 px-1">
-                  {Array.from({ length: totalPages }).map((_, i) => {
-                    const p = i + 1;
-                    // Show first, last, and current +/- 1 pages
-                    if (
-                      p === 1 ||
-                      p === totalPages ||
-                      (p >= currentPage - 1 && p <= currentPage + 1)
-                    ) {
-                      return (
-                        <button
-                          key={p}
-                          onClick={() => setCurrentPage(p)}
-                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                            currentPage === p
-                              ? "bg-slate-900 text-white"
-                              : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      );
-                    }
-                    if (p === currentPage - 2 || p === currentPage + 2) {
-                      return (
-                        <span key={p} className="text-slate-400 text-xs px-0.5">
-                          ...
-                        </span>
-                      );
-                    }
-                    return null;
-                  })}
-                </div>
-
-                <button
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer inline-flex items-center gap-1"
-                >
-                  <span>Berikutnya</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
+          )}
         </div>
+
+        <TablePagination
+          currentPage={currentPage}
+          totalPages={Math.max(1, totalPages)}
+          totalItems={filteredServers.length}
+          itemsPerPage={pageSize || filteredServers.length || 1}
+          onPageChange={setCurrentPage}
+          onItemsPerPageChange={(limit) => {
+            setPageSize(limit);
+            setCurrentPage(1);
+          }}
+          pageSizeOptions={[10, 20, 50, 100]}
+        />
+      </section>
 
       {/* Detail Modal Component */}
       <ServerDetailModal

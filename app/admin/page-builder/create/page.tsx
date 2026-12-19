@@ -77,61 +77,58 @@ export default function CreateCustomPageBuilder() {
   };
 
   return (
-    <div className="space-y-6 pb-16 max-w-4xl mx-auto">
-      {/* 2. Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              Create New Custom Page
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-              New
-            </span>
+    <div className="adm-formpage">
+      <div className="adm-pagehead">
+        <div className="adm-pagehead__main">
+          <Link href="/admin/page-builder" className="adm-backbtn" aria-label="Kembali ke daftar halaman">
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <div className="adm-breadcrumb">
+              <Link href="/admin/page-builder">Page Builder</Link>
+              <span>/</span>
+              <span className="adm-breadcrumb__current">Tambah</span>
+            </div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="adm-pagehead__title">Create New Custom Page</h1>
+              <span className="adm-tag">New</span>
+            </div>
+            <p className="adm-pagehead__sub">Pilih starter layout, atur slug, lalu lanjutkan ke editor visual drag &amp; drop.</p>
           </div>
         </div>
-
-        <Link
-          href="/admin/page-builder"
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm hover:bg-slate-50 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Pages</span>
-        </Link>
+        <div className="adm-pagehead__actions">
+          <Link href="/admin/page-builder" className="adm-btn">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Pages</span>
+          </Link>
+        </div>
       </div>
 
-      {/* 3. Main Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Basic Info Card */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xs p-6 sm:p-8 space-y-5">
-          <div className="flex items-center gap-2 text-emerald-600 font-bold text-sm">
-            <Sparkles className="w-4 h-4" />
-            <span>Page Details</span>
-          </div>
-
-          <div className="space-y-4">
+      <form onSubmit={handleSubmit} className="adm-formpage">
+        <div className="adm-formcard">
+          <div className="adm-formcard__head">
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Page Title *
-              </label>
+              <h2 className="adm-formcard__title"><Sparkles /><span>Page Details</span></h2>
+              <p className="adm-formcard__sub">Informasi dasar halaman dan alamat URL publiknya.</p>
+            </div>
+          </div>
+          <div className="adm-formcard__body">
+            <div>
+              <label className="adm-label">Page Title <span className="adm-label__req">*</span></label>
               <input
                 type="text"
                 required
                 placeholder="e.g. VIP Reseller Promotion 2026"
                 value={title}
                 onChange={(e) => handleTitleChange(e.target.value)}
-                className="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-semibold text-slate-900"
+                className="adm-input font-semibold"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Custom Route URL Slug *
-              </label>
-              <div className="flex items-center">
-                <span className="px-3.5 py-2.5 text-xs bg-slate-100 border border-r-0 border-slate-200 rounded-l-xl text-slate-500 font-mono">
-                  https://domain.com/
-                </span>
+              <label className="adm-label">Custom Route URL Slug <span className="adm-label__req">*</span></label>
+              <div className="adm-inputgroup">
+                <span className="adm-inputgroup__addon">https://domain.com/</span>
                 <input
                   type="text"
                   required
@@ -141,35 +138,31 @@ export default function CreateCustomPageBuilder() {
                     setIsSlugManual(true);
                     setSlug(generateSlug(e.target.value));
                   }}
-                  className="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-r-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono text-emerald-700 font-semibold"
+                  className="adm-inputgroup__input is-mono"
                 />
               </div>
-              <p className="text-[11px] text-slate-400 mt-1">
-                This page will be accessible directly at root URL: <code className="text-slate-600 font-bold">/{slug || "slug"}</code>
+              <p className="adm-hint">
+                Halaman dapat diakses langsung di <code className="font-mono text-[#09090b]">/{slug || "slug"}</code>
               </p>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Short Description / Summary
-              </label>
+              <label className="adm-label">Short Description / Summary</label>
               <textarea
-                rows={2}
+                rows={3}
                 placeholder="Brief summary displayed on social shares and preview cards..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-slate-700"
+                className="adm-textarea"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Publication Status
-              </label>
+              <label className="adm-label">Publication Status</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as any)}
-                className="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800"
+                className="adm-select"
               >
                 <option value="DRAFT">Draft (Only accessible by admin)</option>
                 <option value="PUBLISHED">Published (Immediately live for public)</option>
@@ -178,117 +171,100 @@ export default function CreateCustomPageBuilder() {
           </div>
         </div>
 
-        {/* Template Selector Card */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xs p-6 sm:p-8 space-y-4">
-          <div className="flex items-center gap-2 text-emerald-600 font-bold text-sm">
-            <LayoutTemplate className="w-4 h-4" />
-            <span>Select Starter Layout</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {/* Blank Canvas */}
-            <div
-              onClick={() => setSelectedTemplate("blank")}
-              className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                selectedTemplate === "blank"
-                  ? "border-emerald-500 bg-emerald-50/50 shadow-xs"
-                  : "border-slate-200 hover:border-slate-300 bg-white"
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="font-extrabold text-sm text-slate-900">Blank Canvas</span>
-                {selectedTemplate === "blank" && (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                )}
-              </div>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Start with a clean, empty canvas and add custom blocks one by one.
-              </p>
+        <div className="adm-formcard">
+          <div className="adm-formcard__head">
+            <div>
+              <h2 className="adm-formcard__title"><LayoutTemplate /><span>Select Starter Layout</span></h2>
+              <p className="adm-formcard__sub">Mulai dari kanvas kosong atau gunakan salah satu preset siap pakai.</p>
             </div>
-
-            {/* Starter Presets */}
-            {STARTER_TEMPLATES.map((tmpl) => (
+          </div>
+          <div className="adm-formcard__body">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div
-                key={tmpl.id}
-                onClick={() => setSelectedTemplate(tmpl.id)}
-                className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                  selectedTemplate === tmpl.id
-                    ? "border-emerald-500 bg-emerald-50/50 shadow-xs"
-                    : "border-slate-200 hover:border-slate-300 bg-white"
+                onClick={() => setSelectedTemplate("blank")}
+                className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                  selectedTemplate === "blank"
+                    ? "border-[#09090b] bg-[#f4f4f5] ring-1 ring-[#09090b]"
+                    : "border-[#e4e4e7] hover:border-[#d4d4d8] bg-white"
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-extrabold text-sm text-slate-900">{tmpl.name}</span>
-                  {selectedTemplate === tmpl.id && (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                  )}
+                  <span className="font-semibold text-sm text-[#09090b]">Blank Canvas</span>
+                  {selectedTemplate === "blank" && <CheckCircle2 className="w-4 h-4 text-[#09090b]" />}
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed">{tmpl.description}</p>
+                <p className="text-xs text-[#71717a] leading-relaxed">
+                  Start with a clean, empty canvas and add custom blocks one by one.
+                </p>
               </div>
-            ))}
+
+              {STARTER_TEMPLATES.map((tmpl) => (
+                <div
+                  key={tmpl.id}
+                  onClick={() => setSelectedTemplate(tmpl.id)}
+                  className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                    selectedTemplate === tmpl.id
+                      ? "border-[#09090b] bg-[#f4f4f5] ring-1 ring-[#09090b]"
+                      : "border-[#e4e4e7] hover:border-[#d4d4d8] bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-semibold text-sm text-[#09090b]">{tmpl.name}</span>
+                    {selectedTemplate === tmpl.id && <CheckCircle2 className="w-4 h-4 text-[#09090b]" />}
+                  </div>
+                  <p className="text-xs text-[#71717a] leading-relaxed">{tmpl.description}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* SEO Meta Fields (Collapsible / Optional) */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xs p-6 sm:p-8 space-y-4">
-          <div className="flex items-center gap-2 text-slate-700 font-bold text-sm">
-            <Globe className="w-4 h-4 text-emerald-600" />
-            <span>Search Engine Optimization (SEO) &amp; Social Meta</span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4">
+        <div className="adm-formcard">
+          <div className="adm-formcard__head">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Meta Title</label>
+              <h2 className="adm-formcard__title"><Globe /><span>Search Engine Optimization (SEO) &amp; Social Meta</span></h2>
+              <p className="adm-formcard__sub">Opsional. Biarkan kosong untuk memakai judul dan deskripsi halaman.</p>
+            </div>
+          </div>
+          <div className="adm-formcard__body">
+            <div>
+              <label className="adm-label">Meta Title</label>
               <input
                 type="text"
                 placeholder={title ? `${title} | Sociolizy` : "Custom title tag for Google..."}
                 value={metaTitle}
                 onChange={(e) => setMetaTitle(e.target.value)}
-                className="w-full px-4 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl"
+                className="adm-input"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Meta Description</label>
+              <label className="adm-label">Meta Description</label>
               <textarea
                 rows={2}
                 placeholder="Description snippet displayed in Google search results..."
                 value={metaDescription}
                 onChange={(e) => setMetaDescription(e.target.value)}
-                className="w-full px-4 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl"
+                className="adm-textarea"
               />
             </div>
+            <div className="adm-formcard__foot">
+              <Link href="/admin/page-builder" className="adm-btn">
+                Cancel
+              </Link>
+              <button
+                type="submit"
+                disabled={isCreating}
+                className="adm-btn adm-btn--primary"
+              >
+                {isCreating ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /><span>Creating Page...</span></>
+                ) : (
+                  <><Plus className="w-4 h-4" /><span>Create &amp; Open Builder</span></>
+                )}
+              </button>
+            </div>
           </div>
-        </div>
-
-        {/* Submit Actions */}
-        <div className="flex items-center justify-between pt-2">
-          <Link
-            href="/admin/page-builder"
-            className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition-colors"
-          >
-            Cancel
-          </Link>
-
-          <button
-            type="submit"
-            disabled={isCreating}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-sm hover:bg-emerald-700 shadow-md shadow-emerald-600/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            {isCreating ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Creating Page...</span>
-              </>
-            ) : (
-              <>
-                <Plus className="w-4 h-4" />
-                <span>Create &amp; Open Drag-and-Drop Builder</span>
-              </>
-            )}
-          </button>
         </div>
       </form>
     </div>
   );
 }
-

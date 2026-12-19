@@ -21,6 +21,7 @@ import {
   Settings,
 } from "lucide-react";
 import { useToast } from "@/app/admin/components/toast-context";
+import TablePagination from "@/app/admin/components/table-pagination";
 import { clientCache } from "@/lib/client-cache";
 
 interface DataDetailItem {
@@ -61,6 +62,7 @@ export default function DataDetailPage() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [page, setPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
@@ -135,7 +137,7 @@ export default function DataDetailPage() {
       try {
         const params = new URLSearchParams({
           page: String(page),
-          limit: "10",
+          limit: String(itemsPerPage),
         });
 
         if (search.trim()) params.append("search", search.trim());
@@ -162,7 +164,7 @@ export default function DataDetailPage() {
         setIsRefreshing(false);
       }
     },
-    [page, search, selectedCategory]
+    [page, search, selectedCategory, itemsPerPage]
   );
 
   useEffect(() => {
@@ -338,76 +340,68 @@ export default function DataDetailPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shadow-xs">
-            <FileText className="w-5 h-5" />
+    <div className="space-y-5">
+      {/* Main Table */}
+      <section className="adm-tablecard" aria-label="Data Detail">
+        {/* Tier 1: Header */}
+        <div className="adm-tablecard__head">
+          <div className="adm-tablecard__heading">
+            <h2 className="adm-tablecard__title">Data Detail</h2>
+            <span className="adm-tablecard__count">{totalCount}</span>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                Data Detail
-              </h1>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
-                {totalCount} Records
-              </span>
-            </div>
+
+          <div className="adm-tablecard__tools">
+            <button
+              type="button"
+              onClick={() => fetchData(true)}
+              disabled={isLoading || isRefreshing}
+              className="adm-btn adm-btn--sm adm-btn--icon"
+              title="Refresh Data"
+              aria-label="Refresh Data"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            </button>
+            <Link href="/admin/data-detail/create" className="adm-btn adm-btn--sm adm-btn--primary">
+              <Plus className="w-4 h-4" />
+              <span>Add Data Detail</span>
+            </Link>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-          <button
-            onClick={() => handleOpenGenerate(null)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition-colors shadow-xs cursor-pointer"
-            title="Generate SMM service descriptions using Gemini AI"
-          >
-            <Sparkles className="w-4 h-4 text-emerald-600" />
-            <span>Generate AI Descriptions</span>
-          </button>
-          <button
-            onClick={() => fetchData(true)}
-            disabled={isLoading || isRefreshing}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors shadow-xs cursor-pointer"
-            title="Refresh Data"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-emerald-600" : ""}`} />
-            <span>Refresh</span>
-          </button>
-          <Link
-            href="/admin/data-detail/create"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm shadow-emerald-600/20 hover:bg-emerald-500 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Data Detail</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col md:flex-row gap-3 items-center justify-between">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search context or category..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
-          />
+        {/* Tier 2: Quick Actions */}
+        <div className="adm-quickbar">
+          <div className="adm-quickbar__inner">
+            <span className="adm-quickbar__label">Aksi Cepat</span>
+            <button
+              type="button"
+              onClick={() => handleOpenGenerate(null)}
+              className="adm-btn adm-btn--xsm"
+              title="Generate SMM service descriptions using Gemini AI"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Generate AI Descriptions</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto">
-          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 w-full md:w-auto">
-            <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        {/* Tier 3: Filter Row */}
+        <div className="adm-filterbar">
+          <div className="adm-tabs" role="tablist" aria-label="Filter data detail">
+            <button type="button" role="tab" aria-selected="true" className="adm-tab is-active">
+              <span>Semua</span>
+              <span className="adm-tab__count">{totalCount}</span>
+            </button>
+          </div>
+
+          <div className="adm-filterbar__tools">
             <select
               value={selectedCategory}
               onChange={(e) => {
                 setSelectedCategory(e.target.value);
                 setPage(1);
               }}
-              className="bg-transparent text-xs font-bold text-slate-700 focus:outline-none cursor-pointer w-full"
+              className="adm-select-sm"
+              aria-label="Filter kategori"
             >
               <option value="all">All Categories</option>
               {categories.map((c) => (
@@ -416,71 +410,81 @@ export default function DataDetailPage() {
                 </option>
               ))}
             </select>
+
+            <div className="adm-search">
+              <Search aria-hidden="true" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search context or category..."
+                aria-label="Cari data detail"
+              />
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm text-slate-700">
-            <thead className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+        <div className="adm-tablewrap">
+          {isLoading ? (
+            <div className="adm-tablecard__state">
+              <Loader2 className="w-6 h-6 animate-spin text-zinc-900" />
+              <p>Loading data details...</p>
+            </div>
+          ) : items.length === 0 ? (
+            <div className="adm-tablecard__state">
+              <span className="adm-tablecard__state-icon">
+                <FileText />
+              </span>
+              <b>No data details found</b>
+              <p>
+                Click Add Data Detail to create one, or adjust your search and category filter.
+              </p>
+            </div>
+          ) : (
+            <table className="adm-table">
+            <thead>
               <tr>
-                <th className="py-3 px-4 w-16">ID</th>
-                <th className="py-3 px-4 w-52">Category</th>
-                <th className="py-3 px-4">Context (conteks)</th>
-                <th className="py-3 px-4 w-40">Updated At</th>
-                <th className="py-3 px-4 w-36 text-center">Actions</th>
+                <th className="w-16">ID</th>
+                <th className="w-52">Category</th>
+                <th>Context (conteks)</th>
+                <th className="w-40">Updated At</th>
+                <th className="w-36 text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={5} className="py-16 text-center text-slate-400">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto text-emerald-600 mb-2" />
-                    <span className="text-xs">Loading data details...</span>
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-16 text-center text-slate-400 text-xs">
-                    No data details found. Click <strong>Add Data Detail</strong> to create one.
-                  </td>
-                </tr>
-              ) : (
-                items.map((item) => {
+            <tbody className="font-medium">
+              {items.map((item) => {
                   const hasTitle =
                     item.conteks.includes("{title}") ||
                     item.conteks.includes("{judul}") ||
                     item.conteks.includes("{TITLE}");
 
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3.5 px-4 font-bold text-slate-900 font-mono">
+                    <tr key={item.id} className="hover:bg-zinc-50/70 transition-colors">
+                      <td className="font-bold text-zinc-900 font-mono">
                         #{item.id}
                       </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900">
+                      <td className="">
+                        <div className="font-bold text-zinc-900">
                           {item.category?.name || `Category #${item.id_category}`}
                         </div>
                         {item.category?.platform?.name && (
-                          <span className="inline-block px-2 py-0.5 mt-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600">
+                          <span className="inline-block px-2 py-0.5 mt-0.5 rounded-md text-[10px] font-bold bg-zinc-100 text-zinc-600">
                             {item.category.platform.name}
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 max-w-md">
-                        <div className="line-clamp-2 text-xs text-slate-600 font-mono bg-slate-50 p-2 rounded-lg border border-slate-100">
+                      <td className="max-w-md">
+                        <div className="line-clamp-2 text-xs text-zinc-600 font-mono bg-zinc-50 p-2 rounded-lg border border-[#f0f0f2]">
                           {item.conteks}
                         </div>
                         {hasTitle && (
                           <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                            <Sparkles className="w-3 h-3 text-emerald-600" />
+                            <Sparkles className="w-3 h-3 text-zinc-900" />
                             <span>Supports {"{title}"} Tag</span>
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-xs text-slate-500 font-mono">
+                      <td className="text-xs text-zinc-500 font-mono">
                         {new Date(item.update_at).toLocaleDateString("en-US", {
                           day: "2-digit",
                           month: "short",
@@ -489,30 +493,33 @@ export default function DataDetailPage() {
                           minute: "2-digit",
                         })}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
+                      <td className="text-center">
+                        <div className="flex items-center justify-center gap-1">
                           <button
                             type="button"
                             onClick={() => handleOpenGenerate(item)}
-                            className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                            className="adm-iconbtn"
                             title="Generate Service Descriptions with Gemini AI"
+                            aria-label={`Generate deskripsi untuk data detail #${item.id}`}
                           >
-                            <Sparkles className="w-4 h-4" />
+                            <Sparkles />
                           </button>
                           <button
                             type="button"
                             onClick={() => setPreviewItem(item)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer"
+                            className="adm-iconbtn"
                             title="View Context Details"
+                            aria-label={`Lihat context data detail #${item.id}`}
                           >
-                            <Eye className="w-4 h-4" />
+                            <Eye />
                           </button>
                           <Link
                             href={`/admin/data-detail/${item.id}/edit`}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer"
+                            className="adm-iconbtn"
                             title="Edit Data Detail"
+                            aria-label={`Edit data detail #${item.id}`}
                           >
-                            <Edit className="w-4 h-4" />
+                            <Edit />
                           </Link>
                           <button
                             type="button"
@@ -524,82 +531,73 @@ export default function DataDetailPage() {
                                 isDeleting: false,
                               })
                             }
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            className="adm-iconbtn adm-iconbtn--danger"
                             title="Delete Data Detail"
+                            aria-label={`Hapus data detail #${item.id}`}
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 />
                           </button>
                         </div>
                       </td>
                     </tr>
                   );
-                })
-              )}
+                })}
             </tbody>
-          </table>
+            </table>
+          )}
         </div>
 
-        {/* Pagination Bar */}
-        {totalPages > 1 && (
-          <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <span>
-              Page <strong>{page}</strong> of <strong>{totalPages}</strong>
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+        <TablePagination
+          currentPage={page}
+          totalPages={totalPages}
+          totalItems={totalCount}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setPage}
+          onItemsPerPageChange={(limit) => {
+            setItemsPerPage(limit);
+            setPage(1);
+          }}
+        />
+      </section>
 
       {/* Modal Preview Context */}
       {previewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-2xl w-full overflow-hidden">
+            <div className="adm-modal-head adm-modal-head--center">
               <div>
-                <h3 className="font-bold text-slate-900 text-base">
+                <h3 className="adm-modal-title">
                   Data Detail Context #{previewItem.id}
                 </h3>
-                <span className="text-xs font-semibold text-emerald-600">
+                <span className="adm-modal-sub font-semibold text-emerald-700">
                   {previewItem.category?.name}
                 </span>
               </div>
               <button
                 onClick={() => setPreviewItem(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                className="adm-iconbtn"
+                aria-label="Tutup"
               >
-                <X className="w-4 h-4" />
+                <X />
               </button>
             </div>
 
-            <div className="max-h-[60vh] overflow-y-auto p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed">
-              {previewItem.conteks}
+            <div className="adm-modal-body">
+              <div className="adm-codeblock max-h-[60vh] overflow-y-auto">
+                {previewItem.conteks}
+              </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="adm-modal-foot adm-modal-foot--end">
               <button
                 onClick={() => setPreviewItem(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                className="adm-btn adm-btn--sm"
               >
                 Close
               </button>
               <Link
                 href={`/admin/data-detail/${previewItem.id}/edit`}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                className="adm-btn adm-btn--sm adm-btn--primary"
               >
                 Edit Context
               </Link>
@@ -610,27 +608,27 @@ export default function DataDetailPage() {
 
       {/* Modal Generate Gemini AI */}
       {generateModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-slate-200 max-w-2xl w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div className="adm-modal-head adm-modal-head--center sticky top-0 z-10 bg-white">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
-                  <Sparkles className="w-5 h-5" />
-                </div>
+                <span className="adm-modal-head__icon">
+                  <Sparkles />
+                </span>
                 <div>
-                  <h3 className="font-black text-slate-900 text-base sm:text-lg tracking-tight">
+                  <h3 className="adm-modal-title">
                     Generate Service Descriptions (Gemini AI)
                   </h3>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 mt-0.5">
                     <span className="text-xs font-bold text-emerald-700">
                       Category: {generateModal.categoryName}
                     </span>
-                    <span className="text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full border border-emerald-200">
+                    <span className="adm-tag adm-tag--paid">
                       Strict Data Fidelity
                     </span>
                   </div>
-                  <span className="block text-[11px] text-slate-500 font-normal mt-0.5">
+                  <span className="block text-[11px] text-zinc-500 font-normal mt-0.5">
                     Refill &amp; Instant hanya akan disertakan jika tertera di nama masing-masing layanan.
                   </span>
                 </div>
@@ -644,15 +642,17 @@ export default function DataDetailPage() {
                     results: null,
                   }))
                 }
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                className="adm-iconbtn"
+                aria-label="Tutup"
               >
-                <X className="w-4 h-4" />
+                <X />
               </button>
             </div>
 
+            <div className="adm-modal-body">
             {/* Warning if API Key missing */}
             {!generateModal.hasApiKey && (
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start justify-between gap-3">
+              <div className="adm-notice adm-notice--warning items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div>
@@ -665,7 +665,7 @@ export default function DataDetailPage() {
                 <Link
                   href="/admin/setting"
                   target="_blank"
-                  className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shrink-0 inline-flex items-center gap-1.5 shadow-xs"
+                  className="adm-btn adm-btn--sm adm-btn--primary shrink-0"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span>Open Settings</span>
@@ -675,56 +675,56 @@ export default function DataDetailPage() {
 
             {/* Error Message if any */}
             {generateModal.error && (
-              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2.5">
+              <div className="adm-notice adm-notice--danger">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{generateModal.error}</span>
               </div>
             )}
 
             {/* Context & Tag Info */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <div className="adm-subcard gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                <span className="text-xs font-bold text-zinc-700 uppercase tracking-wider">
                   Reference Context Template:
                 </span>
                 {generateModal.hasTitleTag ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-emerald-600" />
+                  <span className="adm-tag adm-tag--paid">
+                    <Sparkles className="w-3 h-3 text-zinc-900" />
                     <span>{"{title}"} Tag Active</span>
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">
+                  <span className="adm-tag">
                     Standard Template
                   </span>
                 )}
               </div>
-              <p className="text-xs font-mono text-slate-600 line-clamp-3 bg-white p-2.5 rounded-xl border border-slate-200">
+              <p className="adm-codeblock line-clamp-3">
                 {generateModal.conteks}
               </p>
             </div>
 
             {/* Statistics */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-                <span className="text-[11px] font-bold text-slate-400 uppercase">
+              <div className="adm-subcard p-3.5">
+                <span className="text-[11px] font-bold text-zinc-400 uppercase">
                   Total Category Services
                 </span>
-                <div className="text-lg font-black text-slate-900 mt-0.5">
+                <div className="text-lg font-black text-zinc-900 mt-0.5">
                   {generateModal.isLoadingStats ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+                    <Loader2 className="w-4 h-4 animate-spin text-zinc-900" />
                   ) : (
                     `${generateModal.totalServices} Services`
                   )}
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200 shadow-2xs">
+              <div className="adm-notice adm-notice--success flex-col items-start gap-1">
                 <span className="text-[11px] font-bold text-emerald-800 uppercase">
                   Empty Descriptions
                 </span>
                 <div className="text-lg font-black text-emerald-700 mt-0.5">
                   {generateModal.isLoadingStats ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+                    <Loader2 className="w-4 h-4 animate-spin text-zinc-900" />
                   ) : (
                     `${generateModal.emptyDescServices} Services`
                   )}
@@ -734,7 +734,7 @@ export default function DataDetailPage() {
 
             {/* Generation Options */}
             <div className="space-y-3 pt-1">
-              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <label className="adm-subcard flex-row items-center p-3 gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={!generateModal.overwrite}
@@ -744,19 +744,19 @@ export default function DataDetailPage() {
                       overwrite: !e.target.checked,
                     }))
                   }
-                  className="w-4 h-4 rounded text-emerald-600 accent-emerald-600 cursor-pointer"
+                  className="adm-check"
                 />
-                <span className="text-xs font-bold text-slate-800">
+                <span className="text-xs font-bold text-zinc-800">
                   Only populate services with empty descriptions (Recommended)
                 </span>
               </label>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="adm-subcard flex-row items-center justify-between p-3 gap-3">
                 <div>
-                  <span className="text-xs font-bold text-slate-800">
+                  <span className="text-xs font-bold text-zinc-800">
                     Batch Processing Limit:
                   </span>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-zinc-500">
                     Number of services processed per batch request
                   </p>
                 </div>
@@ -768,7 +768,7 @@ export default function DataDetailPage() {
                       limit: Number(e.target.value),
                     }))
                   }
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-800 focus:outline-none cursor-pointer"
+                  className="adm-select adm-select-sm"
                 >
                   <option value={5}>5 Services</option>
                   <option value={10}>10 Services</option>
@@ -780,14 +780,14 @@ export default function DataDetailPage() {
 
             {/* Single Service Preview Section */}
             {generateModal.previewDesc && (
-              <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2 animate-in fade-in">
+              <div className="adm-notice adm-notice--success flex-col items-stretch gap-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <CheckCircle2 className="w-4 h-4 text-zinc-900" />
                     <span>Gemini AI English Preview: {generateModal.previewServiceName}</span>
                   </span>
                 </div>
-                <div className="p-3 bg-white rounded-xl border border-emerald-200 text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto">
+                <div className="adm-codeblock bg-white max-h-48 overflow-y-auto">
                   {generateModal.previewDesc}
                 </div>
               </div>
@@ -795,10 +795,10 @@ export default function DataDetailPage() {
 
             {/* Finished Results List */}
             {generateModal.results && generateModal.results.length > 0 && (
-              <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5 animate-in fade-in">
+              <div className="adm-notice adm-notice--success flex-col items-stretch gap-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black text-emerald-950 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <CheckCircle2 className="w-4 h-4 text-zinc-900" />
                     <span>
                       Successfully Generated {generateModal.results.length} Services:
                     </span>
@@ -808,12 +808,12 @@ export default function DataDetailPage() {
                   {generateModal.results.map((res) => (
                     <div
                       key={res.id}
-                      className="p-2.5 rounded-xl bg-white border border-emerald-200 text-xs space-y-1"
+                      className="adm-subcard p-2.5 gap-1 bg-white"
                     >
-                      <div className="font-bold text-slate-900 font-mono">
+                      <div className="font-bold text-zinc-900 font-mono">
                         #{res.id} {res.service_name}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-600 line-clamp-2">
+                      <div className="text-[11px] font-mono text-zinc-600 line-clamp-2">
                         {res.desc}
                       </div>
                     </div>
@@ -822,18 +822,20 @@ export default function DataDetailPage() {
               </div>
             )}
 
+            </div>
+
             {/* Modal Actions */}
-            <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <div className="adm-modal-foot">
               <button
                 type="button"
                 disabled={generateModal.isGenerating}
                 onClick={() => handleRunGenerate(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
+                className="adm-btn adm-btn--sm"
               >
                 {generateModal.isGenerating ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-900" />
                 ) : (
-                  <Eye className="w-3.5 h-3.5 text-slate-500" />
+                  <Eye className="w-3.5 h-3.5 text-zinc-500" />
                 )}
                 <span>Preview AI Sample</span>
               </button>
@@ -849,7 +851,7 @@ export default function DataDetailPage() {
                       results: null,
                     }))
                   }
-                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                  className="adm-btn adm-btn--ghost"
                 >
                   Close
                 </button>
@@ -861,7 +863,7 @@ export default function DataDetailPage() {
                     (generateModal.emptyDescServices === 0 && !generateModal.overwrite)
                   }
                   onClick={() => handleRunGenerate(false)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-emerald-600/20 disabled:opacity-50 cursor-pointer"
+                  className="adm-btn adm-btn--primary"
                 >
                   {generateModal.isGenerating ? (
                     <>
@@ -883,23 +885,25 @@ export default function DataDetailPage() {
 
       {/* Modal Delete Confirmation */}
       {deleteModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-6 shadow-xl space-y-4">
-            <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center">
-              <AlertCircle className="w-5 h-5" />
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-sm w-full overflow-hidden">
+            <div className="adm-modal-body">
+              <span className="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center">
+                <AlertCircle className="w-5 h-5" />
+              </span>
+              <div>
+                <h3 className="adm-modal-title">Delete Data Detail?</h3>
+                <p className="text-xs text-zinc-500 mt-1">
+                  Data detail #{deleteModal.id} ({deleteModal.categoryName || "Category"}) will be permanently removed from the database.
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-bold text-slate-900 text-base">Delete Data Detail?</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Data detail #{deleteModal.id} ({deleteModal.categoryName || "Category"}) will be permanently removed from the database.
-              </p>
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="adm-modal-foot adm-modal-foot--end">
               <button
                 type="button"
                 disabled={deleteModal.isDeleting}
                 onClick={() => setDeleteModal({ isOpen: false, id: null, isDeleting: false })}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                className="adm-btn adm-btn--sm"
               >
                 Cancel
               </button>
@@ -907,7 +911,7 @@ export default function DataDetailPage() {
                 type="button"
                 disabled={deleteModal.isDeleting}
                 onClick={handleDelete}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                className="adm-btn adm-btn--danger-solid"
               >
                 {deleteModal.isDeleting ? (
                   <>

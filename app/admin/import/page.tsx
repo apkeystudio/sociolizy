@@ -411,31 +411,31 @@ export default function AdminImportPage() {
   return (
     <div className="w-full pb-16">
       {/* Full Width Card with Step Tabs directly on Card Header */}
-      <div className="w-full bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <section className="adm-tablecard w-full">
         {/* Step Tabs Header */}
-        <div className="border-b border-slate-200 bg-slate-50/70">
-          <div className="grid grid-cols-3 divide-x divide-slate-200">
+        <div className="border-b border-[#e4e4e7] bg-[#fafafa]">
+          <div className="grid grid-cols-3 divide-x divide-[#e4e4e7]">
             {/* Tab 1 */}
             <button
               type="button"
               onClick={() => setCurrentStep(1)}
               className={`p-3.5 sm:p-4 text-center sm:text-left transition-all relative cursor-pointer focus:outline-none ${
                 currentStep === 1
-                  ? "bg-white text-slate-900 font-bold"
-                  : "hover:bg-slate-100/60 text-slate-600"
+                  ? "bg-white text-zinc-900 font-bold"
+                  : "hover:bg-zinc-100/60 text-zinc-600"
               }`}
             >
               {currentStep === 1 && (
-                <div className="absolute top-0 left-0 right-0 h-0.5 bg-emerald-600" />
+                <div className="absolute top-0 left-0 right-0 h-0.5 bg-zinc-900" />
               )}
               <div className="flex items-center justify-center sm:justify-start gap-2.5">
                 <span
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all shrink-0 ${
                     currentStep === 1
-                      ? "bg-emerald-600 text-white"
+                      ? "bg-zinc-900 text-white"
                       : hasFetched
                       ? "bg-emerald-100 text-emerald-700"
-                      : "bg-slate-200 text-slate-600"
+                      : "bg-zinc-200 text-zinc-600"
                   }`}
                 >
                   {hasFetched && currentStep !== 1 ? <Check className="w-3.5 h-3.5" /> : "1"}
@@ -453,23 +453,23 @@ export default function AdminImportPage() {
               disabled={!hasFetched}
               className={`p-3.5 sm:p-4 text-center sm:text-left transition-all relative focus:outline-none ${
                 !hasFetched
-                  ? "opacity-50 cursor-not-allowed text-slate-400"
+                  ? "opacity-50 cursor-not-allowed text-zinc-400"
                   : currentStep === 2
-                  ? "bg-white text-slate-900 font-bold cursor-pointer"
-                  : "hover:bg-slate-100/60 text-slate-600 cursor-pointer"
+                  ? "bg-white text-zinc-900 font-bold cursor-pointer"
+                  : "hover:bg-zinc-100/60 text-zinc-600 cursor-pointer"
               }`}
             >
               {currentStep === 2 && (
-                <div className="absolute top-0 left-0 right-0 h-0.5 bg-emerald-600" />
+                <div className="absolute top-0 left-0 right-0 h-0.5 bg-zinc-900" />
               )}
               <div className="flex items-center justify-center sm:justify-start gap-2.5">
                 <span
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all shrink-0 ${
                     currentStep === 2
-                      ? "bg-emerald-600 text-white"
+                      ? "bg-zinc-900 text-white"
                       : selectedIds.size > 0
                       ? "bg-emerald-100 text-emerald-700"
-                      : "bg-slate-200 text-slate-600"
+                      : "bg-zinc-200 text-zinc-600"
                   }`}
                 >
                   {selectedIds.size > 0 && currentStep !== 2 ? <Check className="w-3.5 h-3.5" /> : "2"}
@@ -489,23 +489,23 @@ export default function AdminImportPage() {
               disabled={selectedIds.size === 0}
               className={`p-3.5 sm:p-4 text-center sm:text-left transition-all relative focus:outline-none ${
                 selectedIds.size === 0
-                  ? "opacity-50 cursor-not-allowed text-slate-400"
+                  ? "opacity-50 cursor-not-allowed text-zinc-400"
                   : currentStep === 3
-                  ? "bg-white text-slate-900 font-bold cursor-pointer"
-                  : "hover:bg-slate-100/60 text-slate-600 cursor-pointer"
+                  ? "bg-white text-zinc-900 font-bold cursor-pointer"
+                  : "hover:bg-zinc-100/60 text-zinc-600 cursor-pointer"
               }`}
             >
               {currentStep === 3 && (
-                <div className="absolute top-0 left-0 right-0 h-0.5 bg-emerald-600" />
+                <div className="absolute top-0 left-0 right-0 h-0.5 bg-zinc-900" />
               )}
               <div className="flex items-center justify-center sm:justify-start gap-2.5">
                 <span
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all shrink-0 ${
                     currentStep === 3
-                      ? "bg-emerald-600 text-white"
+                      ? "bg-zinc-900 text-white"
                       : importResult
                       ? "bg-emerald-100 text-emerald-700"
-                      : "bg-slate-200 text-slate-600"
+                      : "bg-zinc-200 text-zinc-600"
                   }`}
                 >
                   {importResult ? <Check className="w-3.5 h-3.5" /> : "3"}
@@ -522,15 +522,15 @@ export default function AdminImportPage() {
             <div className="p-6">
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
                 <div className="sm:col-span-8">
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="adm-label">
                     Provider
                   </label>
                   {isLoadingInitial ? (
-                    <div className="h-10 rounded-xl bg-slate-100 animate-pulse" />
+                    <div className="h-10 rounded-lg bg-zinc-100 animate-pulse" />
                   ) : providers.length === 0 ? (
-                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                    <div className="adm-notice adm-notice--warning">
                       Belum ada provider.{" "}
-                      <Link href="/admin/provider" className="font-bold underline text-emerald-600">
+                      <Link href="/admin/provider" className="font-bold underline text-zinc-900">
                         Tambah Provider &rarr;
                       </Link>
                     </div>
@@ -544,7 +544,7 @@ export default function AdminImportPage() {
                         setSelectedIds(new Set());
                         setImportResult(null);
                       }}
-                      className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-900 font-semibold focus:bg-white focus:border-emerald-500 focus:outline-none"
+                      className="adm-select font-semibold"
                     >
                       {providers.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -560,7 +560,7 @@ export default function AdminImportPage() {
                     type="button"
                     onClick={handleFetchServices}
                     disabled={isLoadingServices || !selectedProviderId}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-50"
+                    className="adm-btn adm-btn--primary w-full"
                   >
                     {isLoadingServices ? (
                       <>
@@ -578,7 +578,7 @@ export default function AdminImportPage() {
               </div>
 
               {hasFetched && (
-                <div className="mt-4 flex items-center gap-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl">
+                <div className="adm-notice adm-notice--success mt-4 items-center">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
                     <strong>{services.length}</strong> layanan ditemukan (
@@ -589,12 +589,12 @@ export default function AdminImportPage() {
               )}
             </div>
 
-            <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+            <div className="flex justify-end border-t border-[#e4e4e7] bg-[#fafafa] px-5 py-3">
               <button
                 type="button"
                 onClick={() => setCurrentStep(2)}
                 disabled={!hasFetched || services.length === 0}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                className="adm-btn adm-btn--primary"
               >
                 <span>Lanjut</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -606,79 +606,28 @@ export default function AdminImportPage() {
         {/* ================= STEP 2: SELECT SERVICES ================= */}
         {currentStep === 2 && (
           <div className="w-full">
-            {/* Toolbar */}
-            <div className="p-4 border-b border-slate-100 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="relative flex-1 max-w-sm">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    placeholder="Cari ID / nama..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 focus:bg-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <select
-                    value={categoryFilter}
-                    onChange={(e) => {
-                      setCategoryFilter(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    className="px-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
-                  >
-                    <option value="all">Semua Kategori ({providerCategories.length})</option>
-                    {providerCategories.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => {
-                      setStatusFilter(e.target.value as any);
-                      setCurrentPage(1);
-                    }}
-                    className="px-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
-                  >
-                    <option value="all">Semua Status</option>
-                    <option value="new">Baru</option>
-                    <option value="existing">Sudah Ada</option>
-                  </select>
-
-                  <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">
-                    {selectedIds.size} Dipilih
-                  </span>
-                </div>
-              </div>
-
-              {/* Quick Select Actions */}
-              <div className="flex items-center gap-2 flex-wrap pt-1 text-xs">
+            {/* Quick Select Actions */}
+            <div className="adm-quickbar">
+              <div className="adm-quickbar__inner">
+                <span className="adm-quickbar__label">Pilih Cepat</span>
                 <button
                   type="button"
                   onClick={toggleSelectPage}
-                  className="px-2.5 py-1 rounded-lg font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                  className="adm-btn adm-btn--xsm"
                 >
                   {isAllPageSelected ? "Lepas Halaman" : "Pilih Halaman"}
                 </button>
                 <button
                   type="button"
                   onClick={selectAllFiltered}
-                  className="px-2.5 py-1 rounded-lg font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                  className="adm-btn adm-btn--xsm"
                 >
                   Pilih Semua ({filteredServices.length})
                 </button>
                 <button
                   type="button"
                   onClick={selectAllNew}
-                  className="px-2.5 py-1 rounded-lg font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer"
+                  className="adm-btn adm-btn--xsm"
                 >
                   Pilih yang Baru
                 </button>
@@ -686,7 +635,7 @@ export default function AdminImportPage() {
                   <button
                     type="button"
                     onClick={deselectAll}
-                    className="px-2.5 py-1 rounded-lg font-semibold text-emerald-600 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer"
+                    className="adm-btn adm-btn--xsm"
                   >
                     Batal Pilihan
                   </button>
@@ -694,72 +643,127 @@ export default function AdminImportPage() {
               </div>
             </div>
 
+            {/* Filters */}
+            <div className="adm-filterbar">
+              <div className="adm-search">
+                <Search aria-hidden="true" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Cari ID / nama layanan..."
+                  aria-label="Cari layanan"
+                />
+              </div>
+
+              <div className="adm-filterbar__tools">
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => {
+                    setCategoryFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="adm-select-sm"
+                  aria-label="Filter kategori"
+                >
+                  <option value="all">Semua Kategori ({providerCategories.length})</option>
+                  {providerCategories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value as any);
+                    setCurrentPage(1);
+                  }}
+                  className="adm-select-sm"
+                  aria-label="Filter status layanan"
+                >
+                  <option value="all">Semua Status</option>
+                  <option value="new">Baru</option>
+                  <option value="existing">Sudah Ada</option>
+                </select>
+
+                <span className="inline-flex h-8 items-center rounded-full border border-[#e4e4e7] bg-zinc-100 px-2.5 text-xs font-semibold text-zinc-700">
+                  {selectedIds.size} Dipilih
+                </span>
+              </div>
+            </div>
+
             {/* Table */}
-            <div className="overflow-x-auto w-full">
-              <table className="w-full text-left text-xs border-collapse">
+            <div className="adm-tablewrap w-full">
+              {paginatedServices.length === 0 ? (
+                <div className="adm-tablecard__state">
+                  <span className="adm-tablecard__state-icon">
+                    <AlertCircle />
+                  </span>
+                  <b>Tidak ada layanan ditemukan</b>
+                  <p>Coba ubah kata kunci pencarian atau filter kategori/status.</p>
+                </div>
+              ) : (
+              <table className="adm-table">
                 <thead>
-                  <tr className="bg-slate-50/70 border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px] tracking-wider">
-                    <th className="py-3 px-4 w-12 text-center">
+                  <tr>
+                    <th className="w-12 text-center">
                       <input
                         type="checkbox"
                         checked={isAllPageSelected}
                         onChange={toggleSelectPage}
-                        className="w-4 h-4 rounded text-emerald-600 accent-emerald-600 cursor-pointer"
+                        className="adm-check"
                       />
                     </th>
-                    <th className="py-3 px-3 w-20">ID</th>
-                    <th className="py-3 px-3 min-w-[280px]">Layanan</th>
-                    <th className="py-3 px-3 w-28 text-center">Min / Max</th>
-                    <th className="py-3 px-3 w-24 text-right">Modal ($)</th>
-                    <th className="py-3 px-3 w-24 text-center">Status</th>
+                    <th className="w-20">ID</th>
+                    <th className="min-w-[280px]">Layanan</th>
+                    <th className="w-28 text-center">Min / Max</th>
+                    <th className="w-24 text-right">Modal ($)</th>
+                    <th className="w-24 text-center">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {paginatedServices.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-12 text-center text-slate-400">
-                        <AlertCircle className="w-6 h-6 mx-auto mb-1.5 text-slate-300" />
-                        <p className="font-semibold text-slate-600">Tidak ada layanan ditemukan</p>
-                      </td>
-                    </tr>
-                  ) : (
-                    paginatedServices.map((item) => {
+                <tbody>
+                  {paginatedServices.map((item) => {
                       const isSelected = selectedIds.has(item.service_id);
                       const isExisting = existingServiceIds.has(item.service_id);
 
                       return (
                         <tr
                           key={item.service_id}
-                          className={`hover:bg-slate-50/70 transition-colors ${
-                            isSelected ? "bg-emerald-50/30" : ""
+                          className={`hover:bg-zinc-50/70 transition-colors ${
+                            isSelected ? "bg-zinc-50" : ""
                           }`}
                         >
-                          <td className="py-3 px-4 text-center">
+                          <td className="text-center">
                             <input
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleSelectRow(item.service_id)}
-                              className="w-4 h-4 rounded text-emerald-600 accent-emerald-600 cursor-pointer"
+                              className="adm-check"
                             />
                           </td>
-                          <td className="py-3 px-3 font-mono font-bold text-slate-800">
+                          <td className="font-mono font-bold text-zinc-800">
                             {item.service_id}
                           </td>
-                          <td className="py-3 px-3">
-                            <div className="font-semibold text-slate-900 leading-tight">
+                          <td className="">
+                            <div className="font-semibold text-zinc-900 leading-tight">
                               {item.service_name}
                             </div>
-                            <div className="text-[10px] text-slate-400 mt-0.5">
+                            <div className="text-[10px] text-zinc-400 mt-0.5">
                               {item.category}
                             </div>
                           </td>
-                          <td className="py-3 px-3 text-center font-mono text-slate-600 text-[11px]">
+                          <td className="text-center font-mono text-zinc-600 text-[11px]">
                             {item.min.toLocaleString()} - {item.max.toLocaleString()}
                           </td>
-                          <td className="py-3 px-3 text-right font-mono font-semibold text-slate-800">
+                          <td className="text-right font-mono font-semibold text-zinc-800">
                             {formatUSD(item.rate, 4)}
                           </td>
-                          <td className="py-3 px-3 text-center">
+                          <td className="text-center">
                             {isExisting ? (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                 Sudah Ada
@@ -772,10 +776,10 @@ export default function AdminImportPage() {
                           </td>
                         </tr>
                       );
-                    })
-                  )}
+                    })}
                 </tbody>
               </table>
+              )}
             </div>
 
             {/* Pagination */}
@@ -795,11 +799,11 @@ export default function AdminImportPage() {
             )}
 
             {/* Step 2 Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+            <div className="flex items-center justify-between border-t border-[#e4e4e7] bg-[#fafafa] px-5 py-3">
               <button
                 type="button"
                 onClick={() => setCurrentStep(1)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="adm-btn"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Kembali</span>
@@ -809,7 +813,7 @@ export default function AdminImportPage() {
                 type="button"
                 onClick={() => setCurrentStep(3)}
                 disabled={selectedIds.size === 0}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                className="adm-btn adm-btn--primary"
               >
                 <span>Lanjut ({selectedIds.size})</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -825,11 +829,11 @@ export default function AdminImportPage() {
               {/* Category */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold text-slate-700">Kategori Target</label>
+                  <label className="adm-label">Kategori Target</label>
                   <button
                     type="button"
                     onClick={() => setShowNewCategoryModal(true)}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:text-emerald-700 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-900 hover:text-zinc-900 cursor-pointer"
                   >
                     <FolderPlus className="w-3 h-3" />
                     <span>+ Buat Kategori</span>
@@ -838,7 +842,7 @@ export default function AdminImportPage() {
                 <select
                   value={targetCategoryId}
                   onChange={(e) => setTargetCategoryId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-900 font-semibold focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-select font-semibold"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -852,8 +856,8 @@ export default function AdminImportPage() {
               {/* Markup Margin & Decimals */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Tipe Markup</label>
-                  <div className="grid grid-cols-2 rounded-xl border border-slate-200 p-1 bg-slate-50 text-xs">
+                  <label className="adm-label">Tipe Markup</label>
+                  <div className="grid grid-cols-2 rounded-lg border border-[#e4e4e7] p-1 bg-zinc-50 text-xs">
                     <button
                       type="button"
                       onClick={() => {
@@ -862,8 +866,8 @@ export default function AdminImportPage() {
                       }}
                       className={`py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                         markupType === "percent"
-                          ? "bg-white text-emerald-600 shadow-xs"
-                          : "text-slate-500"
+                          ? "bg-white text-zinc-900 shadow-xs"
+                          : "text-zinc-500"
                       }`}
                     >
                       Persen (%)
@@ -876,8 +880,8 @@ export default function AdminImportPage() {
                       }}
                       className={`py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                         markupType === "fixed"
-                          ? "bg-white text-emerald-600 shadow-xs"
-                          : "text-slate-500"
+                          ? "bg-white text-zinc-900 shadow-xs"
+                          : "text-zinc-500"
                       }`}
                     >
                       Fixed ($)
@@ -886,10 +890,10 @@ export default function AdminImportPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Nilai Margin</label>
+                  <label className="adm-label">Nilai Margin</label>
                   <div className="relative">
                     {markupType === "fixed" && (
-                      <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs font-bold pointer-events-none">
+                      <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-400 text-xs font-bold pointer-events-none">
                         $
                       </span>
                     )}
@@ -898,22 +902,20 @@ export default function AdminImportPage() {
                       step={markupType === "percent" ? "1" : "0.01"}
                       value={markupValue}
                       onChange={(e) => setMarkupValue(Number(e.target.value) || 0)}
-                      className={`w-full py-2 pr-8 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-900 font-bold focus:bg-white focus:border-emerald-500 focus:outline-none ${
-                        markupType === "fixed" ? "pl-7" : "pl-3.5"
-                      }`}
+                      className={`adm-input pr-8 font-semibold ${markupType === "fixed" ? "!pl-7" : ""}`}
                     />
-                    <span className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 text-xs font-bold pointer-events-none">
+                    <span className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-400 text-xs font-bold pointer-events-none">
                       {markupType === "percent" ? "%" : "$"}
                     </span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Desimal</label>
+                  <label className="adm-label">Desimal</label>
                   <select
                     value={roundingOption}
                     onChange={(e) => setRoundingOption(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                    className="adm-select"
                   >
                     <option value="4">4 Desimal ($0.0001)</option>
                     <option value="3">3 Desimal ($0.001)</option>
@@ -923,28 +925,28 @@ export default function AdminImportPage() {
               </div>
 
               {/* Price Simulation & Checkbox */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                <label className="flex items-center gap-2 cursor-pointer select-none text-slate-700">
+              <div className="adm-subcard flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer select-none text-zinc-700">
                   <input
                     type="checkbox"
                     checked={updateExisting}
                     onChange={(e) => setUpdateExisting(e.target.checked)}
-                    className="w-4 h-4 rounded text-emerald-600 accent-emerald-600"
+                    className="adm-check"
                   />
                   <span>Perbarui jika sudah ada di database</span>
                 </label>
 
-                <div className="text-slate-600 font-mono text-[11px] flex items-center gap-3">
-                  <span>Simulasi $1.00 &rarr; <strong className="text-emerald-600">{formatUSD(calculatePrices(1).rateSale, Number(roundingOption))}</strong></span>
+                <div className="text-zinc-600 font-mono text-[11px] flex items-center gap-3">
+                  <span>Simulasi $1.00 &rarr; <strong className="text-zinc-900">{formatUSD(calculatePrices(1).rateSale, Number(roundingOption))}</strong></span>
                   <span>(Profit +{formatUSD(calculatePrices(1).profit, Number(roundingOption))})</span>
                 </div>
               </div>
 
               {/* Success Result Display if completed */}
               {importResult && (
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between">
+                <div className="adm-notice adm-notice--success items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-zinc-900 shrink-0" />
                     <span>
                       <strong>{importResult.created_count}</strong> ditambahkan,{" "}
                       <strong>{importResult.updated_count}</strong> diperbarui,{" "}
@@ -953,7 +955,7 @@ export default function AdminImportPage() {
                   </div>
                   <Link
                     href="/admin/service"
-                    className="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+                    className="adm-btn adm-btn--primary adm-btn--sm"
                   >
                     Katalog Layanan &rarr;
                   </Link>
@@ -962,11 +964,11 @@ export default function AdminImportPage() {
             </div>
 
             {/* Step 3 Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+            <div className="flex items-center justify-between border-t border-[#e4e4e7] bg-[#fafafa] px-5 py-3">
               <button
                 type="button"
                 onClick={() => setCurrentStep(2)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="adm-btn"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Kembali</span>
@@ -976,7 +978,7 @@ export default function AdminImportPage() {
                 type="button"
                 onClick={handleExecuteImport}
                 disabled={isSaving || selectedIds.size === 0}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs transition-all cursor-pointer"
+                className="adm-btn adm-btn--primary"
               >
                 {isSaving ? (
                   <>
@@ -993,20 +995,20 @@ export default function AdminImportPage() {
             </div>
           </div>
         )}
-      </div>
+      </section>
 
       {/* Quick Create Category Modal */}
       {showNewCategoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-sm w-full p-5">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                <FolderPlus className="w-4 h-4 text-emerald-600" />
+              <h3 className="font-bold text-zinc-900 text-sm flex items-center gap-2">
+                <FolderPlus className="w-4 h-4 text-zinc-900" />
                 <span>Buat Kategori Baru</span>
               </h3>
               <button
                 onClick={() => setShowNewCategoryModal(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="text-zinc-400 hover:text-zinc-600 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1014,13 +1016,13 @@ export default function AdminImportPage() {
 
             <form onSubmit={handleCreateCategory} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="adm-label">
                   Platform
                 </label>
                 <select
                   value={newCatPlatformId}
                   onChange={(e) => setNewCatPlatformId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-select"
                 >
                   {platforms.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -1031,7 +1033,7 @@ export default function AdminImportPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="adm-label">
                   Nama Kategori
                 </label>
                 <input
@@ -1039,7 +1041,7 @@ export default function AdminImportPage() {
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
                   placeholder="Contoh: Instagram Followers"
-                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:border-emerald-500 focus:outline-none"
+                  className="adm-input"
                   autoFocus
                 />
               </div>
@@ -1048,14 +1050,14 @@ export default function AdminImportPage() {
                 <button
                   type="button"
                   onClick={() => setShowNewCategoryModal(false)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                  className="adm-btn adm-btn--ghost"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isCreatingCategory || !newCatName.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50"
+                  className="adm-btn adm-btn--primary"
                 >
                   {isCreatingCategory ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

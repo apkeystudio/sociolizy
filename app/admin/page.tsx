@@ -863,14 +863,14 @@ export default function AdminDashboardPage() {
     if (s === "completed" || s === "success") {
       return {
         bg: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
-        dot: "bg-emerald-500",
+        dot: "bg-zinc-900",
         label: "Completed",
       };
     }
     if (s === "processing" || s === "in progress" || s === "in_progress") {
       return {
-        bg: "bg-sky-50 text-sky-700 border-sky-200/80",
-        dot: "bg-sky-500 animate-pulse",
+        bg: "bg-zinc-100 text-zinc-700 border-[#e4e4e7]",
+        dot: "bg-zinc-500 animate-pulse",
         label: "Processing",
       };
     }
@@ -883,8 +883,8 @@ export default function AdminDashboardPage() {
     }
     if (s === "partial") {
       return {
-        bg: "bg-orange-50 text-orange-700 border-orange-200/80",
-        dot: "bg-orange-500",
+        bg: "bg-amber-50 text-amber-700 border-amber-200/80",
+        dot: "bg-amber-500",
         label: "Partial",
       };
     }
@@ -896,8 +896,8 @@ export default function AdminDashboardPage() {
       };
     }
     return {
-      bg: "bg-slate-100 text-slate-700 border-slate-200/80",
-      dot: "bg-slate-400",
+      bg: "bg-zinc-100 text-zinc-700 border-[#e4e4e7]/80",
+      dot: "bg-zinc-400",
       label: status,
     };
   };

@@ -189,220 +189,204 @@ export default function AdminTicketDetailPage({
 
   if (loading) {
     return (
-      <div className="p-12 text-center text-slate-400 space-y-2">
-        <RefreshCw className="w-6 h-6 animate-spin mx-auto text-emerald-600" />
-        <p className="text-xs">Memuat detail tiket...</p>
+      <div className="adm-formcard">
+        <div className="adm-loading">
+          <RefreshCw className="w-6 h-6 animate-spin" />
+          <p>Memuat detail tiket...</p>
+        </div>
       </div>
     );
   }
 
   if (error || !ticket) {
     return (
-      <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center space-y-3">
-        <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
-        <h2 className="text-base font-bold text-slate-800">{error || "Tiket tidak ditemukan"}</h2>
-        <Link
-          href="/admin/ticket"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Kembali ke Daftar Tiket</span>
-        </Link>
+      <div className="adm-formcard">
+        <div className="adm-tablecard__state">
+          <span className="adm-tablecard__state-icon" style={{ background: "#fff1f2", color: "#e11d48" }}>
+            <AlertCircle />
+          </span>
+          <b>{error || "Tiket tidak ditemukan"}</b>
+          <Link href="/admin/ticket" className="adm-btn adm-btn--primary mt-2">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Kembali ke Daftar Tiket</span>
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Top Header & Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <Link
-          href="/admin/ticket"
-          className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 transition-colors"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Kembali ke Semua Tiket</span>
-        </Link>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={fetchTicket}
-            className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs transition-colors"
-            title="Refresh Pesan"
-          >
+    <div className="adm-detail">
+      <div className="adm-pagehead">
+        <div className="adm-pagehead__main">
+          <Link href="/admin/ticket" className="adm-backbtn" aria-label="Kembali ke daftar tiket">
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <div className="adm-breadcrumb">
+              <Link href="/admin/ticket">Tiket</Link>
+              <span>/</span>
+              <span className="adm-breadcrumb__current font-mono">{ticket.ticket_id}</span>
+            </div>
+            <h1 className="adm-pagehead__title">{ticket.subject}</h1>
+            <p className="adm-pagehead__sub">
+              Dibuat {new Date(ticket.created_at).toLocaleString("id-ID")} • @{ticket.username}
+            </p>
+          </div>
+        </div>
+        <div className="adm-pagehead__actions">
+          <button type="button" onClick={fetchTicket} className="adm-btn adm-btn--sm adm-btn--icon" title="Refresh Pesan" aria-label="Refresh Pesan">
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Ticket Details Summary Bar */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-mono font-bold text-emerald-600 mb-1">
-              <span>{ticket.ticket_id}</span>
-              <span className="text-slate-300">•</span>
-              <span className="text-slate-500 font-sans font-medium">
-                Dibuat {new Date(ticket.created_at).toLocaleString("id-ID")}
-              </span>
+      <div className="adm-detailgrid adm-detailgrid--main">
+        <section className="adm-panel">
+          <div className="adm-panel__head">
+            <h2><MessageSquare /><span>Percakapan Tiket</span></h2>
+            <span className="adm-tag">{ticket.messages.length} pesan</span>
+          </div>
+          <div className="adm-panel__body">
+            <div className="space-y-4 overflow-y-auto max-h-[500px] pr-2 mb-4">
+              {ticket.messages.map((m) => {
+                const isAdmin = m.sender === "admin";
+                return (
+                  <div
+                    key={m.id}
+                    className={`flex gap-3 max-w-[90%] sm:max-w-[78%] ${isAdmin ? "ml-auto flex-row-reverse" : "mr-auto"}`}
+                  >
+                    <div
+                      className={`w-8 h-8 rounded-lg shrink-0 flex items-center justify-center text-xs font-bold ${
+                        isAdmin ? "bg-[#09090b] text-white" : "bg-[#f4f4f5] text-[#52525b]"
+                      }`}
+                    >
+                      {isAdmin ? <Shield className="w-4 h-4" /> : <User className="w-4 h-4" />}
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                      <div className={`flex items-center gap-2 text-[10px] text-[#71717a] ${isAdmin ? "justify-end" : "justify-start"}`}>
+                        <span className="font-semibold text-[#52525b]">{isAdmin ? "Admin (Support)" : `@${ticket.username}`}</span>
+                        <span>•</span>
+                        <span>{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                      </div>
+                      <div
+                        className={`p-3 rounded-xl text-xs leading-relaxed whitespace-pre-wrap break-words ${
+                          isAdmin
+                            ? "bg-[#09090b] text-white rounded-tr-sm"
+                            : "bg-[#f4f4f5] text-[#27272a] border border-[#e4e4e7] rounded-tl-sm"
+                        }`}
+                      >
+                        {m.content}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={messagesEndRef} />
             </div>
-            <h1 className="text-lg font-bold text-slate-900">{ticket.subject}</h1>
-          </div>
 
-          {/* Status & Priority Controls */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                Ubah Status
-              </label>
-              <select
-                value={ticket.status}
-                disabled={updatingStatus}
-                onChange={(e) => handleStatusChange(e.target.value as any)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-600"
-              >
-                <option value="open">Open (Menunggu)</option>
-                <option value="in_progress">In Progress (Diproses)</option>
-                <option value="resolved">Resolved (Selesai)</option>
-                <option value="closed">Closed (Ditutup)</option>
-              </select>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                Prioritas
-              </label>
-              <select
-                value={ticket.priority}
-                onChange={(e) => handlePriorityChange(e.target.value as any)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-600"
-              >
-                <option value="low">Low</option>
-                <option value="normal">Normal</option>
-                <option value="high">High</option>
-                <option value="urgent">Urgent</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Member and Cluster Info */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Member</span>
-            <span className="font-bold text-slate-800">@{ticket.username}</span>
-            <span className="text-[11px] text-slate-500 block truncate">{ticket.email}</span>
-          </div>
-
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Kategori</span>
-            <span className="font-bold text-slate-800 capitalize">{ticket.category}</span>
-          </div>
-
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Klaster Database</span>
-            <span className="font-mono font-bold text-emerald-600">{ticket.server_area}</span>
-          </div>
-
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-            <span className="text-[10px] text-slate-400 uppercase font-semibold block">User UUID</span>
-            <span className="font-mono text-[10px] text-slate-600 truncate block">{ticket.user_uuid}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Messages Thread Box */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
-        {/* Messages List */}
-        <div className="space-y-4 overflow-y-auto max-h-[500px] pr-2 scrollbar-thin scrollbar-thumb-slate-200 mb-6">
-          {ticket.messages.map((m) => {
-            const isAdmin = m.sender === "admin";
-            return (
-              <div
-                key={m.id}
-                className={`flex gap-3 max-w-[85%] sm:max-w-[75%] ${
-                  isAdmin ? "ml-auto flex-row-reverse" : "mr-auto"
-                }`}
-              >
-                {/* Avatar */}
-                <div
-                  className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center text-xs font-bold ${
-                    isAdmin
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "bg-slate-200 text-slate-700"
-                  }`}
+            <form onSubmit={handleSendReply} className="pt-4 border-t border-[#f0f0f2] space-y-2">
+              <div className="relative">
+                <textarea
+                  value={replyContent}
+                  onChange={(e) => setReplyContent(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendReply(e);
+                    }
+                  }}
+                  rows={3}
+                  placeholder="Tulis balasan untuk member... (Tekan Enter untuk mengirim)"
+                  className="adm-textarea pr-24"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || !replyContent.trim()}
+                  className="adm-btn adm-btn--sm adm-btn--primary absolute right-3 bottom-3"
                 >
-                  {isAdmin ? <Shield className="w-4 h-4" /> : <User className="w-4 h-4" />}
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{sending ? "Mengirim..." : "Kirim"}</span>
+                </button>
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-[#71717a]">
+                <span className="flex items-center gap-1.5 text-emerald-700 font-semibold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Kanal Pusher Aktif (Realtime)
+                </span>
+                <span>Shift + Enter untuk baris baru</span>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <div className="flex flex-col gap-4">
+          <section className="adm-panel">
+            <div className="adm-panel__head">
+              <h2><Clock /><span>Kontrol Tiket</span></h2>
+            </div>
+            <div className="adm-panel__body">
+              <div className="flex flex-col gap-3">
+                <div>
+                  <label className="adm-label">Ubah Status</label>
+                  <select
+                    value={ticket.status}
+                    disabled={updatingStatus}
+                    onChange={(e) => handleStatusChange(e.target.value as any)}
+                    className="adm-select"
+                  >
+                    <option value="open">Open (Menunggu)</option>
+                    <option value="in_progress">In Progress (Diproses)</option>
+                    <option value="resolved">Resolved (Selesai)</option>
+                    <option value="closed">Closed (Ditutup)</option>
+                  </select>
                 </div>
-
-                {/* Bubble */}
-                <div className="space-y-1">
-                  <div
-                    className={`flex items-center gap-2 text-[10px] text-slate-400 ${
-                      isAdmin ? "justify-end" : "justify-start"
-                    }`}
+                <div>
+                  <label className="adm-label">Prioritas</label>
+                  <select
+                    value={ticket.priority}
+                    onChange={(e) => handlePriorityChange(e.target.value as any)}
+                    className="adm-select"
                   >
-                    <span className="font-semibold text-slate-600">
-                      {isAdmin ? "Admin (Support)" : `@${ticket.username}`}
-                    </span>
-                    <span>•</span>
-                    <span>
-                      {new Date(m.created_at).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  </div>
-
-                  <div
-                    className={`p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed whitespace-pre-wrap ${
-                      isAdmin
-                        ? "bg-emerald-600 text-white rounded-tr-none shadow-sm shadow-emerald-600/10"
-                        : "bg-slate-100 text-slate-800 rounded-tl-none border border-slate-200/60"
-                    }`}
-                  >
-                    {m.content}
-                  </div>
+                    <option value="low">Low</option>
+                    <option value="normal">Normal</option>
+                    <option value="high">High</option>
+                    <option value="urgent">Urgent</option>
+                  </select>
                 </div>
               </div>
-            );
-          })}
-          <div ref={messagesEndRef} />
-        </div>
+            </div>
+          </section>
 
-        {/* Reply Box */}
-        <form onSubmit={handleSendReply} className="pt-4 border-t border-slate-100 space-y-2">
-          <div className="relative">
-            <textarea
-              value={replyContent}
-              onChange={(e) => setReplyContent(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSendReply(e);
-                }
-              }}
-              rows={3}
-              placeholder="Tulis balasan untuk member... (Tekan Enter untuk mengirim)"
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:bg-white transition-all pr-24"
-            />
-            <button
-              type="submit"
-              disabled={sending || !replyContent.trim()}
-              className="absolute right-3 bottom-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{sending ? "Mengirim..." : "Kirim"}</span>
-            </button>
-          </div>
-          <div className="flex items-center justify-between text-[11px] text-slate-400">
-            <span className="flex items-center gap-1 text-emerald-600 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Kanal Pusher Aktif (Realtime)
-            </span>
-            <span>Shift + Enter untuk baris baru</span>
-          </div>
-        </form>
+          <section className="adm-panel">
+            <div className="adm-panel__head">
+              <h2><User /><span>Informasi Member</span></h2>
+            </div>
+            <div className="adm-panel__body">
+              <div className="adm-dl">
+                <div className="adm-dl__row">
+                  <span className="adm-dl__key">Member</span>
+                  <span className="adm-dl__val">
+                    <span className="block">@{ticket.username}</span>
+                    <span className="adm-cell-sub font-normal">{ticket.email}</span>
+                  </span>
+                </div>
+                <div className="adm-dl__row">
+                  <span className="adm-dl__key">Kategori</span>
+                  <span className="adm-dl__val capitalize">{ticket.category}</span>
+                </div>
+                <div className="adm-dl__row">
+                  <span className="adm-dl__key">Klaster Database</span>
+                  <span className="adm-dl__val is-mono" style={{ color: "#047857" }}>{ticket.server_area}</span>
+                </div>
+                <div className="adm-dl__row">
+                  <span className="adm-dl__key">User UUID</span>
+                  <span className="adm-dl__val is-mono break-all">{ticket.user_uuid}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );

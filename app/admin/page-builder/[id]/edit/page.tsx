@@ -339,7 +339,7 @@ const BLOCK_CATALOG: BlockCatalogEntry[] = [
     icon: Code2,
     defaultContent: {
       title: "Trust Badge",
-      html: '<div class="p-5 text-center text-xs text-slate-500 bg-slate-100 rounded-2xl border border-slate-200">🔒 SSL 256-Bit Encrypted & Verified Reseller Partner</div>',
+      html: '<div class="p-5 text-center text-xs text-zinc-500 bg-zinc-100 rounded-xl border border-[#e4e4e7]">🔒 SSL 256-Bit Encrypted & Verified Reseller Partner</div>',
     },
   },
 ];
@@ -361,7 +361,7 @@ export default function EditCustomPageBuilder() {
   const [blocks, setBlocks] = useState<PageBlock[]>([]);
   const [styles, setStyles] = useState<PageStyles>({
     containerWidth: "max-w-7xl",
-    bgColor: "bg-slate-50",
+    bgColor: "bg-white",
     showNavbar: true,
     showFooter: true,
   });
@@ -578,28 +578,31 @@ export default function EditCustomPageBuilder() {
 
   if (isLoading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center text-slate-400 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
-        <p className="text-sm font-semibold text-slate-600">Loading Page Builder Studio...</p>
+      <div className="adm-formpage adm-formpage--wide">
+        <div className="adm-formcard">
+          <div className="adm-loading">
+            <Loader2 className="w-6 h-6 animate-spin" />
+            <p>Loading Page Builder Studio...</p>
+          </div>
+        </div>
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="bg-white rounded-3xl border border-slate-200 p-16 text-center space-y-4 max-w-lg mx-auto my-12 shadow-sm">
-        <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
-          <Trash2 className="w-6 h-6" />
+      <div className="adm-formpage adm-formpage--narrow">
+        <div className="adm-formcard">
+          <div className="adm-tablecard__state">
+            <span className="adm-tablecard__state-icon" style={{ background: "#fff1f2", color: "#e11d48" }}><Trash2 /></span>
+            <b>Page Not Found</b>
+            <p>{loadError}</p>
+            <Link href="/admin/page-builder" className="adm-btn adm-btn--primary mt-1">
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Page Builder</span>
+            </Link>
+          </div>
         </div>
-        <h3 className="font-extrabold text-slate-900 text-lg">Page Not Found</h3>
-        <p className="text-xs sm:text-sm text-slate-500">{loadError}</p>
-        <Link
-          href="/admin/page-builder"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Page Builder</span>
-        </Link>
       </div>
     );
   }
@@ -613,144 +616,88 @@ export default function EditCustomPageBuilder() {
   }
 
   const containerClass = isFullscreen
-    ? "fixed inset-0 z-50 bg-slate-100 overflow-y-auto p-4 sm:p-6"
-    : "space-y-6 pb-20";
+    ? "fixed inset-0 z-50 bg-zinc-100 overflow-y-auto p-4 sm:p-6"
+    : "adm-formpage adm-formpage--wide";
 
   return (
     <div className={containerClass}>
       {/* 2. Top Action Bar */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Left: Back & Title info */}
-        <div className="flex items-center gap-3 min-w-0">
-          <Link
-            href="/admin/page-builder"
-            className="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors shrink-0"
-            title="Back to Pages"
-          >
+      <div className="adm-pagehead mb-0">
+        <div className="adm-pagehead__main">
+          <Link href="/admin/page-builder" className="adm-backbtn" aria-label="Back to Pages">
             <ArrowLeft className="w-4 h-4" />
           </Link>
-
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="font-black text-slate-900 text-base sm:text-lg truncate">
-                {title || "Untitled Page"}
-              </h1>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
-                  status === "PUBLISHED"
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : "bg-amber-50 text-amber-700 border-amber-200"
-                }`}
-              >
-                {status}
-              </span>
+            <div className="adm-breadcrumb">
+              <Link href="/admin/page-builder">Page Builder</Link>
+              <span>/</span>
+              <span className="adm-breadcrumb__current truncate">{title || "Untitled Page"}</span>
             </div>
-            <p className="text-[11px] font-mono text-emerald-600 font-semibold truncate">
-              https://domain.com/{slug}
-            </p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="adm-pagehead__title truncate">{title || "Untitled Page"}</h1>
+              <span className={`adm-tag ${status === "PUBLISHED" ? "adm-tag--paid" : "adm-tag--warn"}`}>{status}</span>
+            </div>
+            <p className="adm-pagehead__sub font-mono truncate">https://domain.com/{slug}</p>
           </div>
         </div>
 
-        {/* Center: Device Viewport Controls */}
-        <div className="flex items-center self-start md:self-auto bg-slate-100 p-1 rounded-xl border border-slate-200/80">
-          <button
-            type="button"
-            onClick={() => setPreviewDevice("desktop")}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              previewDevice === "desktop"
-                ? "bg-white text-emerald-600 shadow-2xs font-bold"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <Monitor className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Desktop</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setPreviewDevice("tablet")}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              previewDevice === "tablet"
-                ? "bg-white text-emerald-600 shadow-2xs font-bold"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <Tablet className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Tablet</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setPreviewDevice("mobile")}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              previewDevice === "mobile"
-                ? "bg-white text-emerald-600 shadow-2xs font-bold"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <Smartphone className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Mobile</span>
-          </button>
-        </div>
+        <div className="adm-pagehead__actions">
+          <div className="adm-tabs" role="tablist" aria-label="Device preview">
+            {(["desktop","tablet","mobile"] as const).map((dev) => (
+              <button
+                key={dev}
+                type="button"
+                onClick={() => setPreviewDevice(dev)}
+                className={`adm-tab ${previewDevice === dev ? "is-active" : ""}`}
+              >
+                {dev === "desktop" ? <Monitor className="w-3.5 h-3.5" /> : dev === "tablet" ? <Tablet className="w-3.5 h-3.5" /> : <Smartphone className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline capitalize">{dev}</span>
+              </button>
+            ))}
+          </div>
 
-        {/* Right: Actions */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Fullscreen Toggle */}
           <button
             type="button"
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
+            className="adm-btn adm-btn--icon adm-btn--ghost"
             title={isFullscreen ? "Exit Fullscreen" : "Fullscreen Studio Mode"}
+            aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen Studio Mode"}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
 
-          {/* Preview Mode Toggle */}
           <button
             type="button"
             onClick={() => setIsPreviewMode(!isPreviewMode)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors ${
-              isPreviewMode
-                ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
+            className="adm-btn adm-btn--sm"
             title="Preview how visitors interact with the page"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>{isPreviewMode ? "Editing Mode" : "Preview Mode"}</span>
           </button>
 
-          {/* View Live */}
-          <Link
-            href={`/${slug}`}
-            target="_blank"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 transition-colors"
-          >
-            <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+          <Link href={`/${slug}`} target="_blank" className="adm-btn adm-btn--sm">
+            <ExternalLink className="w-3.5 h-3.5" />
             <span>View Live</span>
           </Link>
 
-          {/* Save Draft */}
           <button
             type="button"
             onClick={() => handleSavePage("DRAFT")}
             disabled={isSaving}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs hover:bg-slate-50 transition-colors"
+            className="adm-btn adm-btn--sm"
           >
-            <Save className="w-3.5 h-3.5 text-slate-500" />
+            <Save className="w-3.5 h-3.5" />
             <span>Save Draft</span>
           </button>
 
-          {/* Save & Publish */}
           <button
             type="button"
             onClick={() => handleSavePage("PUBLISHED")}
             disabled={isSaving}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs hover:bg-emerald-700 shadow-sm shadow-emerald-600/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
+            className="adm-btn adm-btn--sm adm-btn--primary"
           >
-            {isSaving ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Sparkles className="w-3.5 h-3.5" />
-            )}
+            {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
             <span>Publish Page</span>
           </button>
         </div>
@@ -763,9 +710,9 @@ export default function EditCustomPageBuilder() {
         {/* ==================================================== */}
         <div className="lg:col-span-8 xl:col-span-8 space-y-4">
           {/* Quick Add Section Bar */}
-          <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2 overflow-x-auto">
-            <span className="text-xs font-bold text-slate-600 shrink-0 flex items-center gap-1 pl-1">
-              <Plus className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="bg-white p-2.5 rounded-xl border border-[#e4e4e7] flex items-center justify-between gap-2 overflow-x-auto">
+            <span className="text-xs font-bold text-zinc-600 shrink-0 flex items-center gap-1 pl-1">
+              <Plus className="w-3.5 h-3.5 text-zinc-900" />
               <span>Click or Drag:</span>
             </span>
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -780,10 +727,10 @@ export default function EditCustomPageBuilder() {
                   }}
                   onDragEnd={() => setDraggedCatalogType(null)}
                   onClick={() => handleAddBlock(b.type)}
-                  className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 text-slate-700 font-bold text-[11px] shrink-0 transition-colors flex items-center gap-1 cursor-grab active:cursor-grabbing"
+                  className="adm-btn adm-btn--xsm shrink-0 cursor-grab active:cursor-grabbing"
                   title="Click to add or drag into canvas"
                 >
-                  <GripVertical className="w-2.5 h-2.5 text-slate-400" />
+                  <GripVertical className="w-2.5 h-2.5 text-zinc-400" />
                   <span>+{b.label}</span>
                 </button>
               ))}
@@ -794,15 +741,15 @@ export default function EditCustomPageBuilder() {
           <div className="flex flex-col items-center">
             <div className={`${deviceContainerWidth} transition-all duration-200 space-y-6 w-full`}>
               <div
-                className={`rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-8 min-h-[550px] transition-all relative ${
+                className={`rounded-xl border border-[#e4e4e7] shadow-xs p-4 sm:p-8 min-h-[550px] transition-all relative ${
                   styles.bgColor || "bg-white"
                 }`}
               >
                 {/* Navbar mockup */}
                 {styles.showNavbar !== false && (
-                  <div className="mb-6 pb-4 border-b border-slate-100 flex items-center justify-between text-xs text-slate-400">
-                    <span className="font-bold text-slate-700">Navbar Preview</span>
-                    <span className="text-[10px] bg-slate-100 px-2 py-0.5 rounded">Enabled</span>
+                  <div className="mb-6 pb-4 border-b border-[#f0f0f2] flex items-center justify-between text-xs text-zinc-400">
+                    <span className="font-bold text-zinc-700">Navbar Preview</span>
+                    <span className="text-[10px] bg-zinc-100 px-2 py-0.5 rounded">Enabled</span>
                   </div>
                 )}
 
@@ -821,14 +768,14 @@ export default function EditCustomPageBuilder() {
                       }
                       setDraggedCatalogType(null);
                     }}
-                    className="py-20 border-2 border-dashed border-slate-300 rounded-3xl flex flex-col items-center justify-center text-center space-y-3 bg-slate-50/50 hover:bg-emerald-50/40 hover:border-emerald-400 transition-colors p-6"
+                    className="py-20 border-2 border-dashed border-zinc-300 rounded-lg flex flex-col items-center justify-center text-center space-y-3 bg-zinc-50/50 hover:bg-zinc-100 hover:border-zinc-300 transition-colors p-6"
                   >
-                    <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                    <div className="w-14 h-14 rounded-xl bg-zinc-100 text-zinc-900 flex items-center justify-center">
                       <Plus className="w-7 h-7" />
                     </div>
                     <div className="space-y-1">
-                      <h3 className="font-extrabold text-slate-800 text-lg">Your Canvas is Ready</h3>
-                      <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
+                      <h3 className="font-extrabold text-zinc-800 text-lg">Your Canvas is Ready</h3>
+                      <p className="text-xs sm:text-sm text-zinc-500 max-w-sm mx-auto">
                         Drag sections from the bar above or click one of the presets below to start building your custom page.
                       </p>
                     </div>
@@ -836,21 +783,21 @@ export default function EditCustomPageBuilder() {
                       <button
                         type="button"
                         onClick={() => handleAddBlock("hero")}
-                        className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm"
+                        className="adm-btn adm-btn--primary"
                       >
                         + Add Hero Section
                       </button>
                       <button
                         type="button"
                         onClick={() => handleAddBlock("features")}
-                        className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50"
+                        className="adm-btn"
                       >
                         + Add Features Grid
                       </button>
                       <button
                         type="button"
                         onClick={() => handleAddBlock("pricing")}
-                        className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50"
+                        className="adm-btn"
                       >
                         + Add Pricing Table
                       </button>
@@ -891,25 +838,25 @@ export default function EditCustomPageBuilder() {
                               setDraggedBlockIndex(null);
                               setDragOverIndex(null);
                             }}
-                            className={`group relative rounded-2xl transition-all ${
-                              isBeingDragged ? "opacity-40 border-2 border-dashed border-emerald-500" : ""
+                            className={`group relative rounded-xl transition-all ${
+                              isBeingDragged ? "opacity-40 border-2 border-dashed border-zinc-900" : ""
                             } ${
                               isSelected
-                                ? "ring-2 ring-emerald-500 shadow-lg bg-emerald-50/10"
-                                : "hover:ring-1 hover:ring-slate-300"
+                                ? "ring-2 ring-zinc-900/15 shadow-lg bg-zinc-50/70"
+                                : "hover:ring-1 hover:ring-zinc-300"
                             }`}
                           >
                             {/* Block Control Header Bar */}
                             {!isPreviewMode && (
-                              <div className="px-3 py-2 bg-slate-900 text-white rounded-t-xl flex items-center justify-between text-xs font-bold gap-2 select-none">
+                              <div className="px-3 py-2 bg-zinc-900 text-white rounded-t-xl flex items-center justify-between text-xs font-bold gap-2 select-none">
                                 <div className="flex items-center gap-2">
                                   <div
-                                    className="cursor-grab active:cursor-grabbing p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+                                    className="cursor-grab active:cursor-grabbing p-1 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white"
                                     title="Drag section up/down to reorder"
                                   >
                                     <GripVertical className="w-4 h-4" />
                                   </div>
-                                  <span className="text-[10px] font-mono text-emerald-400 px-2 py-0.5 rounded bg-white/10 uppercase">
+                                  <span className="text-[10px] font-mono text-zinc-300 px-2 py-0.5 rounded bg-white/10 uppercase">
                                     #{index + 1} {catalogItem?.label || block.type}
                                   </span>
                                 </div>
@@ -919,7 +866,7 @@ export default function EditCustomPageBuilder() {
                                     type="button"
                                     onClick={() => handleMoveBlock(index, "up")}
                                     disabled={index === 0}
-                                    className="p-1.5 rounded hover:bg-slate-800 disabled:opacity-30 text-slate-300 hover:text-white"
+                                    className="p-1.5 rounded hover:bg-zinc-800 disabled:opacity-30 text-zinc-300 hover:text-white"
                                     title="Move Up"
                                   >
                                     <ChevronUp className="w-3.5 h-3.5" />
@@ -928,7 +875,7 @@ export default function EditCustomPageBuilder() {
                                     type="button"
                                     onClick={() => handleMoveBlock(index, "down")}
                                     disabled={index === blocks.length - 1}
-                                    className="p-1.5 rounded hover:bg-slate-800 disabled:opacity-30 text-slate-300 hover:text-white"
+                                    className="p-1.5 rounded hover:bg-zinc-800 disabled:opacity-30 text-zinc-300 hover:text-white"
                                     title="Move Down"
                                   >
                                     <ChevronDown className="w-3.5 h-3.5" />
@@ -936,7 +883,7 @@ export default function EditCustomPageBuilder() {
                                   <button
                                     type="button"
                                     onClick={() => handleDuplicateBlock(index)}
-                                    className="p-1.5 rounded hover:bg-slate-800 text-slate-300 hover:text-white"
+                                    className="p-1.5 rounded hover:bg-zinc-800 text-zinc-300 hover:text-white"
                                     title="Duplicate Section"
                                   >
                                     <Copy className="w-3.5 h-3.5" />
@@ -949,8 +896,8 @@ export default function EditCustomPageBuilder() {
                                     }}
                                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                                       isSelected
-                                        ? "bg-emerald-600 text-white"
-                                        : "bg-white/15 text-slate-200 hover:bg-white/25"
+                                        ? "bg-zinc-900 text-white"
+                                        : "bg-white/15 text-zinc-200 hover:bg-white/25"
                                     }`}
                                   >
                                     Edit
@@ -1012,9 +959,9 @@ export default function EditCustomPageBuilder() {
                                   onClick={() =>
                                     setInsertPickerIndex(insertPickerIndex === index + 1 ? null : index + 1)
                                   }
-                                  className="px-2.5 py-0.5 rounded-full border border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50 text-slate-400 hover:text-emerald-700 text-[10px] font-bold shadow-2xs opacity-40 group-hover/insert:opacity-100 transition-all flex items-center gap-1"
+                                  className="adm-btn adm-btn--xsm !rounded-full opacity-40 group-hover/insert:opacity-100"
                                 >
-                                  <Plus className="w-3 h-3 text-emerald-600" />
+                                  <Plus className="w-3 h-3 text-zinc-900" />
                                   <span>Add Section Here</span>
                                 </button>
                               </div>
@@ -1022,15 +969,15 @@ export default function EditCustomPageBuilder() {
 
                             {/* Insert Block Dropdown Popover */}
                             {insertPickerIndex === index + 1 && (
-                              <div className="bg-white rounded-2xl border border-slate-200 shadow-xl p-4 my-2 max-w-lg mx-auto z-20 relative animate-in fade-in zoom-in-95 duration-150">
-                                <div className="flex items-center justify-between pb-2 border-b border-slate-100 mb-3">
-                                  <h4 className="text-xs font-bold text-slate-800">
+                              <div className="adm-formcard p-4 my-2 max-w-lg mx-auto z-20 relative">
+                                <div className="flex items-center justify-between pb-2 border-b border-[#f0f0f2] mb-3">
+                                  <h4 className="text-xs font-bold text-zinc-800">
                                     Insert Section at #{index + 2}
                                   </h4>
                                   <button
                                     type="button"
                                     onClick={() => setInsertPickerIndex(null)}
-                                    className="p-1 rounded text-slate-400 hover:text-slate-700"
+                                    className="adm-iconbtn adm-iconbtn--xs"
                                   >
                                     <X className="w-3.5 h-3.5" />
                                   </button>
@@ -1041,10 +988,10 @@ export default function EditCustomPageBuilder() {
                                       key={b.type}
                                       type="button"
                                       onClick={() => handleAddBlock(b.type, index + 1)}
-                                      className="p-2 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50 text-left transition-all"
+                                      className="adm-subcard gap-0.5 p-2 text-left cursor-pointer transition-colors hover:bg-zinc-100"
                                     >
-                                      <p className="font-bold text-xs text-slate-800">{b.label}</p>
-                                      <p className="text-[10px] text-slate-400 line-clamp-1">{b.description}</p>
+                                      <p className="font-bold text-xs text-zinc-800">{b.label}</p>
+                                      <p className="text-[10px] text-zinc-400 line-clamp-1">{b.description}</p>
                                     </button>
                                   ))}
                                 </div>
@@ -1059,9 +1006,9 @@ export default function EditCustomPageBuilder() {
 
                 {/* Footer mockup */}
                 {styles.showFooter !== false && (
-                  <div className="mt-12 pt-6 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-                    <span className="font-bold text-slate-700">Footer Preview</span>
-                    <span className="text-[10px] bg-slate-100 px-2 py-0.5 rounded">Enabled</span>
+                  <div className="mt-12 pt-6 border-t border-[#f0f0f2] flex items-center justify-between text-xs text-zinc-400">
+                    <span className="font-bold text-zinc-700">Footer Preview</span>
+                    <span className="text-[10px] bg-zinc-100 px-2 py-0.5 rounded">Enabled</span>
                   </div>
                 )}
               </div>
@@ -1073,17 +1020,13 @@ export default function EditCustomPageBuilder() {
         {/* RIGHT: PROPERTY INSPECTOR & SETTINGS (4 cols) */}
         {/* ==================================================== */}
         <div className="lg:col-span-4 xl:col-span-4 space-y-4 sticky top-6">
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
+          <div className="adm-formcard overflow-hidden">
             {/* Tabs Header */}
-            <div className="flex items-center border-b border-slate-200 text-xs font-bold text-slate-600 bg-slate-50/70 p-1">
+            <div className="adm-tabs border-b border-[#f0f0f2] bg-[#fafafa] px-2 py-1.5 rounded-t-xl">
               <button
                 type="button"
                 onClick={() => setActiveTab("canvas")}
-                className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
-                  activeTab === "canvas"
-                    ? "bg-white text-emerald-600 shadow-2xs font-extrabold"
-                    : "hover:text-slate-900"
-                }`}
+                className={`adm-tab flex-1 justify-center ${activeTab === "canvas" ? "is-active" : ""}`}
               >
                 <Sliders className="w-3.5 h-3.5" />
                 <span>Edit Section</span>
@@ -1091,11 +1034,7 @@ export default function EditCustomPageBuilder() {
               <button
                 type="button"
                 onClick={() => setActiveTab("blocks")}
-                className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
-                  activeTab === "blocks"
-                    ? "bg-white text-emerald-600 shadow-2xs font-extrabold"
-                    : "hover:text-slate-900"
-                }`}
+                className={`adm-tab flex-1 justify-center ${activeTab === "blocks" ? "is-active" : ""}`}
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>All Blocks</span>
@@ -1103,11 +1042,7 @@ export default function EditCustomPageBuilder() {
               <button
                 type="button"
                 onClick={() => setActiveTab("settings")}
-                className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
-                  activeTab === "settings"
-                    ? "bg-white text-emerald-600 shadow-2xs font-extrabold"
-                    : "hover:text-slate-900"
-                }`}
+                className={`adm-tab flex-1 justify-center ${activeTab === "settings" ? "is-active" : ""}`}
               >
                 <Settings className="w-3.5 h-3.5" />
                 <span>Settings</span>
@@ -1118,21 +1053,21 @@ export default function EditCustomPageBuilder() {
             {activeTab === "canvas" && (
               <div className="p-4 sm:p-5 space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto">
                 {!selectedBlock ? (
-                  <div className="text-center py-16 space-y-2 text-slate-400">
-                    <MousePointerClick className="w-8 h-8 mx-auto text-slate-300" />
-                    <p className="text-xs font-bold text-slate-700">No Section Selected</p>
-                    <p className="text-[11px] text-slate-400 max-w-[220px] mx-auto">
+                  <div className="text-center py-16 space-y-2 text-zinc-400">
+                    <MousePointerClick className="w-8 h-8 mx-auto text-zinc-300" />
+                    <p className="text-xs font-bold text-zinc-700">No Section Selected</p>
+                    <p className="text-[11px] text-zinc-400 max-w-[220px] mx-auto">
                       Click any section in the canvas preview or add a new block from the "All Blocks" tab.
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <div className="flex items-center justify-between pb-2 border-b border-[#f0f0f2]">
                       <div>
                         <span className="text-[10px] font-bold text-emerald-600 uppercase font-mono tracking-wider">
                           Section Inspector
                         </span>
-                        <h3 className="font-extrabold text-sm text-slate-900 capitalize">
+                        <h3 className="font-extrabold text-sm text-zinc-900 capitalize">
                           {selectedBlock.type.replace("_", " ")}
                         </h3>
                       </div>
@@ -1140,7 +1075,7 @@ export default function EditCustomPageBuilder() {
                       <button
                         type="button"
                         onClick={() => handleDeleteBlock(selectedBlock.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        className="adm-iconbtn adm-iconbtn--danger"
                         title="Delete Section"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1162,10 +1097,10 @@ export default function EditCustomPageBuilder() {
               <div className="p-4 sm:p-5 space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                    <h4 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
                       Add Section
                     </h4>
-                    <span className="text-[10px] text-slate-400">Drag or click</span>
+                    <span className="text-[10px] text-zinc-400">Drag or click</span>
                   </div>
                   <div className="grid grid-cols-1 gap-2">
                     {BLOCK_CATALOG.map((b) => {
@@ -1180,19 +1115,19 @@ export default function EditCustomPageBuilder() {
                           }}
                           onDragEnd={() => setDraggedCatalogType(null)}
                           onClick={() => handleAddBlock(b.type)}
-                          className="group p-2.5 rounded-xl border border-slate-200/90 bg-white hover:border-emerald-400 hover:bg-emerald-50/40 text-left transition-all flex items-start gap-3 shadow-2xs cursor-grab active:cursor-grabbing"
+                          className="group p-2.5 rounded-lg border border-[#e4e4e7] bg-white hover:border-[#d4d4d8] hover:bg-[#fafafa] text-left transition-all flex items-start gap-3 cursor-grab active:cursor-grabbing"
                         >
-                          <div className="w-8 h-8 rounded-lg bg-slate-100 group-hover:bg-emerald-600 group-hover:text-white text-slate-600 flex items-center justify-center shrink-0 transition-colors">
+                          <div className="w-8 h-8 rounded-lg bg-zinc-100 group-hover:bg-zinc-800 group-hover:text-white text-zinc-600 flex items-center justify-center shrink-0 transition-colors">
                             <Icon className="w-4 h-4" />
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between">
-                              <h5 className="text-xs font-bold text-slate-800 group-hover:text-emerald-700">
+                              <h5 className="text-xs font-bold text-zinc-800 group-hover:text-zinc-900">
                                 {b.label}
                               </h5>
-                              <GripVertical className="w-3 h-3 text-slate-300 group-hover:text-emerald-500" />
+                              <GripVertical className="w-3 h-3 text-zinc-300 group-hover:text-zinc-900" />
                             </div>
-                            <p className="text-[10px] text-slate-400 line-clamp-1">{b.description}</p>
+                            <p className="text-[10px] text-zinc-400 line-clamp-1">{b.description}</p>
                           </div>
                         </div>
                       );
@@ -1200,22 +1135,22 @@ export default function EditCustomPageBuilder() {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 space-y-2">
-                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                <div className="pt-3 border-t border-[#f0f0f2] space-y-2">
+                  <h4 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
                     Starter Templates
                   </h4>
                   <div className="space-y-2">
                     {STARTER_TEMPLATES.map((tmpl) => (
                       <div
                         key={tmpl.id}
-                        className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5"
+                        className="adm-subcard gap-1.5"
                       >
-                        <h5 className="font-bold text-xs text-slate-900">{tmpl.name}</h5>
-                        <p className="text-[11px] text-slate-500 leading-snug">{tmpl.description}</p>
+                        <h5 className="font-bold text-xs text-zinc-900">{tmpl.name}</h5>
+                        <p className="text-[11px] text-zinc-500 leading-snug">{tmpl.description}</p>
                         <button
                           type="button"
                           onClick={() => handleApplyTemplate(tmpl.id)}
-                          className="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-600 text-white font-bold text-[11px] transition-colors mt-1"
+                          className="adm-btn adm-btn--sm adm-btn--primary w-full"
                         >
                           Load Template
                         </button>
@@ -1230,42 +1165,40 @@ export default function EditCustomPageBuilder() {
             {activeTab === "settings" && (
               <div className="p-4 sm:p-5 space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto text-xs">
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="adm-label">
                     Page Title *
                   </label>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 text-slate-900 font-semibold"
+                    className="adm-input"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="adm-label">
                     URL Slug (Root Route)
                   </label>
-                  <div className="flex items-center">
-                    <span className="px-2.5 py-2 bg-slate-100 border border-r-0 border-slate-200 rounded-l-xl text-slate-500 text-[11px] font-mono">
-                      /
-                    </span>
+                  <div className="adm-inputgroup">
+                    <span className="adm-inputgroup__addon">/</span>
                     <input
                       type="text"
                       value={slug}
                       onChange={(e) => setSlug(generateSlug(e.target.value))}
-                      className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-r-xl focus:ring-2 focus:ring-emerald-500/20 text-slate-900 font-mono text-xs"
+                      className="adm-inputgroup__input is-mono"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="adm-label">
                     Publication Status
                   </label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as any)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800"
+                    className="adm-select"
                   >
                     <option value="DRAFT">DRAFT (Hidden from Public)</option>
                     <option value="PUBLISHED">PUBLISHED (Live at /{slug})</option>
@@ -1273,7 +1206,7 @@ export default function EditCustomPageBuilder() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="adm-label">
                     Summary / Description
                   </label>
                   <textarea
@@ -1281,63 +1214,63 @@ export default function EditCustomPageBuilder() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Short description for preview cards..."
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 text-xs"
+                    className="adm-textarea"
                   />
                 </div>
 
-                <div className="pt-2 border-t border-slate-100 space-y-3">
-                  <h4 className="font-bold text-slate-900 text-xs">SEO &amp; Social Meta</h4>
+                <div className="pt-2 border-t border-[#f0f0f2] space-y-3">
+                  <h4 className="font-bold text-zinc-900 text-xs">SEO &amp; Social Meta</h4>
                   <div>
-                    <label className="block font-semibold text-slate-600 mb-1">Meta Title</label>
+                    <label className="adm-label">Meta Title</label>
                     <input
                       type="text"
                       value={metaTitle}
                       onChange={(e) => setMetaTitle(e.target.value)}
                       placeholder="Title for Google search results..."
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                      className="adm-input"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-600 mb-1">Meta Description</label>
+                    <label className="adm-label">Meta Description</label>
                     <textarea
                       rows={2}
                       value={metaDescription}
                       onChange={(e) => setMetaDescription(e.target.value)}
                       placeholder="Description for search engines..."
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                      className="adm-textarea"
                     />
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-100 space-y-3">
-                  <h4 className="font-bold text-slate-900 text-xs">Layout Options</h4>
+                <div className="pt-2 border-t border-[#f0f0f2] space-y-3">
+                  <h4 className="font-bold text-zinc-900 text-xs">Layout Options</h4>
 
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs">
                     <input
                       type="checkbox"
                       checked={styles.showNavbar !== false}
                       onChange={(e) => setStyles((prev) => ({ ...prev, showNavbar: e.target.checked }))}
-                      className="rounded text-emerald-600"
+                      className="adm-check"
                     />
-                    <span className="font-medium text-slate-700">Show Global Navbar &amp; Topbar</span>
+                    <span className="font-medium text-zinc-700">Show Global Navbar &amp; Topbar</span>
                   </label>
 
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs">
                     <input
                       type="checkbox"
                       checked={styles.showFooter !== false}
                       onChange={(e) => setStyles((prev) => ({ ...prev, showFooter: e.target.checked }))}
-                      className="rounded text-emerald-600"
+                      className="adm-check"
                     />
-                    <span className="font-medium text-slate-700">Show Global Footer</span>
+                    <span className="font-medium text-zinc-700">Show Global Footer</span>
                   </label>
 
                   <div>
-                    <label className="block font-semibold text-slate-600 mb-1">Max Width</label>
+                    <label className="adm-label">Max Width</label>
                     <select
                       value={styles.containerWidth || "max-w-7xl"}
                       onChange={(e) => setStyles((prev) => ({ ...prev, containerWidth: e.target.value as any }))}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-700"
+                      className="adm-select"
                     >
                       <option value="max-w-4xl">Narrow (max-w-4xl)</option>
                       <option value="max-w-5xl">Medium (max-w-5xl)</option>
@@ -1404,8 +1337,8 @@ function CanvasDropZone({
       }}
       className={`transition-all duration-150 rounded-xl ${
         isActive
-          ? "h-14 border-2 border-dashed border-emerald-500 bg-emerald-50/60 flex items-center justify-center text-xs font-bold text-emerald-700"
-          : "h-2 hover:h-4 opacity-0 hover:opacity-100 border border-dashed border-slate-300"
+          ? "h-14 border-2 border-dashed border-zinc-900 bg-zinc-50 flex items-center justify-center text-xs font-bold text-emerald-700"
+          : "h-2 hover:h-4 opacity-0 hover:opacity-100 border border-dashed border-zinc-300"
       }`}
     >
       {isActive && <span>Drop Section Here</span>}
@@ -1434,40 +1367,40 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Headline Title *</label>
+            <label className="adm-label">Headline Title *</label>
             <textarea
               rows={2}
               value={c.title || ""}
               onChange={(e) => update("title", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              className="adm-textarea font-semibold"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Subtitle / Paragraph</label>
+            <label className="adm-label">Subtitle / Paragraph</label>
             <textarea
               rows={2}
               value={c.subtitle || ""}
               onChange={(e) => update("subtitle", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-textarea"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Badge Pill (Optional)</label>
+            <label className="adm-label">Badge Pill (Optional)</label>
             <input
               type="text"
               value={c.badge || ""}
               onChange={(e) => update("badge", e.target.value)}
               placeholder="e.g. Special Promotion"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Background Style</label>
+              <label className="adm-label">Background Style</label>
               <select
                 value={c.bgStyle || "gradient"}
                 onChange={(e) => update("bgStyle", e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                className="adm-select"
               >
                 <option value="gradient">Clean Gradient</option>
                 <option value="emerald">Emerald Vibrant</option>
@@ -1476,81 +1409,81 @@ function BlockPropertyFields({
               </select>
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Alignment</label>
+              <label className="adm-label">Alignment</label>
               <select
                 value={c.align || "center"}
                 onChange={(e) => update("align", e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                className="adm-select"
               >
                 <option value="center">Center</option>
                 <option value="left">Left</option>
               </select>
             </div>
           </div>
-          <div className="pt-2 border-t border-slate-100 space-y-2">
-            <p className="font-bold text-slate-800">Primary Button</p>
+          <div className="pt-2 border-t border-[#f0f0f2] space-y-2">
+            <p className="font-bold text-zinc-800">Primary Button</p>
             <input
               type="text"
               value={c.primaryBtnText || ""}
               onChange={(e) => update("primaryBtnText", e.target.value)}
               placeholder="Button Label"
-              className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl mb-1"
+              className="adm-input"
             />
             <input
               type="text"
               value={c.primaryBtnUrl || ""}
               onChange={(e) => update("primaryBtnUrl", e.target.value)}
               placeholder="URL (e.g. /services)"
-              className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px]"
+              className="adm-input is-mono"
             />
           </div>
-          <div className="pt-2 border-t border-slate-100 space-y-2">
-            <p className="font-bold text-slate-800">Secondary Button</p>
+          <div className="pt-2 border-t border-[#f0f0f2] space-y-2">
+            <p className="font-bold text-zinc-800">Secondary Button</p>
             <input
               type="text"
               value={c.secondaryBtnText || ""}
               onChange={(e) => update("secondaryBtnText", e.target.value)}
               placeholder="Button Label"
-              className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl mb-1"
+              className="adm-input"
             />
             <input
               type="text"
               value={c.secondaryBtnUrl || ""}
               onChange={(e) => update("secondaryBtnUrl", e.target.value)}
               placeholder="URL (e.g. /auth/register)"
-              className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px]"
+              className="adm-input is-mono"
             />
           </div>
-          <div className="pt-2 border-t border-slate-100 space-y-2">
-            <p className="font-bold text-slate-800">Hero Metrics (Counters)</p>
+          <div className="pt-2 border-t border-[#f0f0f2] space-y-2">
+            <p className="font-bold text-zinc-800">Hero Metrics (Counters)</p>
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
                 value={c.stat1Value || ""}
                 onChange={(e) => update("stat1Value", e.target.value)}
                 placeholder="Stat 1 Value (99.9%)"
-                className="px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs"
+                className="adm-input"
               />
               <input
                 type="text"
                 value={c.stat1Label || ""}
                 onChange={(e) => update("stat1Label", e.target.value)}
                 placeholder="Stat 1 Label (Uptime)"
-                className="px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs"
+                className="adm-input"
               />
               <input
                 type="text"
                 value={c.stat2Value || ""}
                 onChange={(e) => update("stat2Value", e.target.value)}
                 placeholder="Stat 2 Value (10M+)"
-                className="px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs"
+                className="adm-input"
               />
               <input
                 type="text"
                 value={c.stat2Label || ""}
                 onChange={(e) => update("stat2Label", e.target.value)}
                 placeholder="Stat 2 Label (Orders)"
-                className="px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs"
+                className="adm-input"
               />
             </div>
           </div>
@@ -1561,21 +1494,21 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Title *</label>
+            <label className="adm-label">Title *</label>
             <input
               type="text"
               value={c.title || ""}
               onChange={(e) => update("title", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              className="adm-input font-semibold"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Heading Tag</label>
+              <label className="adm-label">Heading Tag</label>
               <select
                 value={c.level || "h2"}
                 onChange={(e) => update("level", e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                className="adm-select"
               >
                 <option value="h1">H1 (Hero Heading)</option>
                 <option value="h2">H2 (Major Section)</option>
@@ -1584,11 +1517,11 @@ function BlockPropertyFields({
               </select>
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Alignment</label>
+              <label className="adm-label">Alignment</label>
               <select
                 value={c.align || "left"}
                 onChange={(e) => update("align", e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                className="adm-select"
               >
                 <option value="left">Left</option>
                 <option value="center">Center</option>
@@ -1597,22 +1530,22 @@ function BlockPropertyFields({
             </div>
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Subtitle</label>
+            <label className="adm-label">Subtitle</label>
             <input
               type="text"
               value={c.subtitle || ""}
               onChange={(e) => update("subtitle", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Body Text</label>
+            <label className="adm-label">Body Text</label>
             <textarea
               rows={4}
               value={c.content || ""}
               onChange={(e) => update("content", e.target.value)}
               placeholder="Paragraph content..."
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-textarea"
             />
           </div>
         </div>
@@ -1622,38 +1555,38 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Section Title</label>
+            <label className="adm-label">Section Title</label>
             <input
               type="text"
               value={c.title || ""}
               onChange={(e) => update("title", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              className="adm-input font-semibold"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Subtitle</label>
+            <label className="adm-label">Subtitle</label>
             <input
               type="text"
               value={c.subtitle || ""}
               onChange={(e) => update("subtitle", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Columns</label>
+            <label className="adm-label">Columns</label>
             <select
               value={c.columns || 3}
               onChange={(e) => update("columns", Number(e.target.value))}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-select"
             >
               <option value={2}>2 Columns</option>
               <option value={3}>3 Columns</option>
               <option value={4}>4 Columns</option>
             </select>
           </div>
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-2 border-t border-[#f0f0f2]">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-bold text-slate-800">Feature Items ({(c.items || []).length})</span>
+              <span className="font-bold text-zinc-800">Feature Items ({(c.items || []).length})</span>
               <button
                 type="button"
                 onClick={() => {
@@ -1669,14 +1602,14 @@ function BlockPropertyFields({
                     },
                   ]);
                 }}
-                className="text-emerald-600 font-bold hover:underline"
+                className="text-zinc-900 font-bold hover:underline"
               >
                 + Add Feature
               </button>
             </div>
             <div className="space-y-2">
               {(c.items || []).map((item: any, idx: number) => (
-                <div key={item.id || String(idx)} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                <div key={item.id || String(idx)} className="adm-subcard gap-1.5 p-2.5">
                   <div className="flex items-center justify-between">
                     <input
                       type="text"
@@ -1688,7 +1621,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Title"
-                      className="font-bold bg-transparent text-slate-800 focus:outline-hidden w-full"
+                      className="font-bold bg-transparent text-zinc-800 focus:outline-hidden w-full"
                     />
                     <button
                       type="button"
@@ -1696,7 +1629,7 @@ function BlockPropertyFields({
                         const filtered = c.items.filter((_: any, i: number) => i !== idx);
                         update("items", filtered);
                       }}
-                      className="text-slate-400 hover:text-rose-600 ml-2"
+                      className="adm-iconbtn adm-iconbtn--xs adm-iconbtn--danger ml-2"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1711,7 +1644,7 @@ function BlockPropertyFields({
                       update("items", updated);
                     }}
                     placeholder="Description"
-                    className="w-full text-slate-600 bg-transparent text-[11px] focus:outline-hidden"
+                    className="w-full text-zinc-600 bg-transparent text-[11px] focus:outline-hidden"
                   />
                   <div className="flex gap-2 pt-1">
                     <input
@@ -1724,7 +1657,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Icon (Zap, Shield)"
-                      className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-[10px]"
+                      className="adm-input w-1/2"
                     />
                     <input
                       type="text"
@@ -1736,7 +1669,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Badge"
-                      className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-[10px]"
+                      className="adm-input w-1/2"
                     />
                   </div>
                 </div>
@@ -1750,26 +1683,26 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Section Title</label>
+            <label className="adm-label">Section Title</label>
             <input
               type="text"
               value={c.title || ""}
               onChange={(e) => update("title", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              className="adm-input font-semibold"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Subtitle</label>
+            <label className="adm-label">Subtitle</label>
             <input
               type="text"
               value={c.subtitle || ""}
               onChange={(e) => update("subtitle", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
           </div>
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-2 border-t border-[#f0f0f2]">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-bold text-slate-800">Tiers ({(c.items || []).length})</span>
+              <span className="font-bold text-zinc-800">Tiers ({(c.items || []).length})</span>
               <button
                 type="button"
                 onClick={() => {
@@ -1788,14 +1721,14 @@ function BlockPropertyFields({
                     },
                   ]);
                 }}
-                className="text-emerald-600 font-bold hover:underline"
+                className="text-zinc-900 font-bold hover:underline"
               >
                 + Add Tier
               </button>
             </div>
             <div className="space-y-3">
               {(c.items || []).map((tier: any, idx: number) => (
-                <div key={tier.id || String(idx)} className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+                <div key={tier.id || String(idx)} className="adm-subcard gap-2">
                   <div className="flex items-center justify-between">
                     <input
                       type="text"
@@ -1807,7 +1740,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Tier Name"
-                      className="font-bold text-slate-900 bg-transparent text-sm"
+                      className="font-bold text-zinc-900 bg-transparent text-sm"
                     />
                     <button
                       type="button"
@@ -1815,7 +1748,7 @@ function BlockPropertyFields({
                         const filtered = c.items.filter((_: any, i: number) => i !== idx);
                         update("items", filtered);
                       }}
-                      className="text-slate-400 hover:text-rose-600"
+                      className="text-zinc-400 hover:text-rose-600"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1831,7 +1764,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Price ($19)"
-                      className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                      className="adm-input w-1/2"
                     />
                     <input
                       type="text"
@@ -1843,7 +1776,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Period (month, one-time)"
-                      className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                      className="adm-input w-1/2"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -1857,7 +1790,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Button Text"
-                      className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                      className="adm-input w-1/2"
                     />
                     <input
                       type="text"
@@ -1869,7 +1802,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Button URL (/auth/register)"
-                      className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-mono"
+                      className="adm-input is-mono w-1/2"
                     />
                   </div>
                   <label className="flex items-center gap-1.5 cursor-pointer pt-1">
@@ -1882,9 +1815,9 @@ function BlockPropertyFields({
                         );
                         update("items", updated);
                       }}
-                      className="rounded text-emerald-600"
+                      className="adm-check"
                     />
-                    <span className="font-semibold text-slate-700 text-[11px]">Most Popular Highlight</span>
+                    <span className="font-semibold text-zinc-700 text-[11px]">Most Popular Highlight</span>
                   </label>
                 </div>
               ))}
@@ -1897,30 +1830,30 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Banner Title *</label>
+            <label className="adm-label">Banner Title *</label>
             <input
               type="text"
               value={c.title || ""}
               onChange={(e) => update("title", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              className="adm-input font-semibold"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Description</label>
+            <label className="adm-label">Description</label>
             <textarea
               rows={2}
               value={c.description || ""}
               onChange={(e) => update("description", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-textarea"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Theme</label>
+              <label className="adm-label">Theme</label>
               <select
                 value={c.style || "emerald"}
                 onChange={(e) => update("style", e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                className="adm-select"
               >
                 <option value="emerald">Emerald Gradient</option>
                 <option value="dark">Dark Slate</option>
@@ -1928,48 +1861,48 @@ function BlockPropertyFields({
               </select>
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Badge</label>
+              <label className="adm-label">Badge</label>
               <input
                 type="text"
                 value={c.badge || ""}
                 onChange={(e) => update("badge", e.target.value)}
                 placeholder="Optional badge"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                className="adm-input"
               />
             </div>
           </div>
-          <div className="pt-2 border-t border-slate-100 space-y-2">
-            <p className="font-bold text-slate-800">Primary Button</p>
+          <div className="pt-2 border-t border-[#f0f0f2] space-y-2">
+            <p className="font-bold text-zinc-800">Primary Button</p>
             <input
               type="text"
               value={c.primaryBtnText || ""}
               onChange={(e) => update("primaryBtnText", e.target.value)}
               placeholder="Button Label"
-              className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
             <input
               type="text"
               value={c.primaryBtnUrl || ""}
               onChange={(e) => update("primaryBtnUrl", e.target.value)}
               placeholder="Button URL (/auth/register)"
-              className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px]"
+              className="adm-input is-mono"
             />
           </div>
-          <div className="pt-2 border-t border-slate-100 space-y-2">
-            <p className="font-bold text-slate-800">Secondary Button</p>
+          <div className="pt-2 border-t border-[#f0f0f2] space-y-2">
+            <p className="font-bold text-zinc-800">Secondary Button</p>
             <input
               type="text"
               value={c.secondaryBtnText || ""}
               onChange={(e) => update("secondaryBtnText", e.target.value)}
               placeholder="Button Label"
-              className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
             <input
               type="text"
               value={c.secondaryBtnUrl || ""}
               onChange={(e) => update("secondaryBtnUrl", e.target.value)}
               placeholder="Button URL (/services)"
-              className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px]"
+              className="adm-input is-mono"
             />
           </div>
         </div>
@@ -1979,26 +1912,26 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">FAQ Section Title</label>
+            <label className="adm-label">FAQ Section Title</label>
             <input
               type="text"
               value={c.title || ""}
               onChange={(e) => update("title", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              className="adm-input font-semibold"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Subtitle</label>
+            <label className="adm-label">Subtitle</label>
             <input
               type="text"
               value={c.subtitle || ""}
               onChange={(e) => update("subtitle", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
           </div>
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-2 border-t border-[#f0f0f2]">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-bold text-slate-800">Q&amp;A Items ({(c.items || []).length})</span>
+              <span className="font-bold text-zinc-800">Q&amp;A Items ({(c.items || []).length})</span>
               <button
                 type="button"
                 onClick={() => {
@@ -2012,14 +1945,14 @@ function BlockPropertyFields({
                     },
                   ]);
                 }}
-                className="text-emerald-600 font-bold hover:underline"
+                className="text-zinc-900 font-bold hover:underline"
               >
                 + Add FAQ
               </button>
             </div>
             <div className="space-y-2">
               {(c.items || []).map((faq: any, idx: number) => (
-                <div key={faq.id || String(idx)} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                <div key={faq.id || String(idx)} className="adm-subcard gap-1.5 p-2.5">
                   <div className="flex items-center justify-between">
                     <input
                       type="text"
@@ -2031,7 +1964,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Question?"
-                      className="font-bold text-slate-900 bg-transparent w-full text-xs"
+                      className="font-bold text-zinc-900 bg-transparent w-full text-xs"
                     />
                     <button
                       type="button"
@@ -2039,7 +1972,7 @@ function BlockPropertyFields({
                         const filtered = c.items.filter((_: any, i: number) => i !== idx);
                         update("items", filtered);
                       }}
-                      className="text-slate-400 hover:text-rose-600 ml-1"
+                      className="text-zinc-400 hover:text-rose-600 ml-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -2054,7 +1987,7 @@ function BlockPropertyFields({
                       update("items", updated);
                     }}
                     placeholder="Answer..."
-                    className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-[11px]"
+                    className="adm-textarea"
                   />
                 </div>
               ))}
@@ -2067,26 +2000,26 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Section Title</label>
+            <label className="adm-label">Section Title</label>
             <input
               type="text"
               value={c.title || ""}
               onChange={(e) => update("title", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              className="adm-input font-semibold"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Subtitle</label>
+            <label className="adm-label">Subtitle</label>
             <input
               type="text"
               value={c.subtitle || ""}
               onChange={(e) => update("subtitle", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
           </div>
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-2 border-t border-[#f0f0f2]">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-bold text-slate-800">Reviews ({(c.items || []).length})</span>
+              <span className="font-bold text-zinc-800">Reviews ({(c.items || []).length})</span>
               <button
                 type="button"
                 onClick={() => {
@@ -2102,14 +2035,14 @@ function BlockPropertyFields({
                     },
                   ]);
                 }}
-                className="text-emerald-600 font-bold hover:underline"
+                className="text-zinc-900 font-bold hover:underline"
               >
                 + Add Review
               </button>
             </div>
             <div className="space-y-2">
               {(c.items || []).map((t: any, idx: number) => (
-                <div key={t.id || String(idx)} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                <div key={t.id || String(idx)} className="adm-subcard gap-1.5 p-2.5">
                   <div className="flex items-center justify-between">
                     <input
                       type="text"
@@ -2121,7 +2054,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Client Name"
-                      className="font-bold text-slate-900 bg-transparent text-xs"
+                      className="font-bold text-zinc-900 bg-transparent text-xs"
                     />
                     <button
                       type="button"
@@ -2129,7 +2062,7 @@ function BlockPropertyFields({
                         const filtered = c.items.filter((_: any, i: number) => i !== idx);
                         update("items", filtered);
                       }}
-                      className="text-slate-400 hover:text-rose-600"
+                      className="text-zinc-400 hover:text-rose-600"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -2145,7 +2078,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Role (e.g. Reseller)"
-                      className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                      className="adm-input w-1/2"
                     />
                     <select
                       value={t.rating || 5}
@@ -2155,7 +2088,7 @@ function BlockPropertyFields({
                         );
                         update("items", updated);
                       }}
-                      className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold"
+                      className="adm-input w-1/2 font-semibold"
                     >
                       <option value={5}>⭐⭐⭐⭐⭐ (5 Stars)</option>
                       <option value={4}>⭐⭐⭐⭐ (4 Stars)</option>
@@ -2172,7 +2105,7 @@ function BlockPropertyFields({
                       update("items", updated);
                     }}
                     placeholder="Review quote..."
-                    className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-[11px]"
+                    className="adm-textarea"
                   />
                 </div>
               ))}
@@ -2185,17 +2118,17 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Section Title</label>
+            <label className="adm-label">Section Title</label>
             <input
               type="text"
               value={c.title || ""}
               onChange={(e) => update("title", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              className="adm-input font-semibold"
             />
           </div>
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-2 border-t border-[#f0f0f2]">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-bold text-slate-800">Counters ({(c.items || []).length})</span>
+              <span className="font-bold text-zinc-800">Counters ({(c.items || []).length})</span>
               <button
                 type="button"
                 onClick={() => {
@@ -2205,14 +2138,14 @@ function BlockPropertyFields({
                     { id: `s-${Date.now()}`, value: "100K+", label: "Happy Clients" },
                   ]);
                 }}
-                className="text-emerald-600 font-bold hover:underline"
+                className="text-zinc-900 font-bold hover:underline"
               >
                 + Add Metric
               </button>
             </div>
             <div className="space-y-2">
               {(c.items || []).map((s: any, idx: number) => (
-                <div key={s.id || String(idx)} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center gap-2">
+                <div key={s.id || String(idx)} className="adm-subcard flex-row items-center gap-2 p-2.5">
                   <input
                     type="text"
                     value={s.value || ""}
@@ -2223,7 +2156,7 @@ function BlockPropertyFields({
                       update("items", updated);
                     }}
                     placeholder="Value (10M+)"
-                    className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg font-bold text-emerald-700 text-xs"
+                    className="adm-input font-semibold w-1/2"
                   />
                   <input
                     type="text"
@@ -2235,7 +2168,7 @@ function BlockPropertyFields({
                       update("items", updated);
                     }}
                     placeholder="Label (Uptime)"
-                    className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                    className="adm-input w-1/2"
                   />
                   <button
                     type="button"
@@ -2243,7 +2176,7 @@ function BlockPropertyFields({
                       const filtered = c.items.filter((_: any, i: number) => i !== idx);
                       update("items", filtered);
                     }}
-                    className="text-slate-400 hover:text-rose-600"
+                    className="text-zinc-400 hover:text-rose-600"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -2258,33 +2191,33 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Image URL *</label>
+            <label className="adm-label">Image URL *</label>
             <input
               type="text"
               value={c.imageUrl || ""}
               onChange={(e) => update("imageUrl", e.target.value)}
               placeholder="https://..."
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Caption</label>
+            <label className="adm-label">Caption</label>
             <input
               type="text"
               value={c.caption || ""}
               onChange={(e) => update("caption", e.target.value)}
               placeholder="Optional image caption"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Hyperlink Target URL</label>
+            <label className="adm-label">Hyperlink Target URL</label>
             <input
               type="text"
               value={c.clickUrl || ""}
               onChange={(e) => update("clickUrl", e.target.value)}
               placeholder="e.g. /services"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px]"
+              className="adm-input is-mono"
             />
           </div>
         </div>
@@ -2294,32 +2227,32 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Video Title</label>
+            <label className="adm-label">Video Title</label>
             <input
               type="text"
               value={c.title || ""}
               onChange={(e) => update("title", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              className="adm-input font-semibold"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">YouTube / Vimeo URL *</label>
+            <label className="adm-label">YouTube / Vimeo URL *</label>
             <input
               type="text"
               value={c.videoUrl || ""}
               onChange={(e) => update("videoUrl", e.target.value)}
               placeholder="https://www.youtube.com/watch?v=..."
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px]"
+              className="adm-input is-mono"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Caption</label>
+            <label className="adm-label">Caption</label>
             <input
               type="text"
               value={c.caption || ""}
               onChange={(e) => update("caption", e.target.value)}
               placeholder="Video description or subtitle"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
           </div>
         </div>
@@ -2329,20 +2262,20 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Alignment</label>
+            <label className="adm-label">Alignment</label>
             <select
               value={c.align || "center"}
               onChange={(e) => update("align", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-select"
             >
               <option value="center">Center</option>
               <option value="left">Left</option>
               <option value="right">Right</option>
             </select>
           </div>
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-2 border-t border-[#f0f0f2]">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-bold text-slate-800">Buttons ({(c.items || []).length})</span>
+              <span className="font-bold text-zinc-800">Buttons ({(c.items || []).length})</span>
               <button
                 type="button"
                 onClick={() => {
@@ -2358,14 +2291,14 @@ function BlockPropertyFields({
                     },
                   ]);
                 }}
-                className="text-emerald-600 font-bold hover:underline"
+                className="text-zinc-900 font-bold hover:underline"
               >
                 + Add Button
               </button>
             </div>
             <div className="space-y-2">
               {(c.items || []).map((btn: any, idx: number) => (
-                <div key={btn.id || String(idx)} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                <div key={btn.id || String(idx)} className="adm-subcard gap-1.5 p-2.5">
                   <div className="flex items-center justify-between">
                     <input
                       type="text"
@@ -2377,7 +2310,7 @@ function BlockPropertyFields({
                         update("items", updated);
                       }}
                       placeholder="Button Label"
-                      className="font-bold text-slate-900 bg-transparent text-xs"
+                      className="font-bold text-zinc-900 bg-transparent text-xs"
                     />
                     <button
                       type="button"
@@ -2385,7 +2318,7 @@ function BlockPropertyFields({
                         const filtered = c.items.filter((_: any, i: number) => i !== idx);
                         update("items", filtered);
                       }}
-                      className="text-slate-400 hover:text-rose-600"
+                      className="text-zinc-400 hover:text-rose-600"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -2400,7 +2333,7 @@ function BlockPropertyFields({
                       update("items", updated);
                     }}
                     placeholder="URL (/services)"
-                    className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-mono"
+                    className="adm-input is-mono"
                   />
                   <div className="flex gap-2">
                     <select
@@ -2411,7 +2344,7 @@ function BlockPropertyFields({
                         );
                         update("items", updated);
                       }}
-                      className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                      className="adm-input w-1/2"
                     >
                       <option value="primary">Emerald Primary</option>
                       <option value="secondary">Dark Slate</option>
@@ -2426,7 +2359,7 @@ function BlockPropertyFields({
                         );
                         update("items", updated);
                       }}
-                      className="w-1/2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                      className="adm-input w-1/2"
                     >
                       <option value="sm">Small</option>
                       <option value="md">Medium</option>
@@ -2444,11 +2377,11 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Divider Style</label>
+            <label className="adm-label">Divider Style</label>
             <select
               value={c.style || "solid"}
               onChange={(e) => update("style", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-select"
             >
               <option value="solid">Solid Line</option>
               <option value="dashed">Dashed Line</option>
@@ -2456,11 +2389,11 @@ function BlockPropertyFields({
             </select>
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Spacing Size</label>
+            <label className="adm-label">Spacing Size</label>
             <select
               value={c.spacing || "md"}
               onChange={(e) => update("spacing", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-select"
             >
               <option value="sm">Small (py-4)</option>
               <option value="md">Medium (py-8)</option>
@@ -2475,22 +2408,22 @@ function BlockPropertyFields({
       return (
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Widget Title</label>
+            <label className="adm-label">Widget Title</label>
             <input
               type="text"
               value={c.title || ""}
               onChange={(e) => update("title", e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+              className="adm-input font-semibold"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">HTML Embed Code</label>
+            <label className="adm-label">HTML Embed Code</label>
             <textarea
               rows={6}
               value={c.html || ""}
               onChange={(e) => update("html", e.target.value)}
               placeholder="<div>Custom HTML here</div>"
-              className="w-full px-3 py-2 bg-slate-900 text-emerald-400 font-mono text-[11px] rounded-xl"
+              className="adm-textarea is-mono is-dark"
             />
           </div>
         </div>
@@ -2499,7 +2432,7 @@ function BlockPropertyFields({
     default:
       return (
         <div className="space-y-2 text-xs">
-          <p className="text-slate-500">Edit JSON content for this block:</p>
+          <p className="text-zinc-500">Edit JSON content for this block:</p>
           <textarea
             rows={8}
             value={JSON.stringify(c, null, 2)}
@@ -2509,7 +2442,7 @@ function BlockPropertyFields({
                 onChange(parsed);
               } catch (err) {}
             }}
-            className="w-full p-2.5 font-mono text-[11px] bg-slate-900 text-emerald-400 rounded-xl"
+            className="adm-textarea is-mono is-dark"
           />
         </div>
       );

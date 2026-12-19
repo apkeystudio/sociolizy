@@ -20,7 +20,7 @@ export default function AdminClientLayout({
   return (
     <ToastProvider>
       <AdminRealtimeNotifier />
-      <div className="min-h-screen w-full bg-white text-slate-900 font-sans antialiased overflow-x-clip">
+      <div className="adm-scope min-h-screen w-full bg-white text-[#09090b] antialiased overflow-x-clip">
         <div className="flex min-h-screen w-full">
           {/* Sidebar Component */}
           <React.Suspense fallback={null}>
@@ -36,12 +36,15 @@ export default function AdminClientLayout({
             <AdminHeader onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
 
             {/* Dynamic Page Content */}
-            <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-6" id="konten-admin">
+            <main
+              className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6"
+              id="konten-admin"
+            >
               <React.Suspense
                 fallback={
                   <div className="space-y-4" role="status">
-                    <div className="h-8 w-48 rounded-xl bg-slate-100 animate-pulse" />
-                    <div className="h-32 w-full rounded-2xl bg-slate-100 animate-pulse" />
+                    <div className="h-8 w-48 rounded-lg adm-skeleton" />
+                    <div className="h-32 w-full rounded-xl adm-skeleton" />
                   </div>
                 }
               >

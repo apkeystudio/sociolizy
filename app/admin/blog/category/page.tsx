@@ -175,138 +175,136 @@ export default function AdminBlogCategoryPage() {
 
   return (
     <div className="space-y-4 pb-12">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/blog"
-            className="p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors shadow-2xs"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                Blog Categories
-              </h1>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                {categories.length} Categories
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href="/admin/blog"
-            className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm shadow-2xs hover:bg-slate-50 transition-colors inline-flex items-center gap-2"
-          >
-            <FileText className="w-4 h-4 text-slate-500" />
-            <span>View 4x4 Grid</span>
-          </Link>
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Category</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Search & Actions Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search category name or slug..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={fetchCategories}
-          disabled={isRefreshing}
-          className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
-          title="Refresh list"
-        >
-          <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-emerald-600" : ""}`} />
-        </button>
-      </div>
-
       {/* Main Table */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        {isLoading ? (
-          <div className="p-16 flex flex-col items-center justify-center text-slate-400 gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
-            <p className="text-sm font-semibold">Loading categories...</p>
+      <section className="adm-tablecard" aria-label="Daftar Kategori Blog">
+        {/* Tier 1: Header */}
+        <div className="adm-tablecard__head">
+          <div className="adm-tablecard__heading">
+            <h2 className="adm-tablecard__title">Blog Categories</h2>
+            <span className="adm-tablecard__count">{categories.length}</span>
           </div>
-        ) : filteredCategories.length === 0 ? (
-          <div className="p-16 text-center text-slate-500 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
-              <FolderTree className="w-6 h-6" />
-            </div>
-            <p className="text-sm font-semibold text-slate-700">No categories found</p>
+
+          <div className="adm-tablecard__tools">
+            <Link
+              href="/admin/blog"
+              className="adm-btn adm-btn--sm adm-btn--icon"
+              title="Kembali ke daftar artikel"
+              aria-label="Kembali ke daftar artikel"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={fetchCategories}
+              disabled={isRefreshing}
+              className="adm-btn adm-btn--sm adm-btn--icon"
+              title="Refresh list"
+              aria-label="Refresh list"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            </button>
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm"
+              className="adm-btn adm-btn--sm adm-btn--primary"
             >
               <Plus className="w-4 h-4" />
-              <span>Create First Category</span>
+              <span>Add Category</span>
             </button>
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-slate-50/80 text-slate-600 font-bold border-b border-slate-100 text-[11px] uppercase tracking-wider">
+        </div>
+
+        {/* Tier 3: Filter Row */}
+        <div className="adm-filterbar">
+          <div className="adm-tabs" role="tablist" aria-label="Filter kategori blog">
+            <button type="button" role="tab" aria-selected="true" className="adm-tab is-active">
+              <span>Semua</span>
+              <span className="adm-tab__count">{categories.length}</span>
+            </button>
+          </div>
+
+          <div className="adm-filterbar__tools">
+            <div className="adm-search">
+              <Search aria-hidden="true" />
+              <input
+                type="text"
+                placeholder="Search category name or slug..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="Cari kategori blog"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="adm-tablewrap">
+          {isLoading ? (
+            <div className="adm-tablecard__state">
+              <Loader2 className="w-6 h-6 animate-spin text-zinc-900" />
+              <p>Loading categories...</p>
+            </div>
+          ) : filteredCategories.length === 0 ? (
+            <div className="adm-tablecard__state">
+              <span className="adm-tablecard__state-icon">
+                <FolderTree />
+              </span>
+              <b>{search ? "No categories found" : "No categories yet"}</b>
+              <p>
+                {search
+                  ? "Coba kata kunci lain atau reset pencarian."
+                  : "Buat kategori pertama untuk mengelompokkan artikel blog."}
+              </p>
+              {!search && (
+                <button
+                  type="button"
+                  onClick={handleOpenCreate}
+                  className="adm-btn adm-btn--sm adm-btn--primary mt-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Create First Category</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <table className="adm-table">
+              <thead>
                 <tr>
-                  <th className="px-5 py-3.5">Category</th>
-                  <th className="px-4 py-3.5">URL Slug</th>
-                  <th className="px-4 py-3.5">Description</th>
-                  <th className="px-4 py-3.5 text-center">Article Count</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
+                  <th>Category</th>
+                  <th>URL Slug</th>
+                  <th>Description</th>
+                  <th className="text-center">Article Count</th>
+                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
+              <tbody>
                 {filteredCategories.map((cat) => (
-                  <tr key={cat.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`px-3 py-1 rounded-lg text-xs font-bold ${getCategoryBadgeClass(
-                            cat.color
-                          )}`}
-                        >
-                          {cat.name}
-                        </span>
-                      </div>
+                  <tr key={cat.id}>
+                    <td>
+                      <span className={`px-3 py-1 rounded-lg text-xs font-bold ${getCategoryBadgeClass(cat.color)}`}>
+                        {cat.name}
+                      </span>
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap font-mono text-xs text-slate-500">
+                    <td className="whitespace-nowrap font-mono text-xs text-zinc-500">
                       /blog?category={cat.slug}
                     </td>
-                    <td className="px-4 py-3.5 text-slate-600 max-w-xs truncate text-xs">
-                      {cat.description || <span className="text-slate-400 italic">No description</span>}
+                    <td className="max-w-xs truncate text-xs text-zinc-600">
+                      {cat.description || <span className="italic text-zinc-400">No description</span>}
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap text-center">
-                      <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 font-bold text-xs">
+                    <td className="whitespace-nowrap text-center">
+                      <span className="inline-flex rounded-full border border-[#e4e4e7] bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700">
                         {cat._count?.articles ?? 0} Posts
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="whitespace-nowrap text-right">
+                      <div className="flex items-center justify-end gap-1">
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(cat)}
-                          className="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                          className="adm-iconbtn"
                           title="Edit category"
+                          aria-label={`Edit category ${cat.name}`}
                         >
-                          <Edit className="w-4 h-4" />
+                          <Edit />
                         </button>
                         <button
                           type="button"
@@ -318,10 +316,11 @@ export default function AdminBlogCategoryPage() {
                               isDeleting: false,
                             })
                           }
-                          className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                          className="adm-iconbtn adm-iconbtn--danger"
                           title="Delete category"
+                          aria-label={`Delete category ${cat.name}`}
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 />
                         </button>
                       </div>
                     </td>
@@ -329,30 +328,31 @@ export default function AdminBlogCategoryPage() {
                 ))}
               </tbody>
             </table>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      </section>
 
       {/* Create / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <h3 className="font-extrabold text-slate-900 text-base">
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel w-full max-w-md overflow-hidden">
+            <div className="adm-modal-head adm-modal-head--center">
+              <h3 className="adm-modal-title">
                 {editingCategory ? "Edit Category" : "Add New Category"}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                className="adm-iconbtn"
+                aria-label="Tutup"
               >
-                <X className="w-5 h-5" />
+                <X />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-5 space-y-4">
+            <form onSubmit={handleSave} className="adm-modal-body">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                <label className="adm-label">
                   Category Name <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -366,12 +366,12 @@ export default function AdminBlogCategoryPage() {
                       setFormSlug(generateSlug(e.target.value));
                     }
                   }}
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-semibold"
+                  className="adm-input font-semibold"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                <label className="adm-label">
                   URL Slug
                 </label>
                 <input
@@ -379,13 +379,13 @@ export default function AdminBlogCategoryPage() {
                   placeholder="instagram-growth"
                   value={formSlug}
                   onChange={(e) => setFormSlug(generateSlug(e.target.value))}
-                  className="w-full px-3.5 py-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20"
+                  className="adm-input is-mono"
                 />
               </div>
 
               {/* Color Theme Selector */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+                <label className="adm-label">
                   Badge Color Theme
                 </label>
                 <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
@@ -399,8 +399,8 @@ export default function AdminBlogCategoryPage() {
                         onClick={() => setFormColor(colorKey)}
                         className={`p-2 rounded-xl text-center border text-[11px] font-bold capitalize transition-all ${
                           isSelected
-                            ? `${badge.bg} ${badge.text} ${badge.border} ring-2 ring-emerald-500 shadow-xs scale-105`
-                            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                            ? `${badge.bg} ${badge.text} ${badge.border} ring-2 ring-zinc-900/15 shadow-xs scale-105`
+                            : "bg-zinc-50 text-zinc-600 border-[#e4e4e7] hover:bg-zinc-100"
                         }`}
                       >
                         {colorKey}
@@ -410,8 +410,8 @@ export default function AdminBlogCategoryPage() {
                 </div>
 
                 {/* Live Badge Preview */}
-                <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-                  <span className="text-[11px] text-slate-500 font-medium">Badge Preview:</span>
+                <div className="adm-subcard flex-row items-center justify-between p-3 mt-3">
+                  <span className="text-[11px] text-zinc-500 font-medium">Badge Preview:</span>
                   <span className={`px-3 py-1 rounded-lg text-xs font-bold ${getCategoryBadgeClass(formColor)}`}>
                     {formName || "Category Name"}
                   </span>
@@ -419,7 +419,7 @@ export default function AdminBlogCategoryPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                <label className="adm-label">
                   Description (Optional)
                 </label>
                 <textarea
@@ -427,22 +427,22 @@ export default function AdminBlogCategoryPage() {
                   placeholder="Short explanation of this category topic..."
                   value={formDesc}
                   onChange={(e) => setFormDesc(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 resize-none"
+                  className="adm-textarea resize-none"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-[#e4e4e7] flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50"
+                  className="adm-btn"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 disabled:opacity-50"
+                  className="adm-btn adm-btn--primary"
                 >
                   {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   <span>{editingCategory ? "Save Changes" : "Create Category"}</span>

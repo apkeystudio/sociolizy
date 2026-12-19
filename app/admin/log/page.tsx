@@ -19,6 +19,7 @@ import {
   Copy,
   Check,
   ChevronRight,
+  X,
 } from "lucide-react";
 import TablePagination from "@/app/admin/components/table-pagination";
 import { useToast } from "@/app/admin/components/toast-context";
@@ -156,13 +157,13 @@ export default function AdminLogPage() {
     switch (type) {
       case "user":
         return {
-          bg: "bg-blue-50 text-blue-700 border-blue-200",
+          bg: "bg-zinc-100 text-zinc-700 border-[#e4e4e7]",
           icon: Users,
           label: "USER",
         };
       case "smm":
         return {
-          bg: "bg-purple-50 text-purple-700 border-purple-200",
+          bg: "bg-zinc-100 text-zinc-700 border-[#e4e4e7]",
           icon: Server,
           label: "SMM API",
         };
@@ -174,7 +175,7 @@ export default function AdminLogPage() {
         };
       default:
         return {
-          bg: "bg-slate-50 text-slate-700 border-slate-200",
+          bg: "bg-zinc-50 text-zinc-700 border-[#e4e4e7]",
           icon: Terminal,
           label: type.toUpperCase(),
         };
@@ -185,7 +186,7 @@ export default function AdminLogPage() {
     if (status === "SUCCESS") {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+          <CheckCircle2 className="w-3 h-3 text-zinc-900" />
           <span>{code || 200} SUCCESS</span>
         </span>
       );
@@ -223,193 +224,182 @@ export default function AdminLogPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <ScrollText className="w-6 h-6 text-emerald-600" />
-            <span>Log Sistem & Trace</span>
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => fetchLogs(false)}
-            disabled={isRefreshing || isLoading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm transition-all cursor-pointer disabled:opacity-50"
-            title="Refresh log"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isRefreshing ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleCreateTestLog(activeTab === "all" ? "user" : activeTab)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 shadow-sm transition-all cursor-pointer"
-            title="Buat trace uji coba ke MongoDB"
-          >
-            <Terminal className="w-3.5 h-3.5" />
-            <span>Test Trace</span>
-          </button>
-        </div>
-      </div>
-
+    <div className="space-y-5">
       {/* 7-Day Stats Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
-          <div className="text-[11px] font-semibold text-slate-500">Total Log (7 Hari)</div>
-          <div className="text-xl font-extrabold text-slate-900 mt-0.5">{stats.total.toLocaleString()}</div>
-          <div className="text-[10px] text-emerald-600 font-medium mt-1">Rotasi otomatis 7 hari</div>
-        </div>
-
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
-          <div className="text-[11px] font-semibold text-blue-600 flex items-center gap-1">
-            <Users className="w-3 h-3" />
-            <span>User Activity</span>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Total Log (7 Hari)</p>
+            <span className="adm-figure__icon"><ScrollText /></span>
           </div>
-          <div className="text-xl font-extrabold text-slate-900 mt-0.5">{stats.userCount.toLocaleString()}</div>
-          <div className="text-[10px] text-slate-400 mt-1">Auth & aktivitas</div>
+          <div className="adm-figure__value">{stats.total.toLocaleString()}</div>
+          <div className="adm-figure__meta">Rotasi otomatis 7 hari</div>
         </div>
-
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
-          <div className="text-[11px] font-semibold text-purple-600 flex items-center gap-1">
-            <Server className="w-3 h-3" />
-            <span>SMM API</span>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">User Activity</p>
+            <span className="adm-figure__icon"><Users /></span>
           </div>
-          <div className="text-xl font-extrabold text-slate-900 mt-0.5">{stats.smmCount.toLocaleString()}</div>
-          <div className="text-[10px] text-slate-400 mt-1">/api/v1 calls</div>
+          <div className="adm-figure__value">{stats.userCount.toLocaleString()}</div>
+          <div className="adm-figure__meta">Auth &amp; aktivitas</div>
         </div>
-
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
-          <div className="text-[11px] font-semibold text-amber-600 flex items-center gap-1">
-            <Smartphone className="w-3 h-3" />
-            <span>Mobile API</span>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">SMM API</p>
+            <span className="adm-figure__icon"><Server /></span>
           </div>
-          <div className="text-xl font-extrabold text-slate-900 mt-0.5">{stats.mobileCount.toLocaleString()}</div>
-          <div className="text-[10px] text-slate-400 mt-1">Mobile client</div>
+          <div className="adm-figure__value">{stats.smmCount.toLocaleString()}</div>
+          <div className="adm-figure__meta">/api/v1 calls</div>
         </div>
-
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
-          <div className="text-[11px] font-semibold text-rose-600 flex items-center gap-1">
-            <XCircle className="w-3 h-3" />
-            <span>Gagal / Error</span>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Mobile API</p>
+            <span className="adm-figure__icon"><Smartphone /></span>
           </div>
-          <div className="text-xl font-extrabold text-rose-700 mt-0.5">{stats.failedCount.toLocaleString()}</div>
-          <div className="text-[10px] text-slate-400 mt-1">Status non-2xx</div>
+          <div className="adm-figure__value">{stats.mobileCount.toLocaleString()}</div>
+          <div className="adm-figure__meta">Mobile client</div>
+        </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Gagal / Error</p>
+            <span className="adm-figure__icon"><XCircle /></span>
+          </div>
+          <div className="adm-figure__value text-rose-700">{stats.failedCount.toLocaleString()}</div>
+          <div className="adm-figure__meta">Status non-2xx</div>
         </div>
       </div>
 
       {/* Main Content Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        {/* Navigation Tabs */}
-        <div className="flex items-center overflow-x-auto border-b border-slate-100 px-4 pt-3 gap-2">
-          {[
-            { id: "all", label: "Semua Log", icon: ScrollText },
-            { id: "user", label: "Pengguna (User)", icon: Users },
-            { id: "smm", label: "SMM API", icon: Server },
-            { id: "mobile", label: "Mobile API", icon: Smartphone },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
+      <section className="adm-tablecard" aria-label="Log Sistem & Trace">
+        {/* Tier 1: Header */}
+        <div className="adm-tablecard__head">
+          <div className="adm-tablecard__heading">
+            <h2 className="adm-tablecard__title">Log Sistem &amp; Trace</h2>
+            <span className="adm-tablecard__count">{totalItems.toLocaleString()}</span>
+          </div>
+
+          <div className="adm-tablecard__tools">
+            <button
+              type="button"
+              onClick={() => fetchLogs(false)}
+              disabled={isRefreshing || isLoading}
+              className="adm-btn adm-btn--sm adm-btn--icon"
+              title="Refresh log"
+              aria-label="Refresh log"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCreateTestLog(activeTab === "all" ? "user" : activeTab)}
+              className="adm-btn adm-btn--sm"
+              title="Buat trace uji coba ke MongoDB"
+            >
+              <Terminal className="w-3.5 h-3.5" />
+              <span>Test Trace</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Tier 3: Filter Row */}
+        <div className="adm-filterbar">
+          <div className="adm-tabs" role="tablist" aria-label="Filter tipe log">
+            {[
+              { id: "all", label: "Semua Log", count: stats.total },
+              { id: "user", label: "Pengguna (User)", count: stats.userCount },
+              { id: "smm", label: "SMM API", count: stats.smmCount },
+              { id: "mobile", label: "Mobile API", count: stats.mobileCount },
+            ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
                 onClick={() => {
                   setActiveTab(tab.id as any);
                   setCurrentPage(1);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-t-xl text-xs font-bold transition-all cursor-pointer border-b-2 whitespace-nowrap ${
-                  isActive
-                    ? "border-emerald-600 text-emerald-700 bg-emerald-50/40"
-                    : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50"
-                }`}
+                className={`adm-tab ${activeTab === tab.id ? "is-active" : ""}`}
               >
-                <Icon className="w-3.5 h-3.5" />
                 <span>{tab.label}</span>
+                <span className="adm-tab__count">{tab.count.toLocaleString()}</span>
               </button>
-            );
-          })}
-        </div>
-
-        {/* Filters Bar */}
-        <div className="p-4 bg-slate-50/50 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setCurrentPage(1);
-              }}
-              placeholder="Cari username, IP, aksi, endpoint..."
-              className="w-full pl-9 pr-3.5 py-2 rounded-xl text-xs bg-white border border-slate-200 text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none shadow-xs"
-            />
+            ))}
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 text-xs shadow-xs">
-              <Filter className="w-3.5 h-3.5 text-slate-400" />
-              <select
-                value={statusFilter}
+          <div className="adm-filterbar__tools">
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="adm-select-sm"
+              aria-label="Filter status log"
+            >
+              <option value="ALL">Semua Status</option>
+              <option value="SUCCESS">Success (2xx)</option>
+              <option value="FAILED">Failed / Error</option>
+            </select>
+
+            <div className="adm-search">
+              <Search aria-hidden="true" />
+              <input
+                type="text"
+                value={search}
                 onChange={(e) => {
-                  setStatusFilter(e.target.value);
+                  setSearch(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
-              >
-                <option value="ALL">Semua Status</option>
-                <option value="SUCCESS">Success (2xx)</option>
-                <option value="FAILED">Failed / Error</option>
-              </select>
+                placeholder="Cari username, IP, aksi, endpoint..."
+                aria-label="Cari log"
+              />
             </div>
           </div>
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto">
+        <div className="adm-tablewrap">
           {isLoading ? (
-            <div className="py-20 text-center text-slate-400">
-              <Loader2 className="w-7 h-7 animate-spin mx-auto text-emerald-600 mb-2" />
-              <p className="text-xs font-medium">Memuat data trace dari MongoDB...</p>
+            <div className="adm-tablecard__state">
+              <Loader2 className="w-6 h-6 animate-spin text-zinc-900" />
+              <p>Memuat data trace dari MongoDB...</p>
             </div>
           ) : logs.length === 0 ? (
-            <div className="py-20 text-center text-slate-400">
-              <ScrollText className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-              <p className="font-semibold text-slate-700 text-sm">Belum ada riwayat log</p>
-              <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+            <div className="adm-tablecard__state">
+              <span className="adm-tablecard__state-icon">
+                <ScrollText />
+              </span>
+              <b>Belum ada riwayat log</b>
+              <p>
                 Log aktivitas User, SMM API, dan Mobile API otomatis terekam di sini dan dirotasi per 7 hari.
               </p>
             </div>
           ) : (
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/70 border-b border-slate-200/70 text-slate-500 uppercase font-bold text-[11px] tracking-wider">
+            <table className="adm-table">
+              <thead>
                 <tr>
-                  <th className="py-3.5 px-4">Waktu</th>
-                  <th className="py-3.5 px-4">Tipe</th>
-                  <th className="py-3.5 px-4">Aksi</th>
-                  <th className="py-3.5 px-4">Endpoint</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4">Pengguna</th>
-                  <th className="py-3.5 px-4">IP Client</th>
-                  <th className="py-3.5 px-4">Latency</th>
-                  <th className="py-3.5 px-4 text-right">Detail</th>
+                  <th>Waktu</th>
+                  <th>Tipe</th>
+                  <th>Aksi</th>
+                  <th>Endpoint</th>
+                  <th>Status</th>
+                  <th>Pengguna</th>
+                  <th>IP Client</th>
+                  <th>Latency</th>
+                  <th className="text-right">Detail</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
+              <tbody>
                 {logs.map((log) => {
                   const typeBadge = getTypeBadge(log.type);
                   const TypeIcon = typeBadge.icon;
                   return (
-                    <tr key={log._id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                    <tr key={log._id} className="hover:bg-zinc-50/70 transition-colors">
+                      <td className="font-mono text-[11px] text-zinc-500 whitespace-nowrap">
                         {formatDate(log.create_at)}
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${typeBadge.bg}`}
                         >
@@ -417,32 +407,33 @@ export default function AdminLogPage() {
                           <span>{typeBadge.label}</span>
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
+                      <td className="font-semibold text-zinc-900 whitespace-nowrap">
                         {log.action}
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-600 max-w-xs truncate">
-                        <span className="font-bold text-slate-400 mr-1">{log.method}</span>
+                      <td className="font-mono text-[11px] text-zinc-600 max-w-xs truncate">
+                        <span className="font-bold text-zinc-400 mr-1">{log.method}</span>
                         <span>{log.endpoint}</span>
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="whitespace-nowrap">
                         {getStatusBadge(log.status, log.status_code)}
                       </td>
-                      <td className="py-3 px-4 font-medium text-slate-800 whitespace-nowrap">
+                      <td className="font-medium text-zinc-800 whitespace-nowrap">
                         {log.username || (log.user_id ? `ID #${log.user_id}` : "-")}
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                      <td className="font-mono text-[11px] text-zinc-500 whitespace-nowrap">
                         {log.ip || "-"}
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                      <td className="font-mono text-[11px] text-zinc-500 whitespace-nowrap">
                         {log.latency_ms !== undefined ? `${log.latency_ms} ms` : "-"}
                       </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <td className="whitespace-nowrap text-right">
                         <button
                           type="button"
                           onClick={() => setSelectedLog(log)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition-colors cursor-pointer"
+                          className="adm-btn adm-btn--xsm"
+                          title="Lihat detail log"
                         >
-                          <Eye className="w-3 h-3" />
+                          <Eye className="w-3.5 h-3.5" />
                           <span>Detail</span>
                         </button>
                       </td>
@@ -466,56 +457,57 @@ export default function AdminLogPage() {
             setCurrentPage(1);
           }}
         />
-      </div>
+      </section>
 
       {/* Detail Modal */}
       {selectedLog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-slate-100 animate-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col">
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="adm-modal-head adm-modal-head--center">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-slate-900">{selectedLog.action}</h3>
+                  <h3 className="adm-modal-title">{selectedLog.action}</h3>
                   {getStatusBadge(selectedLog.status, selectedLog.status_code)}
                 </div>
-                <p className="text-xs text-slate-500 font-mono mt-0.5">
+                <p className="adm-modal-sub font-mono">
                   {selectedLog.method} {selectedLog.endpoint}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedLog(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-xs cursor-pointer"
+                className="adm-iconbtn"
+                aria-label="Tutup"
               >
-                ✕
+                <X />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto my-4 space-y-4 pr-1 text-xs">
+            <div className="adm-modal-body flex-1 overflow-y-auto text-xs">
               {/* Key metadata grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 bg-slate-50 rounded-xl border border-slate-200/70">
+              <div className="adm-subcard grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Tipe</span>
-                  <span className="font-semibold text-slate-800">{selectedLog.type.toUpperCase()}</span>
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 block">Tipe</span>
+                  <span className="font-semibold text-zinc-800">{selectedLog.type.toUpperCase()}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Pengguna</span>
-                  <span className="font-semibold text-slate-800">{selectedLog.username || "-"}</span>
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 block">Pengguna</span>
+                  <span className="font-semibold text-zinc-800">{selectedLog.username || "-"}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">IP Client</span>
-                  <span className="font-mono text-slate-800">{selectedLog.ip || "-"}</span>
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 block">IP Client</span>
+                  <span className="font-mono text-zinc-800">{selectedLog.ip || "-"}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Latency</span>
-                  <span className="font-mono text-slate-800">{selectedLog.latency_ms || 0} ms</span>
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 block">Latency</span>
+                  <span className="font-mono text-zinc-800">{selectedLog.latency_ms || 0} ms</span>
                 </div>
                 <div className="col-span-2">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Timestamp</span>
-                  <span className="font-mono text-slate-700">{formatDate(selectedLog.create_at)}</span>
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 block">Timestamp</span>
+                  <span className="font-mono text-zinc-700">{formatDate(selectedLog.create_at)}</span>
                 </div>
                 <div className="col-span-2">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">TTL Rotasi</span>
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 block">TTL Rotasi</span>
                   <span className="text-emerald-700 font-semibold">Aktif (Hapus otomatis per 7 hari)</span>
                 </div>
               </div>
@@ -523,8 +515,8 @@ export default function AdminLogPage() {
               {/* User Agent */}
               {selectedLog.user_agent && (
                 <div>
-                  <div className="text-[11px] font-bold text-slate-700 mb-1">User Agent:</div>
-                  <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 font-mono text-[11px] break-all">
+                  <div className="text-[11px] font-bold text-[#52525b] mb-1">User Agent:</div>
+                  <div className="adm-subcard p-2.5 font-mono text-[11px] text-zinc-600 break-all">
                     {selectedLog.user_agent}
                   </div>
                 </div>
@@ -534,7 +526,7 @@ export default function AdminLogPage() {
               {selectedLog.error_message && (
                 <div>
                   <div className="text-[11px] font-bold text-rose-700 mb-1">Error Message:</div>
-                  <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 font-mono text-[11px] whitespace-pre-wrap">
+                  <div className="adm-notice adm-notice--danger font-mono text-[11px] whitespace-pre-wrap">
                     {selectedLog.error_message}
                   </div>
                 </div>
@@ -543,18 +535,18 @@ export default function AdminLogPage() {
               {/* Request Payload */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] font-bold text-slate-700">Request Payload (Sanitized):</span>
+                  <span className="text-[11px] font-bold text-[#52525b]">Request Payload (Sanitized):</span>
                   <button
                     type="button"
                     onClick={() =>
                       handleCopy(JSON.stringify(selectedLog.request_payload, null, 2), "req")
                     }
-                    className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-zinc-500 hover:text-zinc-800 cursor-pointer"
                   >
                     {copiedSection === "req" ? (
                       <>
-                        <Check className="w-3 h-3 text-emerald-600" />
-                        <span className="text-emerald-600">Disalin!</span>
+                        <Check className="w-3 h-3 text-zinc-900" />
+                        <span className="text-zinc-900">Disalin!</span>
                       </>
                     ) : (
                       <>
@@ -564,7 +556,7 @@ export default function AdminLogPage() {
                     )}
                   </button>
                 </div>
-                <pre className="p-3 bg-slate-900 text-emerald-400 rounded-xl font-mono text-[11px] overflow-x-auto max-h-48 leading-relaxed">
+                <pre className="adm-codeblock adm-codeblock--dark max-h-48 overflow-auto">
                   {selectedLog.request_payload
                     ? JSON.stringify(selectedLog.request_payload, null, 2)
                     : "// Tidak ada request body"}
@@ -574,18 +566,18 @@ export default function AdminLogPage() {
               {/* Response Payload */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] font-bold text-slate-700">Response Payload:</span>
+                  <span className="text-[11px] font-bold text-[#52525b]">Response Payload:</span>
                   <button
                     type="button"
                     onClick={() =>
                       handleCopy(JSON.stringify(selectedLog.response_payload, null, 2), "res")
                     }
-                    className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-zinc-500 hover:text-zinc-800 cursor-pointer"
                   >
                     {copiedSection === "res" ? (
                       <>
-                        <Check className="w-3 h-3 text-emerald-600" />
-                        <span className="text-emerald-600">Disalin!</span>
+                        <Check className="w-3 h-3 text-zinc-900" />
+                        <span className="text-zinc-900">Disalin!</span>
                       </>
                     ) : (
                       <>
@@ -595,7 +587,7 @@ export default function AdminLogPage() {
                     )}
                   </button>
                 </div>
-                <pre className="p-3 bg-slate-900 text-slate-200 rounded-xl font-mono text-[11px] overflow-x-auto max-h-48 leading-relaxed">
+                <pre className="adm-codeblock adm-codeblock--dark max-h-48 overflow-auto">
                   {selectedLog.response_payload
                     ? JSON.stringify(selectedLog.response_payload, null, 2)
                     : "// Tidak ada response body"}
@@ -603,14 +595,14 @@ export default function AdminLogPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-              <span className="text-[11px] text-slate-400">
+            <div className="adm-modal-foot">
+              <span className="text-[11px] text-zinc-400 font-mono">
                 Log ID: {selectedLog._id}
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedLog(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                className="adm-btn adm-btn--ghost"
               >
                 Tutup
               </button>

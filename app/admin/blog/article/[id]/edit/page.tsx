@@ -196,8 +196,8 @@ export default function EditBlogArticlePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-[50vh] flex flex-col items-center justify-center text-slate-400 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+      <div className="min-h-[50vh] flex flex-col items-center justify-center text-zinc-400 gap-3">
+        <Loader2 className="w-8 h-8 animate-spin text-zinc-900" />
         <p className="text-sm font-semibold">Loading article details...</p>
       </div>
     );
@@ -205,11 +205,11 @@ export default function EditBlogArticlePage() {
 
   if (error) {
     return (
-      <div className="p-8 bg-rose-50 border border-rose-200 rounded-3xl text-center space-y-3">
+      <div className="p-8 bg-rose-50 border border-rose-200 rounded-xl text-center space-y-3">
         <p className="text-sm font-bold text-rose-700">{error}</p>
         <Link
           href="/admin/blog"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold"
+          className="adm-btn adm-btn--primary"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Articles</span>
@@ -219,41 +219,36 @@ export default function EditBlogArticlePage() {
   }
 
   return (
-    <div className="space-y-6 pb-20">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/blog"
-            className="p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors shadow-2xs"
-          >
-            <ArrowLeft className="w-5 h-5" />
+    <div className="adm-formpage adm-formpage--wide">
+      <div className="adm-pagehead">
+        <div className="adm-pagehead__main">
+          <Link href="/admin/blog" className="adm-backbtn" aria-label="Kembali ke daftar artikel">
+            <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                Edit Blog Article
-              </h1>
+            <div className="adm-breadcrumb">
+              <Link href="/admin/blog">Blog</Link>
+              <span>/</span>
+              <span className="adm-breadcrumb__current">Edit Artikel</span>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="adm-pagehead__title">Edit Blog Article</h1>
               {status === "PUBLISHED" && (
-                <Link
-                  href={`/blog/${slug}`}
-                  target="_blank"
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100"
-                >
+                <Link href={`/blog/${slug}`} target="_blank" className="adm-tag">
                   <span>View Live</span>
                   <ExternalLink className="w-3 h-3" />
                 </Link>
               )}
             </div>
+            <p className="adm-pagehead__sub">Perbarui konten, metadata, dan status publikasi artikel.</p>
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
+        <div className="adm-pagehead__actions">
           <button
             type="button"
             disabled={isSaving}
             onClick={() => handleSubmit("DRAFT")}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm shadow-2xs hover:bg-slate-50 transition-colors disabled:opacity-50"
+            className="adm-btn"
           >
             Save Draft
           </button>
@@ -261,13 +256,9 @@ export default function EditBlogArticlePage() {
             type="button"
             disabled={isSaving}
             onClick={() => handleSubmit(status)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
+            className="adm-btn adm-btn--primary"
           >
-            {isSaving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>Update Article</span>
           </button>
         </div>
@@ -277,39 +268,39 @@ export default function EditBlogArticlePage() {
         {/* Main Editor Column (2 cols) */}
         <div className="lg:col-span-2 space-y-6">
           {/* Title & Slug Box */}
-          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+          <div className="adm-formcard p-5 space-y-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              <label className="adm-label">
                 Article Title <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full px-4 py-3 text-sm sm:text-base font-bold bg-slate-50 border border-slate-200 rounded-2xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-slate-900 transition-all"
+                className="adm-input font-semibold text-[15px]"
               />
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <label className="adm-label">
                   URL Slug
                 </label>
                 <button
                   type="button"
                   onClick={() => setSlug(generateSlug(title))}
-                  className="text-[11px] font-semibold text-emerald-600 hover:underline"
+                  className="text-[11px] font-semibold text-zinc-900 hover:underline"
                 >
                   Regenerate from Title
                 </button>
               </div>
-              <div className="flex items-center rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs">
-                <span className="text-slate-400 font-mono">/blog/</span>
+              <div className="adm-inputgroup">
+                <span className="adm-inputgroup__addon">/blog/</span>
                 <input
                   type="text"
                   value={slug}
                   onChange={(e) => setSlug(generateSlug(e.target.value))}
-                  className="w-full bg-transparent font-mono text-slate-800 focus:outline-hidden"
+                  className="adm-input is-mono"
                   placeholder="article-slug"
                 />
               </div>
@@ -317,19 +308,15 @@ export default function EditBlogArticlePage() {
           </div>
 
           {/* Content Editor Card */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div className="adm-formcard">
             {/* Editor Nav Header */}
-            <div className="p-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+            <div className="adm-formcard__head flex-wrap justify-between gap-2">
               {/* Tab Switcher */}
-              <div className="flex items-center p-1 rounded-xl bg-slate-200/60 text-xs font-semibold">
+              <div className="adm-tabs">
                 <button
                   type="button"
                   onClick={() => setActiveTab("write")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
-                    activeTab === "write"
-                      ? "bg-white text-slate-900 shadow-2xs font-bold"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
+                  className={`adm-tab ${activeTab === "write" ? "is-active" : ""}`}
                 >
                   <PenTool className="w-3.5 h-3.5" />
                   <span>Editor (Markdown)</span>
@@ -337,11 +324,7 @@ export default function EditBlogArticlePage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("preview")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
-                    activeTab === "preview"
-                      ? "bg-white text-emerald-700 shadow-2xs font-bold"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
+                  className={`adm-tab ${activeTab === "preview" ? "is-active" : ""}`}
                 >
                   <Eye className="w-3.5 h-3.5" />
                   <span>Live Preview</span>
@@ -350,11 +333,11 @@ export default function EditBlogArticlePage() {
 
               {/* Formatting Toolbar */}
               {activeTab === "write" && (
-                <div className="flex items-center flex-wrap gap-1 text-slate-600">
+                <div className="flex items-center flex-wrap gap-1 text-zinc-600">
                   <button
                     type="button"
                     onClick={() => insertMarkdown("## ", "\n", "Section Heading H2")}
-                    className="p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
+                    className="adm-iconbtn"
                     title="Heading 2"
                   >
                     <Heading className="w-4 h-4" />
@@ -362,7 +345,7 @@ export default function EditBlogArticlePage() {
                   <button
                     type="button"
                     onClick={() => insertMarkdown("**", "**", "bold text")}
-                    className="p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
+                    className="adm-iconbtn"
                     title="Bold"
                   >
                     <Bold className="w-4 h-4" />
@@ -370,16 +353,16 @@ export default function EditBlogArticlePage() {
                   <button
                     type="button"
                     onClick={() => insertMarkdown("*", "*", "italic text")}
-                    className="p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
+                    className="adm-iconbtn"
                     title="Italic"
                   >
                     <Italic className="w-4 h-4" />
                   </button>
-                  <span className="w-px h-4 bg-slate-200 mx-1" />
+                  <span className="w-px h-4 bg-zinc-200 mx-1" />
                   <button
                     type="button"
                     onClick={() => insertMarkdown("- ", "\n", "List item")}
-                    className="p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
+                    className="adm-iconbtn"
                     title="Bullet List"
                   >
                     <List className="w-4 h-4" />
@@ -387,7 +370,7 @@ export default function EditBlogArticlePage() {
                   <button
                     type="button"
                     onClick={() => insertMarkdown("1. ", "\n", "Step item")}
-                    className="p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
+                    className="adm-iconbtn"
                     title="Numbered List"
                   >
                     <ListOrdered className="w-4 h-4" />
@@ -395,7 +378,7 @@ export default function EditBlogArticlePage() {
                   <button
                     type="button"
                     onClick={() => insertMarkdown("> ", "\n", "Important takeaway or quote")}
-                    className="p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
+                    className="adm-iconbtn"
                     title="Quote"
                   >
                     <Quote className="w-4 h-4" />
@@ -403,16 +386,16 @@ export default function EditBlogArticlePage() {
                   <button
                     type="button"
                     onClick={() => insertMarkdown("> [!TIP]\n> ", "\n", "Helpful tip for readers")}
-                    className="p-1.5 rounded-lg hover:bg-emerald-100 text-emerald-700 transition-colors"
+                    className="adm-iconbtn"
                     title="Callout Tip Box"
                   >
                     <Lightbulb className="w-4 h-4" />
                   </button>
-                  <span className="w-px h-4 bg-slate-200 mx-1" />
+                  <span className="w-px h-4 bg-zinc-200 mx-1" />
                   <button
                     type="button"
                     onClick={() => insertMarkdown("[", "](https://sociolizy.com)", "Link Text")}
-                    className="p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
+                    className="adm-iconbtn"
                     title="Insert Link"
                   >
                     <Link2 className="w-4 h-4" />
@@ -420,7 +403,7 @@ export default function EditBlogArticlePage() {
                   <button
                     type="button"
                     onClick={() => insertMarkdown("```json\n", "\n```", '{\n  "service": "Instagram Followers"\n}')}
-                    className="p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
+                    className="adm-iconbtn"
                     title="Code Block"
                   >
                     <Code className="w-4 h-4" />
@@ -432,7 +415,7 @@ export default function EditBlogArticlePage() {
                         "| Column 1 | Column 2 |\n| :--- | :--- |\n| Item A | Item B |\n"
                       )
                     }
-                    className="p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
+                    className="adm-iconbtn"
                     title="Table"
                   >
                     <Table className="w-4 h-4" />
@@ -449,9 +432,9 @@ export default function EditBlogArticlePage() {
                   rows={20}
                   value={content}
                   onChange={(e) => handleContentChange(e.target.value)}
-                  className="w-full p-4 text-xs sm:text-sm font-mono leading-relaxed bg-slate-50/50 border border-slate-200 rounded-2xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all resize-y"
+                  className="adm-textarea is-mono leading-relaxed resize-y min-h-[420px]"
                 />
-                <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2 px-1">
+                <div className="flex items-center justify-between text-[11px] text-zinc-400 mt-2 px-1">
                   <span>Supports GitHub Flavored Markdown &amp; Alerts</span>
                   <span>
                     {content.trim() ? content.trim().split(/\s+/).length : 0} words | Est. reading time: {readingTime} min
@@ -463,7 +446,7 @@ export default function EditBlogArticlePage() {
                 {content.trim() ? (
                   <MarkdownView content={content} />
                 ) : (
-                  <div className="text-center py-16 text-slate-400 text-sm">
+                  <div className="text-center py-16 text-zinc-400 text-sm">
                     No content has been written yet for preview.
                   </div>
                 )}
@@ -472,25 +455,23 @@ export default function EditBlogArticlePage() {
           </div>
 
           {/* SEO Search Simulator & Meta Settings */}
-          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <Globe className="w-5 h-5 text-emerald-600" />
-              <h2 className="text-sm font-bold text-slate-900">
-                Search Engine Optimization (Google SEO)
-              </h2>
+          <div className="adm-formcard p-5 space-y-4">
+            <div className="flex items-center gap-2 border-b border-[#f0f0f2] pb-3">
+              <Globe className="w-4 h-4 text-[#09090b]" />
+              <h2 className="adm-formcard__title">Search Engine Optimization (Google SEO)</h2>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-              <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
+            <div className="adm-subcard gap-1">
+              <span className="text-[11px] text-zinc-400 font-semibold uppercase tracking-wider">
                 Google Search Result Simulator
               </span>
               <p className="text-xs text-emerald-800 font-mono">
                 https://sociolizy.com/blog/{slug || "article-slug"}
               </p>
-              <h3 className="text-base font-semibold text-blue-700 hover:underline cursor-pointer line-clamp-1">
+              <h3 className="text-base font-semibold text-[#1a0dab] hover:underline cursor-pointer line-clamp-1">
                 {metaTitle || title || "Article Title - Sociolizy"}
               </h3>
-              <p className="text-xs text-slate-600 line-clamp-2">
+              <p className="text-xs text-zinc-600 line-clamp-2">
                 {metaDescription ||
                   excerpt ||
                   stripMarkdown(content, 155) ||
@@ -501,10 +482,10 @@ export default function EditBlogArticlePage() {
             <div className="grid grid-cols-1 gap-4">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-slate-600">
+                  <label className="adm-label">
                     Meta Title (Recommended 50 - 60 chars)
                   </label>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="adm-hint !mt-0">
                     {metaTitle.length}/60
                   </span>
                 </div>
@@ -512,16 +493,16 @@ export default function EditBlogArticlePage() {
                   type="text"
                   value={metaTitle}
                   onChange={(e) => setMetaTitle(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20"
+                  className="adm-input"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-slate-600">
+                  <label className="adm-label">
                     Meta Description (Recommended 140 - 160 chars)
                   </label>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="adm-hint !mt-0">
                     {metaDescription.length}/160
                   </span>
                 </div>
@@ -529,7 +510,7 @@ export default function EditBlogArticlePage() {
                   rows={3}
                   value={metaDescription}
                   onChange={(e) => setMetaDescription(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 resize-none"
+                  className="adm-textarea resize-none"
                 />
               </div>
             </div>
@@ -539,19 +520,19 @@ export default function EditBlogArticlePage() {
         {/* Sidebar Controls Column (1 col) */}
         <div className="space-y-6">
           {/* Publication Settings Card */}
-          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
+          <div className="adm-formcard p-5 space-y-4">
+            <h2 className="adm-formcard__title border-b border-[#f0f0f2] pb-3">
               Status &amp; Publishing
             </h2>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+              <label className="adm-label">
                 Status
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-800"
+                className="adm-select"
               >
                 <option value="PUBLISHED">Published (Publicly accessible)</option>
                 <option value="DRAFT">Draft (Saved privately)</option>
@@ -560,31 +541,31 @@ export default function EditBlogArticlePage() {
             </div>
 
             {/* Is Featured Toggle */}
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-amber-50/60 border border-amber-200/60">
+            <div className="adm-notice items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <Star className={`w-4 h-4 ${isFeatured ? "text-amber-500 fill-amber-500" : "text-slate-400"}`} />
+                <Star className={`w-4 h-4 ${isFeatured ? "text-amber-500 fill-amber-500" : "text-zinc-400"}`} />
                 <div>
-                  <p className="text-xs font-bold text-slate-800">Featured Article</p>
-                  <p className="text-[11px] text-slate-500">Pin to top hero banner</p>
+                  <p className="text-xs font-bold text-zinc-800">Featured Article</p>
+                  <p className="text-[11px] text-zinc-500">Pin to top hero banner</p>
                 </div>
               </div>
               <input
                 type="checkbox"
                 checked={isFeatured}
                 onChange={(e) => setIsFeatured(e.target.checked)}
-                className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500 cursor-pointer"
+                className="adm-check"
               />
             </div>
 
             {/* Category Selector */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-slate-600">
+                <label className="adm-label">
                   Category
                 </label>
                 <Link
                   href="/admin/blog/category"
-                  className="text-[11px] font-semibold text-emerald-600 hover:underline"
+                  className="text-[11px] font-semibold text-zinc-900 hover:underline"
                 >
                   + Manage Categories
                 </Link>
@@ -592,7 +573,7 @@ export default function EditBlogArticlePage() {
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-800"
+                className="adm-select"
               >
                 <option value="">Select Category...</option>
                 {categories.map((c) => (
@@ -605,20 +586,20 @@ export default function EditBlogArticlePage() {
 
             {/* Author */}
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+              <label className="adm-label">
                 Author / Team Name
               </label>
               <input
                 type="text"
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl"
+                className="adm-input"
               />
             </div>
 
             {/* Reading Time */}
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+              <label className="adm-label">
                 Estimated Reading Time (Minutes)
               </label>
               <input
@@ -627,31 +608,31 @@ export default function EditBlogArticlePage() {
                 max={60}
                 value={readingTime}
                 onChange={(e) => setReadingTime(Number(e.target.value))}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl"
+                className="adm-input"
               />
             </div>
           </div>
 
           {/* Cover Image Card */}
-          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
+          <div className="adm-formcard p-5 space-y-4">
+            <h2 className="adm-formcard__title border-b border-[#f0f0f2] pb-3">
               Cover Image
             </h2>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+              <label className="adm-label">
                 Cover Image URL
               </label>
               <input
                 type="url"
                 value={coverImage}
                 onChange={(e) => setCoverImage(e.target.value)}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl"
+                className="adm-input"
               />
             </div>
 
             {coverImage ? (
-              <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 shadow-2xs">
+              <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-[#e4e4e7] bg-[#f4f4f5]">
                 <img
                   src={coverImage}
                   alt="Cover preview"
@@ -662,38 +643,38 @@ export default function EditBlogArticlePage() {
                 />
               </div>
             ) : (
-              <div className="w-full aspect-video rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400 gap-1.5">
-                <ImageIcon className="w-6 h-6 text-slate-300" />
+              <div className="w-full aspect-video rounded-xl border-2 border-dashed border-[#e4e4e7] bg-zinc-50 flex flex-col items-center justify-center text-zinc-400 gap-1.5">
+                <ImageIcon className="w-6 h-6 text-zinc-300" />
                 <span className="text-[11px]">Image preview will appear here</span>
               </div>
             )}
           </div>
 
           {/* Summary / Excerpt Card */}
-          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-3">
-            <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+          <div className="adm-formcard p-5 space-y-4">
+            <h2 className="adm-formcard__title border-b border-[#f0f0f2] pb-3">
               Summary / Excerpt
             </h2>
             <textarea
               rows={4}
               value={excerpt}
               onChange={(e) => setExcerpt(e.target.value)}
-              className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 resize-none"
+              className="adm-textarea resize-none"
             />
           </div>
 
           {/* Tags Card */}
-          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-3">
-            <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+          <div className="adm-formcard p-5 space-y-4">
+            <h2 className="adm-formcard__title border-b border-[#f0f0f2] pb-3">
               Tags / Keywords
             </h2>
             <input
               type="text"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
-              className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl"
+              className="adm-input"
             />
-            <p className="text-[11px] text-slate-400">
+            <p className="adm-hint !mt-0">
               Separate multiple keywords with commas (,).
             </p>
           </div>

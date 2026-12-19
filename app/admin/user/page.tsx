@@ -172,119 +172,116 @@ export default function AdminUserPage() {
   return (
     <div className="space-y-5">
       {/* Overview Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-            <span className="font-semibold">Total Pengguna</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Users className="w-4 h-4" />
-            </div>
+      <div className="adm-figures">
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Total Pengguna</p>
+            <span className="adm-figure__icon"><Users /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            {users.length}
-          </div>
+          <div className="adm-figure__value">{users.length}</div>
+          <div className="adm-figure__meta">Seluruh akun terdaftar</div>
         </div>
-
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-            <span className="font-semibold">Member</span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-              <UserCheck className="w-4 h-4" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Member</p>
+            <span className="adm-figure__icon"><UserCheck /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            {totalMembers}
-          </div>
+          <div className="adm-figure__value">{totalMembers}</div>
+          <div className="adm-figure__meta">Akun dengan akses member</div>
         </div>
-
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-            <span className="font-semibold">Administrator</span>
-            <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
-              <Shield className="w-4 h-4" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Administrator</p>
+            <span className="adm-figure__icon"><Shield /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            {totalAdmins}
-          </div>
+          <div className="adm-figure__value">{totalAdmins}</div>
+          <div className="adm-figure__meta">Akun pengelola panel</div>
         </div>
-
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-            <span className="font-semibold">Total Saldo ($)</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Wallet className="w-4 h-4" />
-            </div>
+        <div className="adm-figure">
+          <div className="adm-figure__head">
+            <p className="adm-figure__label">Total Saldo</p>
+            <span className="adm-figure__icon"><Wallet /></span>
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-slate-900 font-mono tracking-tight">
-            ${totalBalance.toFixed(2)}
-          </div>
+          <div className="adm-figure__value">${totalBalance.toFixed(2)}</div>
+          <div className="adm-figure__meta">Akumulasi saldo pengguna</div>
         </div>
       </div>
 
       {/* Users Data Table */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        {/* Header toolbar */}
-        <div className="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-base font-extrabold text-slate-900 tracking-tight">
-                Manajemen Pengguna
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                {filteredUsers.length}
-              </span>
-            </div>
-
-            <div className="h-5 w-[1px] bg-slate-200 hidden sm:block mx-1" />
-
-            {/* Level Filter */}
-            <div className="flex items-center gap-1.5 bg-slate-100/80 p-1 rounded-xl">
-              {["Semua", "Member", "Admin"].map((lvl) => (
-                <button
-                  key={lvl}
-                  onClick={() => {
-                    setFilterLevel(lvl);
-                    setCurrentPage(1);
-                  }}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    filterLevel === lvl
-                      ? "bg-white text-emerald-600 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  {lvl}
-                </button>
-              ))}
-            </div>
-
-            {/* Region Filter */}
-            {regions.length > 0 && (
-              <div className="flex items-center gap-1.5">
-                <select
-                  value={filterRegion}
-                  onChange={(e) => {
-                    setFilterRegion(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 border border-slate-200 text-slate-700 hover:border-slate-300 focus:bg-white focus:border-emerald-500 focus:outline-none transition-all cursor-pointer"
-                >
-                  <option value="Semua">Semua Wilayah</option>
-                  {regions.map((reg) => (
-                    <option key={reg.code} value={reg.code}>
-                      {reg.flag} {reg.name} ({reg.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+      <section className="adm-tablecard" aria-label="Manajemen Pengguna">
+        {/* Tier 1: Header */}
+        <div className="adm-tablecard__head">
+          <div className="adm-tablecard__heading">
+            <h2 className="adm-tablecard__title">Manajemen Pengguna</h2>
+            <span className="adm-tablecard__count">{filteredUsers.length}</span>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-            <div className="relative w-full sm:w-64">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <Search className="w-3.5 h-3.5" />
-              </div>
+          <div className="adm-tablecard__tools">
+            <button
+              type="button"
+              onClick={() => fetchUsers()}
+              disabled={isLoading || isRefreshing}
+              className="adm-btn adm-btn--sm adm-btn--icon"
+              title="Refresh Data"
+              aria-label="Refresh Data"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            </button>
+
+            <Link href="/admin/user/create" className="adm-btn adm-btn--sm adm-btn--primary">
+              <UserPlus className="w-4 h-4" />
+              <span>Tambah Pengguna</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Tier 3: Filter Row */}
+        <div className="adm-filterbar">
+          <div className="adm-tabs" role="tablist" aria-label="Filter level pengguna">
+            {[
+              { key: "Semua", count: users.length },
+              { key: "Member", count: totalMembers },
+              { key: "Admin", count: totalAdmins },
+            ].map(({ key, count }) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={filterLevel === key}
+                onClick={() => {
+                  setFilterLevel(key);
+                  setCurrentPage(1);
+                }}
+                className={`adm-tab ${filterLevel === key ? "is-active" : ""}`}
+              >
+                <span>{key}</span>
+                <span className="adm-tab__count">{count}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="adm-filterbar__tools">
+            {regions.length > 0 && (
+              <select
+                value={filterRegion}
+                onChange={(e) => {
+                  setFilterRegion(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="adm-select-sm"
+                aria-label="Filter wilayah server"
+              >
+                <option value="Semua">Semua Wilayah</option>
+                {regions.map((reg) => (
+                  <option key={reg.code} value={reg.code}>
+                    {reg.flag} {reg.name} ({reg.code})
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <div className="adm-search">
+              <Search aria-hidden="true" />
               <input
                 type="text"
                 value={search}
@@ -293,90 +290,88 @@ export default function AdminUserPage() {
                   setCurrentPage(1);
                 }}
                 placeholder="Cari user, email, UUID..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                aria-label="Cari pengguna"
               />
             </div>
 
-            <button
-              onClick={() => fetchUsers()}
-              disabled={isLoading || isRefreshing}
-              className="p-2 rounded-xl text-slate-600 hover:text-emerald-600 bg-slate-50 border border-slate-200 hover:border-emerald-200 transition-colors shadow-xs cursor-pointer"
-              title="Refresh Data"
-            >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-emerald-600" : ""}`} />
-            </button>
-
-            <Link
-              href="/admin/user/create"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] shadow-sm shadow-emerald-600/25 transition-all whitespace-nowrap cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>Tambah Pengguna</span>
-            </Link>
+            {(search || filterLevel !== "Semua" || filterRegion !== "Semua") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setFilterLevel("Semua");
+                  setFilterRegion("Semua");
+                  setCurrentPage(1);
+                }}
+                className="adm-btn adm-btn--sm adm-btn--ghost"
+              >
+                Reset
+              </button>
+            )}
           </div>
         </div>
 
         {/* Table Content */}
-        <div className="overflow-x-auto">
+        <div className="adm-tablewrap">
           {isLoading ? (
-            <div className="py-16 text-center text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto text-emerald-600 mb-2" />
-              <p className="text-xs">Memuat daftar pengguna dari database...</p>
+            <div className="adm-tablecard__state">
+              <Loader2 className="w-6 h-6 animate-spin text-zinc-900" />
+              <p>Memuat daftar pengguna dari database...</p>
+            </div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="adm-tablecard__state">
+              <span className="adm-tablecard__state-icon">
+                <Users />
+              </span>
+              <b>Tidak ada pengguna yang cocok</b>
+              <p>Ubah kata kunci pencarian atau reset filter level dan wilayah.</p>
             </div>
           ) : (
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/70 border-b border-slate-200/70 text-slate-500 uppercase font-bold text-[11px] tracking-wider">
+            <table className="adm-table">
+              <thead>
                 <tr>
-                  <th className="py-3.5 px-4">ID</th>
-                  <th className="py-3.5 px-4">Pengguna &amp; UUID</th>
-                  <th className="py-3.5 px-4">Email</th>
-                  <th className="py-3.5 px-4">Level</th>
-                  <th className="py-3.5 px-4">Wilayah (Server)</th>
-                  <th className="py-3.5 px-4">Saldo</th>
-                  <th className="py-3.5 px-4">API Key</th>
-                  <th className="py-3.5 px-4">Terdaftar</th>
-                  <th className="py-3.5 px-4 text-right">Aksi</th>
+                  <th>ID</th>
+                  <th>Pengguna &amp; UUID</th>
+                  <th>Email</th>
+                  <th>Level</th>
+                  <th>Wilayah (Server)</th>
+                  <th>Saldo</th>
+                  <th>API Key</th>
+                  <th>Terdaftar</th>
+                  <th className="text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {filteredUsers.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="py-12 text-center text-slate-400">
-                      <Users className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-                      <p className="font-semibold text-slate-600">Tidak ada data pengguna yang cocok</p>
-                    </td>
-                  </tr>
-                ) : (
-                  paginatedUsers.map((u) => {
+              <tbody>
+                  {paginatedUsers.map((u) => {
                     const reg = getRegionMeta(u.server_area);
                     return (
-                      <tr key={u.id} className="hover:bg-emerald-50/20 transition-colors">
+                      <tr key={u.id} className="hover:bg-zinc-100 transition-colors">
                         {/* ID */}
-                        <td className="py-3.5 px-4 font-bold font-mono text-slate-900">
+                        <td className="font-bold font-mono text-zinc-900">
                           #{u.id}
                         </td>
 
                         {/* User & UUID */}
-                        <td className="py-3.5 px-4">
+                        <td className="">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 font-bold flex items-center justify-center text-xs flex-shrink-0">
+                            <div className="w-8 h-8 rounded-full bg-zinc-100 text-zinc-900 font-bold flex items-center justify-center text-xs flex-shrink-0">
                               {u.username.substring(0, 2).toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <span className="font-bold text-slate-900 block truncate">
+                              <span className="font-bold text-zinc-900 block truncate">
                                 {u.username}
                               </span>
                               {u.uuid && (
-                                <div className="flex items-center gap-1 text-[10px] font-mono text-slate-400">
+                                <div className="flex items-center gap-1 text-[10px] font-mono text-zinc-400">
                                   <span>{u.uuid.substring(0, 8)}...</span>
                                   <button
                                     type="button"
                                     onClick={() => copyToClipboard(u.uuid, `UUID #${u.id}`)}
-                                    className="hover:text-slate-600 cursor-pointer"
+                                    className="hover:text-zinc-600 cursor-pointer"
                                     title="Salin UUID lengkap"
                                   >
                                     {copiedKey === `UUID #${u.id}` ? (
-                                      <Check className="w-2.5 h-2.5 text-emerald-600" />
+                                      <Check className="w-2.5 h-2.5 text-zinc-900" />
                                     ) : (
                                       <Copy className="w-2.5 h-2.5" />
                                     )}
@@ -388,14 +383,14 @@ export default function AdminUserPage() {
                         </td>
 
                         {/* Email */}
-                        <td className="py-3.5 px-4 text-slate-600">{u.email}</td>
+                        <td className="text-zinc-600">{u.email}</td>
 
                         {/* Level */}
-                        <td className="py-3.5 px-4">
+                        <td className="">
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                               u.level === "Admin"
-                                ? "bg-purple-50 text-purple-700 border border-purple-200"
+                                ? "bg-zinc-100 text-zinc-700 border border-[#e4e4e7]"
                                 : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             }`}
                           >
@@ -404,9 +399,9 @@ export default function AdminUserPage() {
                         </td>
 
                         {/* Server Area / Region */}
-                        <td className="py-3.5 px-4">
+                        <td className="">
                           <span
-                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 border border-slate-200 text-slate-700 font-mono"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-zinc-100 border border-[#e4e4e7] text-zinc-700 font-mono"
                             title={reg.name}
                           >
                             <Globe className="w-3 h-3 text-emerald-500" />
@@ -415,35 +410,35 @@ export default function AdminUserPage() {
                         </td>
 
                         {/* Saldo */}
-                        <td className="py-3.5 px-4 font-bold font-mono text-slate-900">
+                        <td className="font-bold font-mono text-zinc-900">
                           ${Number(u.balance || 0).toFixed(2)}
                         </td>
 
                         {/* API Key */}
-                        <td className="py-3.5 px-4 font-mono text-[11px] text-slate-400">
+                        <td className="font-mono text-[11px] text-zinc-400">
                           {u.api_key ? (
                             <div className="flex items-center gap-1.5">
                               <span className="truncate max-w-[90px]">{u.api_key.substring(0, 10)}...</span>
                               <button
                                 type="button"
                                 onClick={() => copyToClipboard(u.api_key!, `API Key #${u.id}`)}
-                                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                                className="text-zinc-400 hover:text-zinc-600 cursor-pointer"
                                 title="Salin API Key"
                               >
                                 {copiedKey === `API Key #${u.id}` ? (
-                                  <Check className="w-3 h-3 text-emerald-600" />
+                                  <Check className="w-3 h-3 text-zinc-900" />
                                 ) : (
                                   <Copy className="w-3 h-3" />
                                 )}
                               </button>
                             </div>
                           ) : (
-                            <span className="text-slate-300">-</span>
+                            <span className="text-zinc-300">-</span>
                           )}
                         </td>
 
                         {/* Terdaftar */}
-                        <td className="py-3.5 px-4 text-slate-500">
+                        <td className="text-zinc-500">
                           <div>
                             {new Date(u.create_at).toLocaleDateString("id-ID", {
                               day: "numeric",
@@ -452,47 +447,52 @@ export default function AdminUserPage() {
                             })}
                           </div>
                           {u.update_at && (
-                            <div className="text-[10px] text-slate-400">
+                            <div className="text-[10px] text-zinc-400">
                               Up: {new Date(u.update_at).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}
                             </div>
                           )}
                         </td>
 
                         {/* Aksi */}
-                        <td className="py-3.5 px-4 text-right">
+                        <td className="text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             {/* View Detail Modal Button */}
                             <button
+                              type="button"
                               onClick={() => setDetailUser(u)}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer"
+                              className="adm-iconbtn"
                               title="Lihat Detail Lengkap"
+                              aria-label={`Lihat detail ${u.username}`}
                             >
-                              <Eye className="w-3.5 h-3.5" />
+                              <Eye />
                             </button>
 
                             {/* Edit Button */}
                             <Link
                               href={`/admin/user/${u.id}/edit`}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                              className="adm-iconbtn"
                               title="Edit Pengguna"
+                              aria-label={`Edit pengguna ${u.username}`}
                             >
-                              <Edit className="w-3.5 h-3.5" />
+                              <Edit />
                             </Link>
 
                             {/* Delete Button */}
                             <button
+                              type="button"
                               onClick={() => openDeleteModal(u.id, u.username)}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              className="adm-iconbtn adm-iconbtn--danger"
                               title="Hapus Pengguna"
+                              aria-label={`Hapus pengguna ${u.username}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 />
                             </button>
                           </div>
                         </td>
                       </tr>
                     );
                   })
-                )}
+                }
               </tbody>
             </table>
           )}
@@ -510,52 +510,46 @@ export default function AdminUserPage() {
             setCurrentPage(1);
           }}
         />
-      </div>
+      </section>
 
       {/* User Detail Quick View Modal */}
       {detailUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl p-6 sm:p-7 relative overflow-hidden">
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-lg w-full p-6 sm:p-7 overflow-hidden">
             <button
               onClick={() => setDetailUser(null)}
-              className="absolute top-5 right-5 p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="adm-iconbtn absolute top-5 right-5"
             >
               <X className="w-4 h-4" />
             </button>
 
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 font-extrabold flex items-center justify-center text-base shadow-xs">
+              <div className="w-12 h-12 rounded-xl bg-zinc-100 text-zinc-900 font-extrabold flex items-center justify-center text-base shadow-xs">
                 {detailUser.username.substring(0, 2).toUpperCase()}
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-extrabold text-slate-900">
+                  <h3 className="text-lg font-extrabold text-zinc-900">
                     {detailUser.username}
                   </h3>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      detailUser.level === "Admin"
-                        ? "bg-purple-50 text-purple-700 border border-purple-200"
-                        : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                    }`}
-                  >
+                  <span className={`adm-tag ${detailUser.level === "Admin" ? "" : "adm-tag--paid"}`}>
                     {detailUser.level}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">ID Akun: #{detailUser.id}</p>
+                <p className="text-xs text-zinc-500">ID Akun: #{detailUser.id}</p>
               </div>
             </div>
 
             {/* Info Grid */}
-            <div className="space-y-3 text-xs divide-y divide-slate-100">
+            <div className="space-y-3 text-xs divide-y divide-[#f0f0f2]">
               {/* UUID */}
               <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                <span className="font-semibold text-slate-500">UUID Pengguna:</span>
-                <div className="flex items-center gap-1.5 font-mono text-slate-800 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200 text-[11px] break-all">
+                <span className="font-semibold text-zinc-500">UUID Pengguna:</span>
+                <div className="flex items-center gap-1.5 font-mono text-zinc-800 bg-[#fafafa] px-2 py-1 rounded-lg border border-[#e4e4e7] text-[11px] break-all">
                   <span>{detailUser.uuid}</span>
                   <button
                     onClick={() => copyToClipboard(detailUser.uuid, "UUID")}
-                    className="hover:text-emerald-600 cursor-pointer"
+                    className="adm-iconbtn adm-iconbtn--xs"
                     title="Salin UUID"
                   >
                     <Copy className="w-3 h-3" />
@@ -565,15 +559,15 @@ export default function AdminUserPage() {
 
               {/* Email */}
               <div className="pt-2 flex items-center justify-between">
-                <span className="font-semibold text-slate-500">Email:</span>
-                <span className="font-medium text-slate-800">{detailUser.email}</span>
+                <span className="font-semibold text-zinc-500">Email:</span>
+                <span className="font-medium text-zinc-800">{detailUser.email}</span>
               </div>
 
               {/* Wilayah Server */}
               <div className="pt-2 flex items-center justify-between">
-                <span className="font-semibold text-slate-500">Wilayah Server (server_area):</span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold font-mono bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <Globe className="w-3 h-3" />
+                <span className="font-semibold text-zinc-500">Wilayah Server (server_area):</span>
+                <span className="adm-tag adm-tag--paid !rounded-lg font-mono text-xs">
+                  <Globe />
                   <span>
                     {getRegionMeta(detailUser.server_area).flag} {detailUser.server_area} ({getRegionMeta(detailUser.server_area).name})
                   </span>
@@ -582,7 +576,7 @@ export default function AdminUserPage() {
 
               {/* Saldo */}
               <div className="pt-2 flex items-center justify-between">
-                <span className="font-semibold text-slate-500">Saldo Deposit:</span>
+                <span className="font-semibold text-zinc-500">Saldo Deposit:</span>
                 <span className="font-bold font-mono text-emerald-600 text-sm">
                   Rp {Number(detailUser.balance || 0).toLocaleString("id-ID")}
                 </span>
@@ -590,13 +584,13 @@ export default function AdminUserPage() {
 
               {/* API Key */}
               <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                <span className="font-semibold text-slate-500">API Key:</span>
-                <div className="flex items-center gap-1.5 font-mono text-slate-800 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200 text-[11px] break-all">
+                <span className="font-semibold text-zinc-500">API Key:</span>
+                <div className="flex items-center gap-1.5 font-mono text-zinc-800 bg-[#fafafa] px-2 py-1 rounded-lg border border-[#e4e4e7] text-[11px] break-all">
                   <span>{detailUser.api_key || "-"}</span>
                   {detailUser.api_key && (
                     <button
                       onClick={() => copyToClipboard(detailUser.api_key!, "API Key")}
-                      className="hover:text-emerald-600 cursor-pointer"
+                      className="adm-iconbtn adm-iconbtn--xs"
                       title="Salin API Key"
                     >
                       <Copy className="w-3 h-3" />
@@ -606,30 +600,30 @@ export default function AdminUserPage() {
               </div>
 
               {/* Timestamps */}
-              <div className="pt-2 grid grid-cols-2 gap-2 text-slate-600">
+              <div className="pt-2 grid grid-cols-2 gap-2 text-zinc-600">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Terdaftar Pada</span>
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 block">Terdaftar Pada</span>
                   <span>{new Date(detailUser.create_at).toLocaleString("id-ID")}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Terakhir Diperbarui</span>
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 block">Terakhir Diperbarui</span>
                   <span>{new Date(detailUser.update_at || detailUser.create_at).toLocaleString("id-ID")}</span>
                 </div>
               </div>
             </div>
 
             {/* Modal Actions */}
-            <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
+            <div className="adm-modal-foot adm-modal-foot--end">
               <Link
                 href={`/admin/user/${detailUser.id}/edit`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors"
+                className="adm-btn adm-btn--primary"
               >
                 <Edit className="w-3.5 h-3.5" />
                 <span>Edit Pengguna</span>
               </Link>
               <button
                 onClick={() => setDetailUser(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="adm-btn adm-btn--ghost"
               >
                 Tutup
               </button>
@@ -647,7 +641,7 @@ export default function AdminUserPage() {
         message={
           <>
             Apakah Anda yakin ingin menghapus akun{" "}
-            <span className="font-bold text-slate-800">"{deleteModal.username}"</span>?
+            <span className="font-bold text-zinc-800">"{deleteModal.username}"</span>?
             Data saldo, transaksi, dan riwayat pesanan pengguna ini akan terhapus secara permanen.
           </>
         }

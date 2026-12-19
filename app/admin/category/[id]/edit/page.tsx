@@ -97,44 +97,44 @@ export default function EditCategoryPage() {
   };
 
   return (
-    <div className="space-y-6 w-full">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/category"
-          className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition-colors shadow-xs"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </Link>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            Edit Kategori #{id}
-          </h1>
+    <div className="adm-formpage">
+      <div className="adm-pagehead">
+        <div className="adm-pagehead__main">
+          <Link href="/admin/category" className="adm-backbtn" aria-label="Kembali ke kategori">
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <div className="adm-breadcrumb">
+              <Link href="/admin/category">Kategori</Link>
+              <span>/</span>
+              <span className="adm-breadcrumb__current">Edit #{id}</span>
+            </div>
+            <h1 className="adm-pagehead__title">Edit Kategori #{id}</h1>
+            <p className="adm-pagehead__sub">Perbarui informasi kategori tanpa mengubah relasi platform.</p>
+          </div>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center gap-3 text-rose-800 text-xs font-semibold">
-          <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+        <div className="adm-notice adm-notice--danger">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {isLoading ? (
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center text-slate-400">
-          <Loader2 className="w-6 h-6 animate-spin mx-auto text-emerald-600 mb-2" />
-          <p className="text-xs">Memuat data kategori...</p>
-        </div>
+        <div className="adm-formcard"><div className="adm-loading"><Loader2 className="w-6 h-6 animate-spin" /><p>Memuat data kategori...</p></div></div>
       ) : (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8">
-          <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="adm-formcard">
+          <form onSubmit={handleSubmit} className="adm-formcard__body">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="adm-label">
                 Platform Induk
               </label>
               <select
                 value={idPlatform}
                 onChange={(e) => setIdPlatform(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-select"
               >
                 {platforms.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -145,7 +145,7 @@ export default function EditCategoryPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="adm-label">
                 Nama Kategori
               </label>
               <input
@@ -153,12 +153,12 @@ export default function EditCategoryPage() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-input"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="adm-label">
                 Slug Kategori
               </label>
               <input
@@ -166,33 +166,33 @@ export default function EditCategoryPage() {
                 required
                 value={slug}
                 onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-"))}
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-input is-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="adm-label">
                 Deskripsi
               </label>
               <textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-textarea"
               />
             </div>
 
-            <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+            <div className="adm-formcard__foot">
               <Link
                 href="/admin/category"
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                className="adm-btn adm-btn--ghost"
               >
                 Kembali
               </Link>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] shadow-sm shadow-emerald-600/25 transition-all cursor-pointer disabled:opacity-60"
+                className="adm-btn adm-btn--primary"
               >
                 {isSaving ? (
                   <>

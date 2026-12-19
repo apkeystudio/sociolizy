@@ -25,6 +25,7 @@ import {
   Hash,
   FileText,
 } from "lucide-react";
+import TablePagination from "@/app/admin/components/table-pagination";
 import { useToast } from "@/app/admin/components/toast-context";
 import { isCryptomusEditDisabled } from "@/lib/cryptomus-status";
 
@@ -59,6 +60,7 @@ export default function AdminCryptomusHistoryPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const [total, setTotal] = useState(0);
 
   // Modal States
@@ -80,7 +82,7 @@ export default function AdminCryptomusHistoryPage() {
     try {
       const params = new URLSearchParams({
         page: String(page),
-        limit: "20",
+        limit: String(itemsPerPage),
         status: statusFilter,
         search,
       });
@@ -126,7 +128,7 @@ export default function AdminCryptomusHistoryPage() {
       window.removeEventListener("master_smm:admin_deposit_updated", handleDepositUpdate);
       window.removeEventListener("master_smm:admin_deposit_created", handleNewDeposit);
     };
-  }, [page, statusFilter]);
+  }, [page, statusFilter, itemsPerPage]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,7 +221,7 @@ export default function AdminCryptomusHistoryPage() {
     if (s === "paid" || s === "paid_over") {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+          <CheckCircle2 className="w-3 h-3 text-zinc-900" />
           <span>Lunas ({status})</span>
         </span>
       );
@@ -241,7 +243,7 @@ export default function AdminCryptomusHistoryPage() {
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-700 border border-[#e4e4e7]">
         <AlertTriangle className="w-3 h-3" />
         <span>{status}</span>
       </span>
@@ -249,281 +251,271 @@ export default function AdminCryptomusHistoryPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-200">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shadow-xs">
-            <Coins className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Riwayat Deposit
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href="/admin/cryptomus/setup"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors shadow-xs"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Pengaturan Gateway</span>
-          </Link>
-          <button
-            onClick={() => fetchTransactions()}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors border border-emerald-200"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
-            <span>Segarkan</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col md:flex-row gap-3 items-center justify-between">
-        <form onSubmit={handleSearch} className="flex-1 w-full flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari berdasarkan Order ID, TXID, atau koin..."
-              className="w-full pl-9 pr-3.5 py-2 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none transition-all"
-            />
-          </div>
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors shrink-0 shadow-xs cursor-pointer"
-          >
-            Cari
-          </button>
-        </form>
-
-        <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-            className="px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-bold focus:bg-white focus:border-emerald-500 focus:outline-none transition-all cursor-pointer w-full md:w-auto"
-          >
-            <option value="all">Semua Status</option>
-            <option value="paid">Lunas (Paid)</option>
-            <option value="pending">Menunggu (Pending)</option>
-            <option value="cancel">Dibatalkan (Cancel)</option>
-            <option value="expired">Kedaluwarsa (Expired)</option>
-          </select>
-        </div>
-      </div>
-
+    <div className="space-y-5">
       {/* Transactions Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm text-slate-700">
-            <thead className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              <tr>
-                <th className="py-3 px-4">Order ID / User</th>
-                <th className="py-3 px-4">Nominal</th>
-                <th className="py-3 px-4">Kripto</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">TXID / Invoice</th>
-                <th className="py-3 px-4">Waktu</th>
-                <th className="py-3 px-4 text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-medium">
-              {isLoading ? (
+      <section className="adm-tablecard" aria-label="Riwayat Deposit Cryptomus">
+        {/* Tier 1: Header */}
+        <div className="adm-tablecard__head">
+          <div className="adm-tablecard__heading">
+            <h2 className="adm-tablecard__title">Riwayat Deposit</h2>
+            <span className="adm-tablecard__count">{total}</span>
+          </div>
+
+          <div className="adm-tablecard__tools">
+            <button
+              type="button"
+              onClick={() => fetchTransactions()}
+              disabled={isLoading}
+              className="adm-btn adm-btn--sm adm-btn--icon"
+              title="Segarkan"
+              aria-label="Segarkan"
+            >
+              <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+            </button>
+            <Link href="/admin/cryptomus/setup" className="adm-btn adm-btn--sm">
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Pengaturan Gateway</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Tier 3: Filter Row */}
+        <div className="adm-filterbar">
+          <div className="adm-tabs" role="tablist" aria-label="Filter status transaksi">
+            {[
+              { key: "all", label: "Semua" },
+              { key: "paid", label: "Paid" },
+              { key: "pending", label: "Pending" },
+              { key: "cancel", label: "Cancel" },
+              { key: "expired", label: "Expired" },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={statusFilter === tab.key}
+                onClick={() => {
+                  setStatusFilter(tab.key);
+                  setPage(1);
+                }}
+                className={`adm-tab ${statusFilter === tab.key ? "is-active" : ""}`}
+              >
+                <span>{tab.label}</span>
+                {tab.key === "all" && <span className="adm-tab__count">{total}</span>}
+              </button>
+            ))}
+          </div>
+
+          <div className="adm-filterbar__tools">
+            <form onSubmit={handleSearch} className="flex items-center gap-2">
+              <div className="adm-search">
+                <Search aria-hidden="true" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari Order ID, TXID, atau koin..."
+                  aria-label="Cari transaksi"
+                />
+              </div>
+              <button type="submit" className="adm-btn adm-btn--sm">
+                Cari
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div className="adm-tablewrap">
+          {isLoading ? (
+            <div className="adm-tablecard__state">
+              <Loader2 className="w-6 h-6 animate-spin text-zinc-900" />
+              <p>Memuat data riwayat transaksi...</p>
+            </div>
+          ) : transactions.length === 0 ? (
+            <div className="adm-tablecard__state">
+              <span className="adm-tablecard__state-icon">
+                <Coins />
+              </span>
+              <b>Belum ada transaksi Cryptomus</b>
+              <p>Transaksi deposit kripto dari pengguna akan tercatat otomatis di sini.</p>
+            </div>
+          ) : (
+            <table className="adm-table">
+              <thead>
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
-                    <Loader2 className="w-6 h-6 animate-spin text-emerald-600 mx-auto mb-2" />
-                    <span>Memuat data riwayat transaksi...</span>
-                  </td>
+                  <th>Order ID / User</th>
+                  <th>Nominal</th>
+                  <th>Kripto</th>
+                  <th>Status</th>
+                  <th>TXID</th>
+                  <th>Waktu</th>
+                  <th className="text-center">Aksi</th>
                 </tr>
-              ) : transactions.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
-                    <Coins className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                    <p className="font-semibold text-slate-700">Belum ada transaksi Cryptomus</p>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Transaksi deposit kripto dari pengguna akan tercatat otomatis di sini.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                transactions.map((tx) => (
-                  <tr key={tx.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3 px-4">
-                      <div className="font-mono font-bold text-slate-900">{tx.order_id}</div>
+              </thead>
+              <tbody className="font-medium">
+                {transactions.map((tx) => (
+                  <tr key={tx.id}>
+                    <td className="">
+                      <div className="font-mono font-bold text-zinc-900">{tx.order_id}</div>
                       {tx.user ? (
-                        <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                          <User className="w-3 h-3 text-emerald-600" />
+                        <div className="text-[11px] text-zinc-500 flex items-center gap-1 mt-0.5">
+                          <User className="w-3 h-3 text-zinc-900" />
                           <span>@{tx.user.username}</span>
                         </div>
                       ) : (
-                        <div className="text-[11px] text-slate-400">ID #{tx.user_id || "-"}</div>
+                        <div className="text-[11px] text-zinc-400">ID #{tx.user_id || "-"}</div>
                       )}
                     </td>
-                    <td className="py-3 px-4 font-bold text-slate-900">
+                    <td className="font-bold text-zinc-900">
                       ${Number(tx.amount).toFixed(2)}{" "}
-                      <span className="text-[11px] text-slate-500 font-semibold">{tx.currency}</span>
+                      <span className="text-[11px] text-zinc-500 font-semibold">{tx.currency}</span>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="">
                       {tx.crypto_currency ? (
                         <span className="font-bold text-emerald-600 font-mono">
                           {tx.crypto_amount ? `${tx.crypto_amount} ` : ""}
                           {tx.crypto_currency}
                         </span>
                       ) : (
-                        <span className="text-slate-400">-</span>
+                        <span className="text-zinc-400">-</span>
                       )}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="">
                       {renderStatusBadge(tx.payment_status)}
                     </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2">
-                        {tx.txid ? (
-                          <span className="font-mono text-xs text-slate-600 truncate max-w-[100px]" title={tx.txid}>
-                            {tx.txid}
-                          </span>
-                        ) : null}
-                        <Link
-                          href={`/admin/cryptomus/history/${tx.id}/invoice`}
-                          className="inline-flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-bold"
-                          title="Lihat Faktur Pembayaran Resmi"
-                        >
-                          <span>Faktur</span>
-                          <FileText className="w-3 h-3" />
-                        </Link>
-                      </div>
+                    <td>
+                      {tx.txid ? (
+                        <span className="max-w-[120px] truncate font-mono text-xs text-zinc-600" title={tx.txid}>
+                          {tx.txid}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] italic text-zinc-400">Tanpa TXID</span>
+                      )}
                     </td>
-                    <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
+                    <td className="whitespace-nowrap text-xs text-zinc-500">
                       {new Date(tx.create_at).toLocaleString("id-ID", {
                         dateStyle: "medium",
                         timeStyle: "short",
                       })}
                     </td>
                     {/* Action Column */}
-                    <td className="py-3 px-4 text-center">
+                    <td className="text-center">
                       <div className="flex items-center justify-center gap-1">
-                        {/* Detail Action */}
+                        <Link
+                          href={`/admin/cryptomus/history/${tx.id}/invoice`}
+                          className="adm-iconbtn"
+                          title="Lihat Faktur Pembayaran Resmi"
+                          aria-label={`Lihat faktur ${tx.order_id}`}
+                        >
+                          <FileText />
+                        </Link>
                         <button
+                          type="button"
                           onClick={() => setDetailModalTx(tx)}
                           title="Lihat Detail Transaksi"
-                          className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                          className="adm-iconbtn"
+                          aria-label={`Lihat detail transaksi ${tx.order_id}`}
                         >
-                          <Eye className="w-4 h-4" />
+                          <Eye />
                         </button>
 
-                        {/* Edit Action */}
                         {isCryptomusEditDisabled(tx.payment_status) ? (
                           <button
                             type="button"
                             disabled
                             title={`Edit dinonaktifkan: status "${tx.payment_status}" sudah final`}
-                            className="p-1.5 text-slate-300 cursor-not-allowed rounded-lg"
+                            className="adm-iconbtn opacity-40 cursor-not-allowed"
                           >
-                            <Edit className="w-4 h-4" />
+                            <Edit />
                           </button>
                         ) : (
                           <button
                             type="button"
                             onClick={() => openEditModal(tx)}
                             title="Edit Transaksi"
-                            className="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
+                            className="adm-iconbtn"
+                            aria-label={`Edit transaksi ${tx.order_id}`}
                           >
-                            <Edit className="w-4 h-4" />
+                            <Edit />
                           </button>
                         )}
 
-                        {/* Delete Action */}
                         <button
+                          type="button"
                           onClick={() => setDeleteModalTx(tx)}
                           title="Hapus Transaksi"
-                          className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          className="adm-iconbtn adm-iconbtn--danger"
+                          aria-label={`Hapus transaksi ${tx.order_id}`}
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 />
                         </button>
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
 
-        {/* Footer info & pagination */}
-        <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <span>Total: <strong>{total}</strong> transaksi tercatat</span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-slate-700"
-            >
-              Sebelumnya
-            </button>
-            <span className="font-semibold text-slate-700">Halaman {page}</span>
-            <button
-              onClick={() => setPage((p) => p + 1)}
-              disabled={transactions.length < 20}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-slate-700"
-            >
-              Berikutnya
-            </button>
-          </div>
-        </div>
-      </div>
+        <TablePagination
+          currentPage={page}
+          totalPages={Math.max(1, Math.ceil(total / itemsPerPage))}
+          totalItems={total}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setPage}
+          onItemsPerPageChange={(limit) => {
+            setItemsPerPage(limit);
+            setPage(1);
+          }}
+        />
+      </section>
 
       {/* DETAIL MODAL */}
       {detailModalTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <Coins className="w-4 h-4" />
-                </div>
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="adm-modal-head adm-modal-head--center sticky top-0 z-10 bg-white">
+              <div className="flex items-center gap-2.5">
+                <span className="adm-modal-head__icon">
+                  <Coins />
+                </span>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 font-mono">
+                  <h3 className="adm-modal-title font-mono">
                     {detailModalTx.order_id}
                   </h3>
-                  <p className="text-[11px] text-slate-400">Detail Deposit Cryptomus</p>
+                  <p className="adm-modal-sub">Detail Deposit Cryptomus</p>
                 </div>
               </div>
               <button
                 onClick={() => setDetailModalTx(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                className="adm-iconbtn"
+                aria-label="Tutup"
               >
-                <X className="w-4 h-4" />
+                <X />
               </button>
             </div>
 
+            <div className="adm-modal-body text-xs">
             {/* Quick Status Banner */}
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div className="adm-subcard flex-row items-center justify-between p-3.5">
               <div>
-                <p className="text-xs text-slate-400 font-medium">Status Pembayaran</p>
+                <p className="text-xs text-zinc-400 font-medium">Status Pembayaran</p>
                 <div className="mt-1">{renderStatusBadge(detailModalTx.payment_status)}</div>
               </div>
               <div className="text-right">
-                <p className="text-xs text-slate-400 font-medium">Nominal Transaksi</p>
-                <p className="text-xl font-black text-slate-900 mt-0.5">
+                <p className="text-xs text-zinc-400 font-medium">Nominal Transaksi</p>
+                <p className="text-xl font-black text-zinc-900 mt-0.5">
                   ${Number(detailModalTx.amount).toFixed(2)}{" "}
-                  <span className="text-xs text-slate-500 font-bold">{detailModalTx.currency}</span>
+                  <span className="text-xs text-zinc-500 font-bold">{detailModalTx.currency}</span>
                 </p>
               </div>
             </div>
 
             {/* Key-Value Details */}
-            <div className="space-y-2.5 text-xs divide-y divide-slate-100">
+            <div className="space-y-2.5 text-xs divide-y divide-[#f0f0f2]">
               <div className="pt-2 flex justify-between">
-                <span className="text-slate-500">Kripto / Nominal:</span>
+                <span className="text-zinc-500">Kripto / Nominal:</span>
                 <span className="font-bold font-mono text-emerald-700">
                   {detailModalTx.crypto_amount ? `${detailModalTx.crypto_amount} ` : ""}
                   {detailModalTx.crypto_currency || "-"}
@@ -531,48 +523,42 @@ export default function AdminCryptomusHistoryPage() {
               </div>
 
               <div className="pt-2 flex justify-between items-center">
-                <span className="text-slate-500">Order ID:</span>
-                <div className="flex items-center gap-1 font-mono font-bold text-slate-900">
+                <span className="text-zinc-500">Order ID:</span>
+                <div className="flex items-center gap-1 font-mono font-bold text-zinc-900">
                   <span>{detailModalTx.order_id}</span>
                   <button
                     onClick={() => copyToClipboard(detailModalTx.order_id, "Order ID")}
-                    className="p-1 text-slate-400 hover:text-slate-600"
+                    className="adm-iconbtn adm-iconbtn--xs"
+                    aria-label="Salin Order ID"
                   >
-                    {copiedKey === "Order ID" ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
+                    {copiedKey === "Order ID" ? <Check /> : <Copy />}
                   </button>
                 </div>
               </div>
 
               <div className="pt-2 flex justify-between items-center">
-                <span className="text-slate-500">TXID Hash:</span>
-                <div className="flex items-center gap-1 font-mono text-slate-800 max-w-[240px]">
+                <span className="text-zinc-500">TXID Hash:</span>
+                <div className="flex items-center gap-1 font-mono text-zinc-800 max-w-[240px]">
                   {detailModalTx.txid ? (
                     <>
                       <span className="truncate">{detailModalTx.txid}</span>
                       <button
                         onClick={() => copyToClipboard(detailModalTx.txid!, "TXID")}
-                        className="p-1 text-slate-400 hover:text-slate-600 shrink-0"
+                        className="adm-iconbtn adm-iconbtn--xs shrink-0"
+                        aria-label="Salin TXID"
                       >
-                        {copiedKey === "TXID" ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
+                        {copiedKey === "TXID" ? <Check /> : <Copy />}
                       </button>
                     </>
                   ) : (
-                    <span className="text-slate-400">-</span>
+                    <span className="text-zinc-400">-</span>
                   )}
                 </div>
               </div>
 
               <div className="pt-2 flex justify-between">
-                <span className="text-slate-500">Pengguna Terkait:</span>
-                <span className="font-semibold text-slate-900">
+                <span className="text-zinc-500">Pengguna Terkait:</span>
+                <span className="font-semibold text-zinc-900">
                   {detailModalTx.user
                     ? `@${detailModalTx.user.username} (${detailModalTx.user.email})`
                     : `User ID #${detailModalTx.user_id || "-"}`}
@@ -580,8 +566,8 @@ export default function AdminCryptomusHistoryPage() {
               </div>
 
               <div className="pt-2 flex justify-between">
-                <span className="text-slate-500">Tanggal Faktur:</span>
-                <span className="text-slate-700">
+                <span className="text-zinc-500">Tanggal Faktur:</span>
+                <span className="text-zinc-700">
                   {new Date(detailModalTx.create_at).toLocaleString("id-ID", {
                     dateStyle: "full",
                     timeStyle: "medium",
@@ -590,10 +576,10 @@ export default function AdminCryptomusHistoryPage() {
               </div>
 
               <div className="pt-2 flex justify-between items-center">
-                <span className="text-slate-500">Faktur Resmi:</span>
+                <span className="text-zinc-500">Faktur Resmi:</span>
                 <Link
                   href={`/admin/cryptomus/history/${detailModalTx.id}/invoice`}
-                  className="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-bold text-xs"
+                  className="inline-flex items-center gap-1 text-zinc-900 hover:text-zinc-900 font-bold text-xs"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>Buka Halaman Faktur</span>
@@ -601,11 +587,13 @@ export default function AdminCryptomusHistoryPage() {
               </div>
             </div>
 
+            </div>
+
             {/* Modal Actions */}
-            <div className="pt-3 flex items-center justify-between border-t border-slate-100">
+            <div className="adm-modal-foot">
               <Link
                 href={`/admin/cryptomus/history/${detailModalTx.id}`}
-                className="text-xs text-emerald-600 hover:text-emerald-700 font-bold inline-flex items-center gap-1"
+                className="text-xs text-zinc-900 hover:text-zinc-900 font-bold inline-flex items-center gap-1"
               >
                 <span>Lihat Halaman Penuh</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -616,7 +604,7 @@ export default function AdminCryptomusHistoryPage() {
                     type="button"
                     disabled
                     title={`Edit dinonaktifkan: status "${detailModalTx.payment_status}" sudah final`}
-                    className="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs cursor-not-allowed inline-flex items-center gap-1 border border-slate-200"
+                    className="adm-btn adm-btn--sm"
                   >
                     <Edit className="w-3.5 h-3.5" />
                     <span>Edit (Terkunci)</span>
@@ -629,7 +617,7 @@ export default function AdminCryptomusHistoryPage() {
                       setDetailModalTx(null);
                       openEditModal(txToEdit);
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs hover:bg-emerald-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                    className="adm-btn adm-btn--ghost"
                   >
                     <Edit className="w-3.5 h-3.5" />
                     <span>Edit</span>
@@ -638,7 +626,7 @@ export default function AdminCryptomusHistoryPage() {
                 <button
                   type="button"
                   onClick={() => setDetailModalTx(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50"
+                  className="adm-btn adm-btn--sm"
                 >
                   Tutup
                 </button>
@@ -650,37 +638,38 @@ export default function AdminCryptomusHistoryPage() {
 
       {/* QUICK EDIT MODAL */}
       {editModalTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-                  <Edit className="w-4 h-4" />
-                </div>
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-lg w-full overflow-hidden">
+            <div className="adm-modal-head adm-modal-head--center">
+              <div className="flex items-center gap-2.5">
+                <span className="adm-modal-head__icon text-amber-600">
+                  <Edit />
+                </span>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="adm-modal-title">
                     Edit Transaksi #{editModalTx.order_id}
                   </h3>
-                  <p className="text-[11px] text-slate-400">Ubah status, nominal, atau blockchain hash</p>
+                  <p className="adm-modal-sub">Ubah status, nominal, atau blockchain hash</p>
                 </div>
               </div>
               <button
                 onClick={() => setEditModalTx(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                className="adm-iconbtn"
+                aria-label="Tutup"
               >
-                <X className="w-4 h-4" />
+                <X />
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="space-y-4">
+            <form onSubmit={handleSaveEdit} className="adm-modal-body text-xs">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="adm-label">
                   Status Pembayaran
                 </label>
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-white border border-slate-300 text-slate-900 font-bold focus:border-emerald-500 focus:outline-none"
+                  className="adm-select font-bold"
                 >
                   <option value="pending">Menunggu Pembayaran (Pending)</option>
                   <option value="check">Pengecekan Blockchain (Check)</option>
@@ -694,7 +683,7 @@ export default function AdminCryptomusHistoryPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="adm-label">
                   Nominal Faktur (${editModalTx.currency})
                 </label>
                 <input
@@ -703,12 +692,12 @@ export default function AdminCryptomusHistoryPage() {
                   required
                   value={editAmount}
                   onChange={(e) => setEditAmount(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-white border border-slate-300 text-slate-900 font-bold focus:border-emerald-500 focus:outline-none"
+                  className="adm-input font-bold"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="adm-label">
                   Blockchain TXID Hash
                 </label>
                 <input
@@ -716,7 +705,7 @@ export default function AdminCryptomusHistoryPage() {
                   value={editTxid}
                   onChange={(e) => setEditTxid(e.target.value)}
                   placeholder="0x938abc48..."
-                  className="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-white border border-slate-300 text-slate-900 font-mono focus:border-emerald-500 focus:outline-none"
+                  className="adm-input is-mono"
                 />
               </div>
 
@@ -726,18 +715,18 @@ export default function AdminCryptomusHistoryPage() {
                     type="checkbox"
                     checked={editCreditBalance}
                     onChange={(e) => setEditCreditBalance(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
+                    className="adm-check mt-0.5"
                   />
-                  <span className="text-xs text-slate-600">
+                  <span className="text-xs text-zinc-600">
                     Otomatis tambahkan saldo ke pengguna jika status diubah ke <strong>Lunas (Paid)</strong>
                   </span>
                 </label>
               </div>
 
-              <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+              <div className="pt-3 flex items-center justify-between border-t border-[#f0f0f2]">
                 <Link
                   href={`/admin/cryptomus/history/${editModalTx.id}/edit`}
-                  className="text-xs text-slate-500 hover:text-slate-800 font-bold underline"
+                  className="text-xs text-zinc-500 hover:text-zinc-800 font-bold underline"
                 >
                   Buka Form Lengkap
                 </Link>
@@ -746,14 +735,14 @@ export default function AdminCryptomusHistoryPage() {
                     type="button"
                     onClick={() => setEditModalTx(null)}
                     disabled={isSavingEdit}
-                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50"
+                    className="adm-btn adm-btn--sm"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={isSavingEdit}
-                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+                    className="adm-btn adm-btn--primary"
                   >
                     {isSavingEdit ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -771,27 +760,27 @@ export default function AdminCryptomusHistoryPage() {
 
       {/* DELETE CONFIRMATION MODAL */}
       {deleteModalTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
-              <AlertTriangle className="w-6 h-6" />
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal-panel max-w-md w-full overflow-hidden">
+            <div className="adm-modal-body text-center items-center">
+              <span className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                <AlertTriangle className="w-6 h-6" />
+              </span>
+              <div>
+                <h3 className="adm-modal-title">Konfirmasi Hapus Transaksi</h3>
+                <p className="adm-modal-sub leading-relaxed mt-1">
+                  Apakah Anda yakin ingin menghapus transaksi deposit{" "}
+                  <strong className="text-zinc-800 font-mono">{deleteModalTx.order_id}</strong>?
+                  Data yang dihapus tidak dapat dipulihkan.
+                </p>
+              </div>
             </div>
-
-            <div className="text-center">
-              <h3 className="text-lg font-bold text-slate-900">Konfirmasi Hapus Transaksi</h3>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                Apakah Anda yakin ingin menghapus transaksi deposit{" "}
-                <strong className="text-slate-800 font-mono">{deleteModalTx.order_id}</strong>?
-                Data yang dihapus tidak dapat dipulihkan.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 pt-2">
+            <div className="adm-modal-foot">
               <button
                 type="button"
                 onClick={() => setDeleteModalTx(null)}
                 disabled={isDeleting}
-                className="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors"
+                className="adm-btn flex-1"
               >
                 Batal
               </button>
@@ -799,7 +788,7 @@ export default function AdminCryptomusHistoryPage() {
                 type="button"
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                className="adm-btn adm-btn--danger-solid flex-1"
               >
                 {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                 <span>Ya, Hapus</span>

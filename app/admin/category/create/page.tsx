@@ -90,40 +90,43 @@ export default function CreateCategoryPage() {
   };
 
   return (
-    <div className="space-y-6 w-full">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/category"
-          className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition-colors shadow-xs"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </Link>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            Tambah Kategori
-          </h1>
+    <div className="adm-formpage">
+      <div className="adm-pagehead">
+        <div className="adm-pagehead__main">
+          <Link href="/admin/category" className="adm-backbtn" aria-label="Kembali ke kategori">
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <div className="adm-breadcrumb">
+              <Link href="/admin/category">Kategori</Link>
+              <span>/</span>
+              <span className="adm-breadcrumb__current">Tambah</span>
+            </div>
+            <h1 className="adm-pagehead__title">Tambah Kategori</h1>
+            <p className="adm-pagehead__sub">Buat kategori layanan baru di bawah platform media sosial.</p>
+          </div>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center gap-3 text-rose-800 text-xs font-semibold animate-in fade-in">
-          <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+        <div className="adm-notice adm-notice--danger">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8">
-        <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="adm-formcard">
+        <form onSubmit={handleSubmit} className="adm-formcard__body">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Pilih Platform Induk <span className="text-emerald-600">*</span>
+            <label className="adm-label">
+              Pilih Platform Induk <span className="adm-label__req">*</span>
             </label>
             {isLoadingPlatforms ? (
-              <div className="p-2 text-xs text-slate-400">Memuat platform...</div>
+              <div className="p-2 text-xs text-zinc-400">Memuat platform...</div>
             ) : platforms.length === 0 ? (
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+              <div className="adm-notice adm-notice--warning">
                 Belum ada platform di database. Silakan{" "}
-                <Link href="/admin/platform/create" className="font-bold underline text-emerald-600">
+                <Link href="/admin/platform/create" className="font-bold underline text-zinc-900">
                   Tambah Platform
                 </Link>{" "}
                 terlebih dahulu.
@@ -133,7 +136,7 @@ export default function CreateCategoryPage() {
                 value={idPlatform}
                 onChange={(e) => setIdPlatform(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+                className="adm-select"
               >
                 {platforms.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -145,8 +148,8 @@ export default function CreateCategoryPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Nama Kategori <span className="text-emerald-600">*</span>
+            <label className="adm-label">
+              Nama Kategori <span className="adm-label__req">*</span>
             </label>
             <input
               type="text"
@@ -159,12 +162,12 @@ export default function CreateCategoryPage() {
                 }
               }}
               placeholder="Contoh: Instagram Followers Indonesia"
-              className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+              className="adm-input"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+            <label className="adm-label">
               Slug Kategori (URL friendly)
             </label>
             <input
@@ -172,12 +175,12 @@ export default function CreateCategoryPage() {
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-"))}
               placeholder="instagram-followers-indonesia"
-              className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-mono font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+              className="adm-input is-mono"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+            <label className="adm-label">
               Deskripsi Singkat (Opsional)
             </label>
             <textarea
@@ -185,21 +188,21 @@ export default function CreateCategoryPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Deskripsi layanan kategori ini..."
-              className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-800 font-medium focus:bg-white focus:border-emerald-500 focus:outline-none"
+              className="adm-textarea"
             />
           </div>
 
-          <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+          <div className="adm-formcard__foot">
             <Link
               href="/admin/category"
-              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+              className="adm-btn adm-btn--ghost"
             >
               Batal
             </Link>
             <button
               type="submit"
               disabled={isSaving || platforms.length === 0}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] shadow-sm shadow-emerald-600/25 transition-all cursor-pointer disabled:opacity-60"
+              className="adm-btn adm-btn--primary"
             >
               {isSaving ? (
                 <>
